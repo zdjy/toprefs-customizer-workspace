@@ -26,7 +26,7 @@
 
 团队提交 `projects.example.json` 和 schema，个人路径与角色保存在 `projects.local.json`，应只留在本机。新空间修改示例的空间名称后重新初始化，不将业务源码放入此仓库。
 
-当前模板的 `projects.local.json` 已被 Git 跟踪。首次随模板提交配置后，维护者需要为 `/code/projects.local.json` 设置忽略规则，再取消该文件的 Git 跟踪；本机文件可以保留。只修改 `.gitignore` 无法停止跟踪已经提交的文件。复用模板时排除旧的本地配置，用共享示例重新初始化。
+`projects.local.json` 已由 `.gitignore` 忽略并取消 Git 跟踪，本机文件保留。复用模板时排除旧的本地配置，用共享示例重新初始化。若配置曾被误提交，需执行 `git rm --cached code/projects.local.json` 后提交，仅修改 `.gitignore` 无法停止跟踪。
 
 ## 角色选择
 

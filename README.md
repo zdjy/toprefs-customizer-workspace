@@ -22,7 +22,7 @@ npm run check
 
 一个空间可以引用多个业务工程，未关联时可保留空列表。初始化不会覆盖已有配置，也不会修改业务仓库。详见 [代码引用配置](code/README.md)。
 
-复制为新项目时，排除个人配置、依赖、构建产物和旧任务执行记录，按 [模板复制说明](harness/README.md#为另一个项目复制模板) 更新品牌与项目资料。当前模板的 `code/projects.local.json` 已被 Git 跟踪；正式复用前，模板维护者需保留共享示例、设置忽略规则并取消本地配置的 Git 跟踪。仅添加 `.gitignore` 不会让已跟踪的文件停止提交。
+复制为新项目时，排除个人配置、依赖、构建产物和旧任务执行记录，按 [模板复制说明](harness/README.md#为另一个项目复制模板) 更新品牌与项目资料。`code/projects.local.json` 已由 `.gitignore` 忽略并取消 Git 跟踪，共享示例保留在 `code/projects.example.json`；若本地配置被误提交，需先 `git rm --cached` 取消跟踪，仅添加忽略规则不影响已跟踪文件。
 
 ## 页面配置入口
 
@@ -59,7 +59,7 @@ npm run build
 npm run preview
 ```
 
-将 `dist/` 整体部署到任意静态托管服务。使用 hash 路由，无需服务器路由回退；相对资源路径支持子目录托管。知识阅读不依赖后端或数据库。修改 Markdown 后需重新构建发布。
+将 `dist/` 整体部署到任意静态托管服务。使用 hash 路由，无需服务器路由回退；相对资源路径支持子目录托管。知识阅读不依赖后端或数据库。修改 Markdown 后需重新构建发布；发布由 OP（运维）角色统一执行：汇集各角色提交、运行 `npm run build` 并部署 `dist/`，配置了 CI 自动构建的项目以流水线为准。
 
 ## 知识管理
 
@@ -123,6 +123,6 @@ AI检索：`npm run knowledge:find -- 关键词`；内容修改后运行 `npm ru
 
 1. **通用能力一律在模板仓库（本仓库）开发**：`src/` 前端代码、`scripts/` 脚本与检查、`.agents/skills/` 技能、`harness/rules/` 通用规则。变更须通过 `npm run check` 再提交。
 2. **项目空间（如 ai2cc-workspace）只维护业务资料**：`src/content/` 业务文档、`harness/tasks/` 任务记录、`code/` 本地配置与项目自定工程规则，不直接修改模板代码层。
-3. **项目空间需要新能力时从模板拉取**，提交信息注明取自模板的版本或提交标识。
-4. **项目空间临时修改了通用代码（如紧急修复）**，须在两周内去掉业务字样回流模板；逾期未回流登记为技术债。
-5. 模板发版以 `package.json` 的 `version` 递增为准；各项目空间在 README 记录自己基于的模板版本。
+3. **项目空间需要新能力时从模板拉取**：初始化后运行 `npm run template:init -- --repo <模板仓库地址> --base <tag>` 登记 `.template-version.json`，此后用 `npm run template:pull -- --to <tag>` 同步模板拥有路径（`src` 代码层、`scripts`、通用规则与角色技能；`src/content`、`public/media`、`harness/tasks` 与品牌文件不覆盖，也不删除项目侧自有文件），提交信息注明取自模板版本。
+4. **项目空间临时修改了通用代码（如紧急修复）**，须在两周内去掉业务字样回流模板；逾期未回流登记为技术债。`npm run template:check` 对比基础版本检测模板拥有路径的本地漂移，已纳入 `npm run check`，未通过即视为未回流。
+5. 模板发版以 `package.json` 的 `version` 递增为准，发布时打同名 Git tag 供项目空间 `template:pull` 定位；各项目空间在 README 记录自己基于的模板版本。

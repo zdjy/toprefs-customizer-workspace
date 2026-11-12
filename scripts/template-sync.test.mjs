@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { checkCommand, fetchSnapshot, initCommand, isTemplateOwned, pullCommand, writeVersionFile } from './template-sync.mjs'
+
+const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+
+async function makeTemplate() {
+  const dir = await mkdtemp(path.join(tmpdir(), 'tpl-sync-'))
+  git(['init', '-q'], dir)
+  for (const dirPath of ['src/content', 'scripts', 'harness/rules', 'harness/tasks', '.agents/skills/workspace-pm', 'public/brand', 'public/media', 'code']) {
+    await mkdir(path.join(dir, dirPath), { recursive: true })
+  }
+  const files = {
+    'src/main.ts': 'v1\n',
+    'src/content/intro.md': '模板介绍\n',
+    'scripts/run.mjs': 'v1\n',
+    'harness/roles.json': '{}\n',
+    'harness/rules/data-security.md': 'v1\n',
+    'harness/rules/my-project.md': '项目自定规则\n',
+    'harness/tasks/t1.md': '任务记录\n',
+    '.agents/skills/workspace-pm/SKILL.md': 'v1\n',
+    'public/brand/logo.png': 'brand\n',
+    'public/media/.gitkeep': '',
+    'public/fonts.txt': 'v1\n',
+    'README.md': '模板\n',
+    'code/projects.example.json': '{}\n',
+  }
+  for (const [file, content] of Object.entries(files)) await writeFile(path.join(dir, file), content)
+  git(['add', '.'], dir)
+  git(['commit', '-qm', 'v1'], dir)
+  git(['tag', 'v1'], dir)
+  return dir
+}
+
+async function makeSpace(template) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'tpl-space-'))
+  git(['init', '-q'], dir)
+  const snapshot = await fetchSnapshot(template, 'v1')
+  await cp(snapshot, dir, { recursive: true })
+  await rm(snapshot, { recursive: true, force: true })
+  await writeFile(path.join(dir, 'src/content/intro.md'), '业务介绍\n')
+  git(['add', '.'], dir)
+  git(['commit', '-qm', 'init space'], dir)
+  await writeVersionFile({ version: 1, repo: template, base: 'v1', exclude: [] }, dir)
+  return dir
+}
+
+async function withFixture(run) {
+  const template = await makeTemplate()
+  try {
+    const space = await makeSpace(template)
+    try { await run(template, space) } finally { await rm(space, { recursive: true, force: true }) }
+  } finally { await rm(template, { recursive: true, force: true }) }
+}
+
+test('template ownership follows spec, project layers excluded', () => {
+  assert.equal(isTemplateOwned('src/main.ts'), true)
+  assert.equal(isTemplateOwned('public/fonts.txt'), true)
+  assert.equal(isTemplateOwned('harness/roles.json'), true)
+  assert.equal(isTemplateOwned('harness/rules/data-security.md'), true)
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json']) {
+    assert.equal(isTemplateOwned(excluded), false)
+  }
+})
+
+test('clean space passes check; project layers never drift', () => withFixture(async (_template, space) => {
+  const result = await checkCommand(space)
+  assert.equal(result.skipped, undefined)
+  assert.deepEqual(result.plan, { modified: [], missing: [], extra: [] })
+}))
+
+test('modified template file is reported as drift', () => withFixture(async (_template, space) => {
+  await writeFile(path.join(space, 'scripts/run.mjs'), '私改\n')
+  await writeFile(path.join(space, 'src/content/intro.md'), '再改业务内容也不算漂移\n')
+  const { plan } = await checkCommand(space)
+  assert.deepEqual(plan.modified, ['scripts/run.mjs'])
+  assert.equal(plan.missing.length, 0)
+}))
+
+test('exclude entries silence owned-path drift', () => withFixture(async (template, space) => {
+  await writeVersionFile({ version: 1, repo: template, base: 'v1', exclude: ['harness/roles.json'] }, space)
+  await writeFile(path.join(space, 'harness/roles.json'), '{"local":true}\n')
+  const { plan } = await checkCommand(space)
+  assert.deepEqual(plan.modified, [])
+}))
+
+test('pull updates template files, records version, keeps project layers', () => withFixture(async (template, space) => {
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  await writeFile(path.join(template, 'src/extra.ts'), '新增\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+  const result = await pullCommand(space, 'v2')
+  assert.equal(result.applied, 2)
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v2\n')
+  assert.equal(await readFile(path.join(space, 'src/extra.ts'), 'utf8'), '新增\n')
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v2')
+  git(['add', '.'], space)
+  git(['commit', '-qm', 'sync v2'], space)
+  assert.equal(await readFile(path.join(space, 'src/content/intro.md'), 'utf8'), '业务介绍\n')
+  assert.equal(await readFile(path.join(space, 'harness/rules/my-project.md'), 'utf8'), '项目自定规则\n')
+  const check = await checkCommand(space)
+  assert.deepEqual(check.plan, { modified: [], missing: [], extra: [] })
+}))
+
+test('pull refuses uncommitted changes on template-owned paths only', () => withFixture(async (template, space) => {
+  await writeFile(path.join(space, 'scripts/run.mjs'), '未提交\n')
+  await assert.rejects(pullCommand(space, 'v1'), /未提交/)
+  git(['checkout', '--', 'scripts/run.mjs'], space)
+  await writeFile(path.join(space, 'src/content/intro.md'), '业务层未提交可继续\n')
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+  await pullCommand(space, 'v2')
+}))
+
+test('pull never deletes project files removed by template', () => withFixture(async (template, space) => {
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+  await pullCommand(space, 'v2')
+  git(['add', '.'], space)
+  git(['commit', '-qm', 'sync v2'], space)
+  git(['rm', '-q', 'src/main.ts'], template)
+  git(['commit', '-qm', 'v3'], template)
+  git(['tag', 'v3'], template)
+  const result = await pullCommand(space, 'v3')
+  assert.equal(result.applied, 0)
+  assert.ok(result.plan.extra.includes('src/main.ts'))
+  assert.equal(await readFile(path.join(space, 'src/main.ts'), 'utf8'), 'v1\n')
+}))
+
+test('init keeps existing version file', () => withFixture(async (template, space) => {
+  const message = await initCommand(space, template, 'v2')
+  assert.match(message, /已存在/)
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+}))

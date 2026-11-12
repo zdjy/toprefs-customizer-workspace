@@ -1,0 +1,217 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { readdir, readFile, writeFile, mkdir, cp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+export const VERSION_FILE = '.template-version.json'
+
+// 模板拥有路径：镜像同步与漂移检测只作用于这些位置；项目空间自留层（src/content、
+// public/media、harness/tasks、code/、README/AGENTS 品牌入口、public/brand、favicon）不在此列。
+const TEMPLATE_SPEC = {
+  include: [
+    'src',
+    'scripts',
+    '.agents/skills',
+    'harness/templates',
+    'harness/roles.json',
+    'harness/rules/data-security.md',
+    'harness/rules/knowledge-governance.md',
+    'harness/rules/spec-development.md',
+    'public',
+    'index.html',
+    'package.json',
+    'package-lock.json',
+    'tsconfig.json',
+    'vite.config.ts',
+    'components.json',
+    '.gitignore',
+  ],
+  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg'],
+}
+
+function normalize(relative) { return relative.split(path.sep).join('/') }
+
+function matches(entry, list) {
+  return list.some(pattern => entry === pattern || entry.startsWith(pattern + '/'))
+}
+
+export function isTemplateOwned(relative, spec = TEMPLATE_SPEC) {
+  const entry = normalize(relative)
+  if (matches(entry, spec.exclude)) return false
+  return matches(entry, spec.include)
+}
+
+async function collectFiles(base, spec, extraExclude = []) {
+  const out = []
+  async function walk(dir) {
+    for (const item of await readdir(dir, { withFileTypes: true })) {
+      if (item.name === '.DS_Store' || item.name.startsWith('.git')) continue
+      const full = path.join(dir, item.name)
+      const relative = normalize(path.relative(base, full))
+      if (item.isDirectory()) {
+        if (matches(relative, spec.exclude) || matches(relative, extraExclude)) continue
+        if (matches(relative, spec.include)) { await walkInto(full, relative); continue }
+        await walk(full)
+      } else if (isTemplateOwned(relative, spec) && !matches(relative, extraExclude)) out.push(relative)
+    }
+  }
+  async function walkInto(full, relative) {
+    for (const item of await readdir(full, { withFileTypes: true })) {
+      if (item.name === '.DS_Store') continue
+      const child = path.join(full, item.name)
+      const childRelative = relative + '/' + item.name
+      if (matches(childRelative, spec.exclude) || matches(childRelative, extraExclude)) continue
+      if (item.isDirectory()) await walkInto(child, childRelative)
+      else out.push(childRelative)
+    }
+  }
+  await walk(base)
+  return out.sort()
+}
+
+async function readVersionFile(workspaceRoot = root) {
+  const file = path.join(workspaceRoot, VERSION_FILE)
+  if (!existsSync(file)) return null
+  const parsed = JSON.parse(readFileSync(file, 'utf8'))
+  if (!parsed.repo || !parsed.base) throw new Error(`${VERSION_FILE} 需包含 repo 与 base 字段，请重新运行 template:init`)
+  parsed.exclude = Array.isArray(parsed.exclude) ? parsed.exclude : []
+  return parsed
+}
+
+export async function writeVersionFile(config, workspaceRoot = root) {
+  await writeFile(path.join(workspaceRoot, VERSION_FILE), JSON.stringify(config, null, 2) + '\n')
+}
+
+function runGit(args, options = {}) {
+  const result = spawnSync('git', args, { encoding: 'utf8', ...options })
+  if (result.status !== 0) throw new Error(`git ${args[0]} 失败：${(result.stderr || result.stdout || '').trim()}`)
+  return result.stdout
+}
+
+async function fetchSnapshot(repo, ref) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'template-sync-'))
+  try {
+    runGit(['clone', '--quiet', '--branch', ref, '--single-branch', repo, dir])
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true })
+    throw new Error(`无法从 ${repo} 获取版本 ${ref}（远端需以 tag 发布）：${error.message}`)
+  }
+  return dir
+}
+
+async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
+  const current = await collectFiles(workspaceRoot, TEMPLATE_SPEC, extraExclude)
+  const base = await collectFiles(snapshotDir, TEMPLATE_SPEC, extraExclude)
+  const baseSet = new Set(base)
+  const modified = [], missing = [], extra = []
+  for (const file of new Set([...base, ...current])) {
+    const local = path.join(workspaceRoot, file)
+    const snapshot = path.join(snapshotDir, file)
+    if (baseSet.has(file) && !existsSync(local)) missing.push(file)
+    else if (baseSet.has(file) && existsSync(local)) {
+      const [a, b] = await Promise.all([readFile(local), readFile(snapshot)])
+      if (!a.equals(b)) modified.push(file)
+    } else if (!baseSet.has(file) && existsSync(local)) extra.push(file)
+  }
+  return { modified, missing, extra }
+}
+
+async function ensureCleanMirror(workspaceRoot, extraExclude = []) {
+  const paths = [...TEMPLATE_SPEC.include, ...[...TEMPLATE_SPEC.exclude, ...extraExclude].map(entry => `:(exclude)${entry}`)]
+  const status = runGit(['status', '--porcelain', '--', ...paths], { cwd: workspaceRoot })
+  if (status.trim()) throw new Error(`模板拥有路径存在未提交变更，请先提交或暂存后再拉取：\n${status.trim()}`)
+}
+
+async function applySnapshot(workspaceRoot, snapshotDir, plan) {
+  for (const file of [...plan.modified, ...plan.missing]) {
+    const target = path.join(workspaceRoot, file)
+    await mkdir(path.dirname(target), { recursive: true })
+    await cp(path.join(snapshotDir, file), target)
+  }
+  return plan.modified.length + plan.missing.length
+}
+
+function report(plan) {
+  const lines = []
+  if (plan.modified.length) lines.push(`已修改 ${plan.modified.length} 个模板文件：\n  ${plan.modified.join('\n  ')}`)
+  if (plan.missing.length) lines.push(`缺失 ${plan.missing.length} 个模板文件：\n  ${plan.missing.join('\n  ')}`)
+  if (plan.extra.length) lines.push(`项目侧多出 ${plan.extra.length} 个文件（模板此版本没有，不会被删除，请确认是否应回流模板）：\n  ${plan.extra.join('\n  ')}`)
+  return lines
+}
+
+export async function initCommand(workspaceRoot, repo, base) {
+  if (!repo || !base) throw new Error('缺少 --repo 或 --base 参数')
+  if (existsSync(path.join(workspaceRoot, VERSION_FILE))) return `${VERSION_FILE} 已存在，保留原内容。`
+  await writeVersionFile({ version: 1, repo, base, exclude: [] }, workspaceRoot)
+  return `已创建 ${VERSION_FILE}（基于 ${base}）。此后用 npm run template:pull 升级、npm run template:check 检测本地漂移。`
+}
+
+export async function checkCommand(workspaceRoot) {
+  const config = await readVersionFile(workspaceRoot)
+  if (!config) return { skipped: true }
+  const snapshot = await fetchSnapshot(config.repo, config.base)
+  try {
+    return { config, plan: await diffSnapshot(workspaceRoot, snapshot, config.exclude.map(normalize)) }
+  } finally { rmSync(snapshot, { recursive: true, force: true }) }
+}
+
+export async function pullCommand(workspaceRoot, target) {
+  if (!target) throw new Error('缺少 --to <tag> 参数')
+  const config = await readVersionFile(workspaceRoot)
+  if (!config) throw new Error(`缺少 ${VERSION_FILE}，请先运行 template:init`)
+  await ensureCleanMirror(workspaceRoot, config.exclude.map(normalize))
+  const snapshot = await fetchSnapshot(config.repo, target)
+  try {
+    const plan = await diffSnapshot(workspaceRoot, snapshot, config.exclude.map(normalize))
+    const applied = await applySnapshot(workspaceRoot, snapshot, plan)
+    await writeVersionFile({ ...config, base: target }, workspaceRoot)
+    return { config, plan, applied, target }
+  } finally { rmSync(snapshot, { recursive: true, force: true }) }
+}
+
+async function main(command) {
+  const args = process.argv.slice(3)
+  const flag = name => { const i = args.indexOf(`--${name}`); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) }
+
+  if (command === 'init') {
+    const repo = flag('repo'), base = flag('base')
+    if (!repo || !base || base === true) throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
+    console.log(await initCommand(root, repo, base))
+    return
+  }
+
+  if (command === 'check') {
+    const result = await checkCommand(root)
+    if (result.skipped) { console.log(`未配置 ${VERSION_FILE}，跳过模板同步检查（模板仓库自身或未登记基础版本的空间）。`); return }
+    const lines = report(result.plan)
+    if (result.plan.modified.length || result.plan.missing.length) {
+      console.error(`检测到模板拥有路径与基础版本 ${result.config.base} 存在漂移，请回流模板或登记技术债：\n${lines.join('\n\n')}`)
+      process.exitCode = 1
+    } else {
+      console.log(`模板拥有路径与基础版本 ${result.config.base} 一致。${lines.length ? '\n' + lines.join('\n\n') : ''}`)
+    }
+    return
+  }
+
+  if (command === 'pull') {
+    const target = flag('to') || flag('version')
+    if (target === true || !target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag>')
+    const result = await pullCommand(root, target)
+    console.log(`已从 ${target} 同步 ${result.applied} 个模板文件，${VERSION_FILE} 更新为 ${target}。`)
+    const extra = report({ ...result.plan, modified: [], missing: [] })
+    if (extra.length) console.log(extra.join('\n\n'))
+    console.log('请运行 npm run check 验证，再提交并在提交信息注明取自模板版本 ' + target + '。')
+    return
+  }
+
+  throw new Error('用法：node scripts/template-sync.mjs init --repo <地址> --base <tag> | check | pull --to <tag>')
+}
+
+export { TEMPLATE_SPEC, diffSnapshot, collectFiles, fetchSnapshot, report }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1 })
+}

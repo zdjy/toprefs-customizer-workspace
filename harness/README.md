@@ -24,7 +24,7 @@ Harness 在这个模板里指支撑 Agent 持续工作的约定、上下文入�
 
 在左侧“空间配置 → Harness 管理”中维护团队规则。工作规则、协作说明和角色 Skill 可直接编辑文字并预览；角色名称、职责、目录使用表单。保存写回本 workspace 的规则文件，无需修改前端组件；不向业务工程写入规则副本。workspace 缺失文件时可使用内置模板创建。
 
-个人角色和仓库路径仍在“配置中心”保存，团队规则在“Harness 管理”独立保存。团队规则可提交，个人配置应只留在本机。当前模板的 `code/projects.local.json` 仍被 Git 跟踪，模板维护者需先设置忽略规则并取消跟踪；仅添加忽略规则不会影响已跟踪的文件。
+个人角色和仓库路径仍在“配置中心”保存，团队规则在“Harness 管理”独立保存。团队规则可提交，个人配置应只留在本机；`code/projects.local.json` 已由 `.gitignore` 忽略并取消 Git 跟踪。
 
 ## 角色配置
 
@@ -84,6 +84,7 @@ npm run dev
 | `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
 | `npm run check:database` | 检查全量/每日 SQL、BaseEntity、简单 SQL、存量兼容及新增表命名、注释、主键、索引和表选项 |
 | `npm run test:harness` | 修改本地引用脚本后 |
+| `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查真实目录、Agent 入口与已有工程契约 |
 

@@ -55,6 +55,10 @@ export function inspectKnowledge(files) {
       if (/\bV\d+(?:\.\d+)+\b|修订|最新|最终版/i.test(meta.title || '')) issue(errors, path, 'unstable-current-title', 'current 文档标题应使用稳定主题，不包含版本号、修订、最新或最终版')
       const patchHeadings = headings.filter(heading => /\bV\d+(?:\.\d+)+[^\n]{0,16}(?:新增|增补)|(?:新增|增补)[^\n]{0,16}\bV\d+(?:\.\d+)+/i.test(heading))
       if (patchHeadings.length || /以新规则覆盖旧规则/.test(body)) issue(warnings, path, 'possible-appended-patch', `可能仍有追加补丁，请确认已将规则整合到稳定章节${patchHeadings.length ? `：${patchHeadings.join('；')}` : ''}。合理版本说明不受限制`)
+      if (path.startsWith('03-技术空间/') && ['overview', 'spec', 'guide'].includes(meta.kind)) {
+        const firstHeading = body.match(/^##[^\S\n]+(.+)$/m)?.[1]?.trim()
+        if (firstHeading !== '影响摘要') issue(errors, path, 'missing-impact-summary', '技术空间 overview/spec/guide 类 current 正文第一个二级标题须为「影响摘要」，用业务语言说明改动、受影响流程与关键结论')
+      }
     }
   }
 

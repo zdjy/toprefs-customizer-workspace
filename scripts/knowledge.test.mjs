@@ -131,3 +131,14 @@ test('check is read-only and rejects missing, stale and body-only drift; generat
     await assert.rejects(runKnowledgeCli(['query', '--unknown'], io), /不支持的参数/)
   } finally { await rm(root, { recursive: true, force: true }) }
 })
+
+test('tech-space current overview/spec/guide must open with an impact summary', () => {
+  const tech = '03-技术空间/01-架构设计/01-方案.md'
+  assert(codes({ [tech]: document('arch-guide', { kind: 'guide' }, '## 架构方案\n正文。\n') }).includes('missing-impact-summary'))
+  assertKnowledge({ [tech]: document('arch-guide', { kind: 'guide' }, '## 影响摘要\n调整登录链路，用户操作不变。\n\n## 架构方案\n正文。\n') })
+  // record、template、非技术空间与 planned 文档不强制
+  assertKnowledge({ '03-技术空间/03-Coding实战/log.md': document('build-log', { kind: 'record' }, '## 搭建记录\n正文。\n') })
+  assertKnowledge({ '03-技术空间/04-经验与分享/tpl.md': document('retro-tpl', { kind: 'template' }, '## 复盘模板\n正文。\n') })
+  assertKnowledge({ '01-产品空间/01-产品设计/prd.md': document('prd-home', { kind: 'spec' }, '## 需求\n正文。\n') })
+  assertKnowledge({ '03-技术空间/01-架构设计/02-规划.md': document('arch-plan', { kind: 'guide', lifecycle: 'planned' }, '## 方案\n正文。\n') })
+})

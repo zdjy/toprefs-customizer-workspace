@@ -23,13 +23,14 @@
         "updated": "2026-11-12"
       },
       "headings": [
+        "影响摘要",
         "开始前：写清目标",
         "实施中：缩小改动范围",
         "完成后：验证真实行为",
         "最后：写一份短复盘"
       ],
       "links": [],
-      "content_hash": "cb84b56d6a1071bc07479522363f3665dac1f87ae24a2c8e5ac884604e4f4ec0"
+      "content_hash": "c28cc2d06983efa01d0aca232300233930b4c0a71f051e4b368bc86477b25ed5"
     },
     {
       "slug": "delivery-guide",
@@ -85,6 +86,7 @@
         "updated": "2026-11-12"
       },
       "headings": [
+        "影响摘要",
         "资料范围"
       ],
       "links": [
@@ -95,7 +97,7 @@
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
         }
       ],
-      "content_hash": "e5a9f6b672ea1ab2d120f557768f7960507d58902af11e7d62adf244fbee69e0"
+      "content_hash": "ce795a0908b9e06e9cb27aa63d527f2717a9fc8d5eb13d4d47e7037e1c8728c7"
     },
     {
       "slug": "knowledge-base-architecture",
@@ -118,6 +120,7 @@
         "updated": "2026-11-12"
       },
       "headings": [
+        "影响摘要",
         "技术组成",
         "内容如何进入页面",
         "导航与部署",
@@ -125,7 +128,7 @@
         "后续演进"
       ],
       "links": [],
-      "content_hash": "1ce72ccab3aa921dde6f7ea0f8bc1a904dd97c5abaf1586c786724b201cd972d"
+      "content_hash": "1225b706ecc62df1f5d0337e1d54832df22420241dd12c7f678c4f564dc32324"
     },
     {
       "slug": "knowledge-base-build-log",
@@ -272,7 +275,7 @@
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
         }
       ],
-      "content_hash": "ceff0ee55cf36aeabe858aa3e2ea793d9e5c34ad5bc7c1ed66ee048cf023b1ed"
+      "content_hash": "392d5611c2fa4136eb5b271ba89c23d703921d9525406a86a085916a93cf4024"
     },
     {
       "slug": "local-editor",

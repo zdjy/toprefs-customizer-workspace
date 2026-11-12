@@ -300,7 +300,7 @@ async function copyLink() { try { await navigator.clipboard.writeText(location.h
   <a class="skip-link" href="#main-content" @click.prevent="skipToContent">跳到正文</a>
   <header class="topbar">
     <a :href="homeLink" class="brand" :aria-label="`${site.name} 首页`"><span class="brand-logo"><img :src="site.logo" :alt="site.name" width="1774" height="887" /></span></a>
-    <span class="brand-doc-label">workspace</span>
+    <span class="brand-doc-label">{{ site.label }}</span>
     <a v-if="!readOnly" class="workspace-settings-link" href="#/workspace-settings" title="空间配置"><Settings2 :size="16" /><span>空间配置</span></a>
     <button v-if="canDeploy" class="deployment-button" aria-label="部署到服务器" title="部署到服务器" @click="deploymentLoaded = true; deploymentOpen = true"><CloudUpload :size="15"/><span>部署</span></button>
     <button v-if="!readOnly" class="local-project-button" :aria-label="localProject.connected ? '本地项目' : '本地编辑'" @click="openEditor(current?.format === 'markdown' ? 'edit' : 'new')"><FolderOpen :size="14" /><span>{{ localProject.connected ? '本地项目' : '本地编辑' }}</span></button>

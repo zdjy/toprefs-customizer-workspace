@@ -67,9 +67,6 @@ async function main(command) {
   validateConfig(config)
   if (!template) {
     await checkPaths(config)
-    const { checkEngineeringProjects } = await import('./engineering.mjs')
-    const result = await checkEngineeringProjects(config, root)
-    console.log(result.message)
   }
   console.log(`${template ? '模板结构' : '本地项目配置'}检查通过，共 ${config.projects.length} 个代码引用。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }

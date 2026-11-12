@@ -1,0 +1,74 @@
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  --background: #fffdf8;
+  --foreground: #2b3544;
+  --card: #fffdf8;
+  --card-foreground: #2b3544;
+  --popover: #fffdf8;
+  --popover-foreground: #2b3544;
+  --primary: #395aa0;
+  --primary-foreground: #fafafa;
+  --secondary: #f3f0e7;
+  --secondary-foreground: #27272a;
+  --muted-surface: #f3f0e7;
+  --muted-foreground: #596777;
+  --accent: #f3f0e7;
+  --accent-foreground: #2b3544;
+  --destructive: #dc2626;
+  --border: #d7d4c8;
+  --input: #d7d4c8;
+  --ring: #395aa0;
+  --success: #166534;
+  --success-surface: #f0fdf4;
+  --warning: #92400e;
+  --warning-surface: #fffbeb;
+  --radius: .625rem;
+}
+.dark {
+  --background: #20242b;
+  --foreground: #fafafa;
+  --card: #292e37;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --primary: #b8ceff;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted-surface: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #f87171;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #71717a;
+  --success: #86efac;
+  --success-surface: #163525;
+  --warning: #fcd34d;
+  --warning-surface: #392c16;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

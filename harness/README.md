@@ -1,0 +1,114 @@
+# Ai Workspace harness
+
+Harness 在这个模板里指支撑 Agent 持续工作的约定、上下文入口、任务记录和验证工具。这是一套项目级基础配置，不绑定模型、账号、个人插件或业务框架。
+
+## 结构
+
+| 位置 | 职责 |
+| --- | --- |
+| `AGENTS.md` | Agent 的仓库入口、边界、资料规则和完成标准 |
+| 业务仓库根 `AGENTS.md` | 只链接 workspace 入口，解决从独立 Git 仓库启动时的规则发现 |
+| `src/content/` | 人和 Agent 共用的产品、视觉、测试、项目引用资料 |
+| `code/projects.example.json` | 可提交的本地引用配置骨架 |
+| `code/projects.local.json` | 每个人的空间名称和业务工程路径，不提交 |
+| `harness/templates/` | 需求、决策、任务与验收模板 |
+| `harness/tasks/` | 复杂任务的进行状态、证据和交接 |
+| `harness/rules/data-security.md` | 数据分类、服务端脱敏、最小字段、日志缓存、认证材料与生命周期的集中约束 |
+| `scripts/workspace.mjs` | 初始化配置、校验结构和本地路径 |
+| `scripts/check-content.mjs` | 检查内容、导航、链接与渲染 |
+| `npm run check` | 不依赖私人路径的统一质量检查 |
+
+从 [workspace AGENTS.md](../AGENTS.md) 开始。标准入口文件名为 `AGENTS.md`；Codex 从项目根到启动目录查找，不递归搜索旁边的 workspace，也不能依赖 Git 根之外的父目录入口。项目总目录与每个业务仓库分别放置最小入口，链接同一份 workspace 规则。其他 Agent 按各自支持方式读取，不假设任意工具会自动加载。配置参考：[官方 AGENTS.md 文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，2026-09-28 核验。
+
+## 页面维护
+
+在左侧“空间配置 → Harness 管理”中维护团队规则。工作规则、协作说明和角色 Skill 可直接编辑文字并预览；角色名称、职责、目录使用表单。保存写回本 workspace 的规则文件，无需修改前端组件；不向业务工程写入规则副本。workspace 缺失文件时可使用内置模板创建。
+
+个人角色和仓库路径仍在“配置中心”保存，团队规则在“Harness 管理”独立保存。团队规则可提交，个人配置应只留在本机。当前模板的 `code/projects.local.json` 仍被 Git 跟踪，模板维护者需先设置忽略规则并取消跟踪；仅添加忽略规则不会影响已跟踪的文件。
+
+## 角色配置
+
+`harness/roles.json` 定义团队目录职责，`.agents/skills/workspace-*/SKILL.md` 提供角色工作指引。个人可在网页“空间配置 → 配置中心”勾选多个角色，或运行 `npm run workspace:role -- PM QA`。角色保存在 roles 数组，普通任务的修改范围取所选角色目录的并集。各角色均可维护 `harness/tasks/` 中自己的任务记录。角色规则是 Agent 协作约定，不是文件系统权限。共享模板维护和明确授权的跨角色任务按任务范围执行。
+
+## 开始工作
+
+```sh
+npm ci
+npm run workspace:init
+npm run workspace:check
+npm run dev
+```
+
+复制 `code/projects.example.json` 的初始化操作只创建本地配置，不创建业务工程。填写真实路径之后再次执行 `workspace:check`。没有关联工程时，空列表合法。
+
+首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`，再运行 `workspace:check`。可从项目总目录、业务工程或 workspace 开始任务，但都应先循入口读取本 workspace 的规则。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
+
+## 任务闭环
+
+1. **理解目标**：从需求和已有资料中定位任务，说明预期产物和验收方式。
+2. **准备上下文**：链接必要设计、约束、决策和工程 ID。复杂任务复制任务模板；简单文案改动无需建立计划文档。
+3. **执行**：资料与空间模板在本仓库修改。业务实现在配置指向的工程执行实际命令；不能假定切换目录会自动加载 workspace 规则。各工程的工作规则由项目按需在 `harness/rules/` 自行维护（参考[数据安全规则](rules/data-security.md)、[知识治理规则](rules/knowledge-governance.md)与[Spec 开发流程](rules/spec-development.md)的写法）。
+4. **同步知识**：设计、架构、服务、依赖和组件/接口/数据/部署契约变更，在原任务内更新当前权威正文及相关图表。README 和任务记录不能替代知识沉淀。
+5. **验证**：运行业务检查及受影响的知识检查；有关联工程时执行 `workspace:check`。有实际浏览器或测试结果才记录“通过”，失败记录现象和下一步。
+6. **交接与改进**：列出知识更新位置、实际证据与未解决问题。漏记或重复失败应提炼为集中规则或可执行检查，让后续任务能发现同类问题。
+
+本模板不强制每次任务创建卡片、启动子 Agent 或审批设计文档，也不自动运行其他仓库的命令。用户明确启用 Spec 时，遵循 [Spec 开发流程](rules/spec-development.md)，使用 [spec-dev 技能](../.agents/skills/spec-dev/SKILL.md) 和 [Spec 任务模板](templates/spec-task.md)。
+
+比如：“按 Spec 模式实现收藏功能，本轮先出方案，等我确认。”方案确认后生成任务，任务再次确认后才能写实现代码。任务记录统一放在 `harness/tasks/<任务标识>/task.md`；需求和设计继续维护当前权威正文。新会话从业务仓启动时，循 workspace 入口显式读取技能，不假设会自动发现相邻仓库的技能。规则、技能和模板目前通过文件编辑器维护，尚未登记为 Harness 页面可编辑项。
+
+## 长期知识管理
+
+所有角色遵循[知识治理规则](rules/knowledge-governance.md)。人从站内“项目知识导航”找当前依据，AI 先读 `knowledge-catalog.json` 或运行 `npm run knowledge:find -- 关键词`，再读取权威主题。当前维护、后续规划、参考和历史分开，审批状态独立显示。
+
+稳定主题正文持续更新，决策记录变化原因，任务日志记录推进过程，正式基线与大规模迁移保留快照。普通迭代不新增整套 PRD，不靠文件名“最终版”确定依据。详见站内“知识管理指南”。
+
+内容修改后运行 `npm run knowledge:catalog` 更新目录；`check:content` 检查元数据、唯一权威、替代关系及派生目录同步。规则适用于产品、视觉、研发、测试、运维与项目管理，角色只决定责任范围。
+
+自进化依靠每次任务“读取依据、实现与知识同步、验证、提炼经验”的闭环。程序可以拦截服务漏记、端口漂移和入口失效，不能自动判断任意设计语义，也不能证明 Agent 已读文件。当前没有后台守护程序自动重写设计；不以自动生成目录冒充知识更新。
+
+## 资料和模板
+
+- `templates/requirement.md`：问题、用户场景、范围、验收标准。
+- `templates/decision.md`：方案选择、依据、影响和替代方案。
+- `templates/verification.md`：环境、用例、实际结果、证据与缺陷。
+- `templates/task.md`：上下文、计划、进度、验证和交接。
+
+带 frontmatter 的模板复制到 `src/content/` 后，替换所有占位内容与 slug，再建立相对文档链接。视觉成果放既有视觉分类，并链接关联需求与验收。任务日志保留在 `harness/tasks/`，不自动发布到资料网站。
+
+## 验证入口
+
+| 命令 | 使用时机 |
+| --- | --- |
+| `npm run check:content` | 修改项目资料后 |
+| `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
+| `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
+| `npm run check:database` | 检查全量/每日 SQL、BaseEntity、简单 SQL、存量兼容及新增表命名、注释、主键、索引和表选项 |
+| `npm run test:harness` | 修改本地引用脚本后 |
+| `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
+| `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查真实目录、Agent 入口与已有工程契约 |
+
+`check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
+
+`project_contract` 维护在唯一 current 架构 spec 的 frontmatter 中，不另建服务清单副本。当前 `pnpm-vite-apps` 适配检查应用包名、目录及 Vite 开发/预览端口，静态读取配置而不执行业务脚本。未登记契约的工程只检查目录和入口并提示覆盖范围；没有关联工程的设计型 workspace 仍可使用共享检查。
+
+## 为另一个项目复制模板
+
+1. 复制模板，不复制 `projects.local.json`、`node_modules/`、`dist/` 和已有任务执行记录。
+2. 更新 README、首页、页面品牌文字和图片、示例中的空间名称和 `AGENTS.md` 标题。
+3. 按新项目替换模板介绍和示例资料，保留资料分类及模板。历史搭建记录不作为新项目事实或当前验证结果。
+4. 本机初始化代码引用，运行统一检查。
+5. 在新 workspace 集中维护工程规则；在业务仓库创建仅链接该 workspace 的 `AGENTS.md`，再核对实际工程路径与适用的工程契约。业务源码与技术设计保持分离。
+
+## 产品设计可视化
+
+Harness 中选择 **PM · 产品设计技能**，入口为 [.agents/skills/workspace-pm/SKILL.md](../.agents/skills/workspace-pm/SKILL.md)。入口按图表、可维护逻辑和交互原型分别路由 Visual Explainer、Mermaid Diagrams、专用 PM 原型技能（shadcn + Tailwind），并约定当前 workspace 的中文排版、彩色手绘评审风格与组件状态。
+
+外部技能安装在项目 `.agents/skills/`，固定版本、许可与检查范围记录在 [product-design-skills.json](product-design-skills.json)。`.claude/skills/` 使用项目内相对链接复用相同技能，避免两份规则漂移。新会话从本 workspace 启动后可发现；已运行会话按路径读取更新规则。没有修改个人全局技能。
+需求、文章、课程和技术封面使用项目内[封面技能](../.agents/skills/cover/SKILL.md)。模型依据内容和实际页面自动选择场景、原图、比例、配色与背景，直接生成后检查；不要求用户逐项选择设计参数。当前需求广场按 16:9 生成无字封面。素材、目录与准备脚本随技能保存，不依赖个人全局技能。
+
+
+[产品可视化设计指南](../src/content/01-产品空间/01-产品设计/05-产品可视化设计指南.md) 汇总产物、预览及维护方式。现有图表以 JSON 为唯一编辑源，SVG 和 Mermaid 由 `npm run visuals:render` 一起生成；`npm run check:visuals` 检查两种输出未过期，已接入综合 `check`。这不替代浏览器视觉检查和业务语义评审。
+
+PM 原型默认采用彩色手绘外观，保留 shadcn/ui 组件语义与 Tailwind CSS，独立规范在 `.agents/skills/workspace-pm-prototype/SKILL.md`。当前离线 HTML 使用等价语义组件和实际编译的 Tailwind；业务 Vue 工程沿用现有 shadcn-vue / Reka UI，不为原型切换 React。`npm run prototype:build` 与 `check:prototype` 维护原型源码/派生文件一致性。旧 Fireworks 已移到 `harness/vendor-archive/`，不再作为默认技能发现。
+
+产品详设按任务扩展目录：场景、正常/异常工作流、界面示意、字段与选项、校验、文案、PC/WAP 差异、验收逐项写明。当前有通用规则及 19 个功能专题；图源分别位于业务图和 `detail/sources/diagrams.json`，统一使用 `visuals:render` / `check:visuals`。新增参数待评审，不把静态图或模拟原型当作业务已实现。

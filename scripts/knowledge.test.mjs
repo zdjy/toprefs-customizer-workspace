@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { stringify } from 'yaml'
+import { assertKnowledge, assertKnowledgeChange, inspectKnowledge, isKnowledgeDate } from './knowledge-schema.mjs'
+import { createKnowledgeCatalog, queryKnowledge, runKnowledgeCli, syncKnowledgeCatalog, KNOWLEDGE_CATALOG_PATH } from './knowledge.mjs'
+
+const document = (slug, overrides = {}, body = '## 维护主题\n正文。\n') => `---\n${stringify({ title: '账号与角色', slug, description: '角色资格与权限的维护位置', date: '2026-09-19', status: '待评审', lifecycle: 'current', kind: 'spec', owner: 'PM', topic: slug, updated: '2026-09-21', tags: ['权限'], ...overrides })}---\n${body}`
+const codes = files => inspectKnowledge(files).errors.map(issue => issue.code)
+
+test('topic + kind identifies exactly one current authority regardless of review status', () => {
+  const files = { 'a.md': document('a', { topic: 'identity' }), 'b.md': document('b', { topic: 'identity', status: '已确认' }) }
+  assert(codes(files).includes('duplicate-authority'))
+  files['b.md'] = document('b', { topic: 'identity', lifecycle: 'planned' })
+  assertKnowledge(files)
+  files['b.md'] = document('b', { topic: 'identity', kind: 'overview' })
+  assertKnowledge(files)
+  assertKnowledge({ ...files, 'schema.sql': 'CREATE TABLE account (id BIGINT PRIMARY KEY);' })
+})
+
+test('slug uniqueness is independent of folder or lifecycle', () => {
+  assert(codes({ 'a.md': document('same'), 'archive/a.md': document('same', { lifecycle: 'archived', archived_reason: '历史快照' }) }).includes('duplicate-slug'))
+})
+
+test('archives require reasons; successors must exist and cannot form self or indirect cycles', () => {
+  assert(codes({ 'old.md': document('old', { lifecycle: 'archived' }) }).includes('missing-archive-reason'))
+  assert(codes({ 'old.md': document('old', { superseded_by: 'missing' }) }).includes('missing-successor'))
+  assert(codes({ 'old.md': document('old', { superseded_by: 'old' }) }).includes('self-successor'))
+  const cycle = { 'a.md': document('a', { superseded_by: 'b' }), 'b.md': document('b', { superseded_by: 'c' }), 'c.md': document('c', { superseded_by: 'a' }) }
+  assert(codes(cycle).includes('successor-cycle'))
+  assert(codes(Object.fromEntries(Object.entries(cycle).reverse())).includes('successor-cycle'))
+  const valid = { 'old.md': document('old', { lifecycle: 'archived', archived_reason: '已合并', superseded_by: 'current' }), 'current.md': document('current') }
+  assertKnowledge(valid)
+})
+
+test('dates are calendar dates, updated cannot precede creation, malformed metadata fails clearly', () => {
+  for (const value of ['2026-02-29', '2026-02-30', '2026-13-01', '2026-00-01', '2026-9-1', 20260921, 'yesterday']) assert.equal(isKnowledgeDate(value), false)
+  for (const value of ['2024-02-29', '2026-09-21']) assert.equal(isKnowledgeDate(value), true)
+  assert(codes({ 'bad.md': document('bad', { updated: '2026-02-30' }) }).includes('invalid-updated'))
+  assert(codes({ 'bad.md': document('bad', { updated: '2026-09-18' }) }).includes('updated-before-created'))
+  assert(codes({ 'bad.md': '## no metadata' }).includes('frontmatter'))
+  assert(codes({ 'bad.md': document('bad', { owner: '', topic: ' ', tags: '权限' }) }).includes('required-owner'))
+  assert(codes({ 'bad.md': document('bad', { tags: [1] }) }).includes('invalid-tags'))
+  assert(codes({ 'bad.md': '---\ntitle: first\ntitle: second\n---\n' }).includes('frontmatter'))
+})
+
+test('current titles remain stable; semantic patch warnings do not reject legitimate version descriptions', () => {
+  for (const title of ['产品 V0.2', '产品修订', '最新需求', '最终版']) assert(codes({ 'a.md': document('a', { title }) }).includes('unstable-current-title'))
+  assertKnowledge({ 'a.md': document('a', { title: '产品 V0.2 修订', lifecycle: 'archived', archived_reason: '评审记录' }) })
+  const advisory = inspectKnowledge({ 'a.md': document('a', {}, '## V0.3 新增权限\n需要整合。') })
+  assert.equal(advisory.errors.length, 0)
+  assert.equal(advisory.warnings[0].code, 'possible-appended-patch')
+  assert.equal(inspectKnowledge({ 'a.md': document('a', {}, '## 发布兼容性\nV0.3 开始支持权限查询；版本说明保留在变更记录。') }).warnings.length, 0)
+})
+
+test('catalog stays deterministic, retains extension metadata, and resolves relative, route and reference links', () => {
+  const files = {
+    '主题/a.md': document('a', { custom: { z: 1, a: ['扩展字段'] } }, '## 阅读入口\n[目标](../资料/b.md#目标) [路由](#/b) [网站](https://example.com) [附件](./media/x.png)\n\n[参考][other]\n\n[other]: ../资料/b.md\n'),
+    '资料/b.md': document('b', {}, '## 目标\n内容。'),
+  }
+  const first = createKnowledgeCatalog(files)
+  assert.equal(first.raw, createKnowledgeCatalog(Object.fromEntries(Object.entries(files).reverse())).raw)
+  assert.equal(first.raw, createKnowledgeCatalog(files).raw)
+  assert(!first.raw.includes('generated_at'))
+  const a = first.catalog.documents.find(doc => doc.slug === 'a')
+  assert.deepEqual(a.meta.custom, { a: ['扩展字段'], z: 1 })
+  assert(a.links.some(link => link.slug === 'b' && link.path === 'src/content/资料/b.md' && link.heading === '目标'))
+  assert(a.links.some(link => link.href === '#/b' && link.slug === 'b'))
+  assert(a.links.some(link => decodeURIComponent(link.href) === '../资料/b.md' && link.slug === 'b'))
+  assert(a.links.some(link => link.type === 'external' && link.href === 'https://example.com'))
+  const changed = createKnowledgeCatalog({ ...files, '资料/b.md': document('b', {}, '## 目标\n仅正文改变。') })
+  assert.notEqual(first.catalog.documents.find(doc => doc.slug === 'b').content_hash, changed.catalog.documents.find(doc => doc.slug === 'b').content_hash)
+})
+
+test('query defaults to current, searches body, and combines lifecycle, status and other filters', () => {
+  const { documents } = assertKnowledge({
+    'a.md': document('a', { status: '已确认' }, '## 售后\n退款归平台客服处理。'),
+    'b.md': document('b', { lifecycle: 'planned' }, '## 售后\n规划退款。'),
+    'c.md': document('c', { lifecycle: 'archived', archived_reason: '历史内容' }, '## 售后\n历史退款。'),
+  })
+  assert.deepEqual(queryKnowledge(documents, { terms: ['退款'] }).map(doc => doc.slug), ['a'])
+  assert.equal(queryKnowledge(documents, { lifecycle: 'all', terms: ['退款'] }).length, 3)
+  assert.deepEqual(queryKnowledge(documents, { lifecycle: 'all', status: '已确认', kind: 'spec', tag: '权限', owner: 'PM', topic: 'a' }).map(doc => doc.slug), ['a'])
+  assert.equal(queryKnowledge(documents, { terms: ['退款', '不存在'] }).length, 0)
+  assert.throws(() => queryKnowledge(documents, { lifecycle: 'latest' }), /未知 lifecycle/)
+})
+
+test('local edit validation tolerates unrelated legacy metadata but rejects new cross-document conflicts', () => {
+  const files = { 'legacy.md': '## 旧文档\n暂无元数据', 'a.md': document('a'), 'z.md': document('z') }
+  assertKnowledgeChange(files, 'a.md', document('a', { owner: 'QA' }))
+  assert.throws(() => assertKnowledgeChange(files, 'a.md', document('a', { owner: '' })), /owner/)
+  // The duplicate error is reported on z.md, not on the edited a.md.
+  assert.throws(() => assertKnowledgeChange(files, 'a.md', document('a', { topic: 'z' })), /只能有一篇/)
+  assert.throws(() => assertKnowledgeChange(files, 'a.md', document('z')), /slug.*重复/)
+  const successor = { ...files, 'z.md': document('z', { superseded_by: 'a' }) }
+  assert.throws(() => assertKnowledgeChange(successor, 'a.md', document('renamed')), /替代文档 slug 不存在/)
+  assert.throws(() => assertKnowledgeChange(successor, 'a.md', document('a', { superseded_by: 'z' })), /循环/)
+})
+
+test('saving preserves established slugs even with no incoming links, while legacy documents can acquire a slug', () => {
+  const files = { 'only.md': document('stable-link') }
+  assert.throws(() => assertKnowledgeChange(files, 'only.md', document('renamed-link')), /请保留已有稳定 slug.*stable-link.*新建文档.*归档/)
+  assertKnowledgeChange(files, 'only.md', document('stable-link', { title: '重新命名的主题', status: '已确认' }))
+  assertKnowledgeChange({ 'legacy.md': '## 没有 frontmatter 的旧文档' }, 'legacy.md', document('new-stable-link'))
+  assertKnowledgeChange({ 'legacy.md': '---\ntitle: 旧文档\n---\n## 缺少 slug\n' }, 'legacy.md', document('new-stable-link'))
+  const replacement = { ...files, 'replacement.md': document('replacement') }
+  assertKnowledgeChange(replacement, 'only.md', document('stable-link', { lifecycle: 'archived', archived_reason: '主题已拆分', superseded_by: 'replacement' }))
+})
+
+test('check is read-only and rejects missing, stale and body-only drift; generate repairs derived catalog', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'knowledge-governance-'))
+  try {
+    await mkdir(path.join(root, 'src/content'), { recursive: true })
+    await writeFile(path.join(root, 'src/content/a.md'), document('a'))
+    await assert.rejects(syncKnowledgeCatalog(root, { check: true }), /缺失或已过期/)
+    await syncKnowledgeCatalog(root)
+    const before = await readFile(path.join(root, KNOWLEDGE_CATALOG_PATH), 'utf8')
+    await syncKnowledgeCatalog(root, { check: true })
+    await writeFile(path.join(root, 'src/content/a.md'), document('a', {}, '## 修改正文\n新的知识。'))
+    await assert.rejects(syncKnowledgeCatalog(root, { check: true }), /缺失或已过期/)
+    assert.equal(await readFile(path.join(root, KNOWLEDGE_CATALOG_PATH), 'utf8'), before)
+    await syncKnowledgeCatalog(root)
+    await syncKnowledgeCatalog(root, { check: true })
+    const output = [], errors = [], io = { log: value => output.push(value), error: value => errors.push(value) }
+    await runKnowledgeCli(['query', '新的知识', '--root', root, '--json'], io)
+    assert.equal(JSON.parse(output[0]).documents[0].slug, 'a')
+    assert.equal(errors.length, 0)
+    await assert.rejects(runKnowledgeCli(['query', '--status'], io), /需要参数/)
+    await assert.rejects(runKnowledgeCli(['query', '--unknown'], io), /不支持的参数/)
+  } finally { await rm(root, { recursive: true, force: true }) }
+})

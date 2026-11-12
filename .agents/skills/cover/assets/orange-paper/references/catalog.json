@@ -1,0 +1,542 @@
+{
+  "schema_version": 1,
+  "display_name": "橙纸",
+  "source": "用户于 2026-11-03 提供的 24 张参考图，未经重编码",
+  "default_ratio": "16:9",
+  "default_profile": "warm",
+  "profiles": {
+    "warm": {
+      "label": "暖纸手绘",
+      "anchors": [
+        "18",
+        "20",
+        "24"
+      ],
+      "style": "Warm cream paper editorial illustration with confident imperfect charcoal contours, fine colored-pencil hatching, translucent peach and tan washes, restrained coral-orange accents, friendly human-scale physical metaphors. Light rounded volume remains drawn and matte; do not turn it into glossy CGI. Use muted olive clothing or small natural greenery only when useful."
+    },
+    "graphite": {
+      "label": "石墨橙线",
+      "anchors": [
+        "08",
+        "09",
+        "11"
+      ],
+      "style": "Mostly monochrome graphite and fine charcoal pencil on warm paper, clearly visible directional crosshatching inside objects and soft pencil contact shadows. Small coral-orange arrows, labels and isolated details provide the only strong color. Simple hand-lettered uppercase captions; avoid broad colored fills."
+    },
+    "ui": {
+      "label": "轻 UI 插画",
+      "anchors": [
+        "01",
+        "15",
+        "16"
+      ],
+      "style": "Light warm-paper product illustration, very thin warm gray contours, near-white translucent rounded interface cards, subtle warm contact shadows, cleaner typography, coral-orange details. Drawn human or friendly robot may anchor the scene; retain subtle pencil texture and avoid glossy 3D."
+    },
+    "story": {
+      "label": "水彩叙事",
+      "anchors": [
+        "02"
+      ],
+      "style": "Small centered vintage editorial story vignette, delicate graphite contours, layered dry watercolor and colored-pencil texture, warm wooden furniture, muted brown and moss clothing, expressive friendly people, abundant cream paper negative space. Coral is secondary and restrained."
+    },
+    "print": {
+      "label": "颗粒套色",
+      "anchors": [
+        "13"
+      ],
+      "style": "Paper-grain editorial screenprint with bold flat coral-orange organic shapes, ink-black cards and flowing bands, cream interface tiles, distressed print texture and sparse fine doodled linework. Avoid the default detailed pencil crosshatching and avoid shiny materials."
+    },
+    "infographic": {
+      "label": "中文流程信息图",
+      "anchors": [
+        "12"
+      ],
+      "style": "Warm cream paper technical editorial infographic, a large elegant charcoal Chinese serif headline with a small orange keyword emphasis, five ordered thin-outline light interface panels, readable exact Chinese labels, fine arrows, one drawn engineer vignette, subtle paper grain and restrained olive success marks. Keep structure information-led and text legible."
+    }
+  },
+  "references": [
+    {
+      "id": "01",
+      "file": "assets/references/01-statuspage-migration.png",
+      "original_filename": "codex-clipboard-23871480-2ca0-4407-ba75-31cf81291de7.png",
+      "sha256": "4326ff09424393567cde3f6c017a8e9da179035341ddbd6e25664009e4d880b7",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "ui",
+      "subject": "状态页迁移",
+      "tags": [
+        "migration",
+        "statuspage",
+        "comparison",
+        "迁移",
+        "对比",
+        "状态页"
+      ]
+    },
+    {
+      "id": "02",
+      "file": "assets/references/02-one-at-a-time.png",
+      "original_filename": "codex-clipboard-2bf2a46b-66bd-4bec-8762-02e2ff5d5fbb.png",
+      "sha256": "f1dcdcf093d73432414dbaf2ff39603d84dfde2102bae8c084b2f14e5e48a68c",
+      "width": 1200,
+      "height": 675,
+      "background_sample": "#fdf7eb",
+      "profile": "story",
+      "subject": "一次一位的服务队列",
+      "tags": [
+        "queue",
+        "people",
+        "service",
+        "排队",
+        "服务",
+        "人物"
+      ]
+    },
+    {
+      "id": "03",
+      "file": "assets/references/03-oncall-new-home.png",
+      "original_filename": "codex-clipboard-e11df421-3f99-44dd-a3f1-f5c2fd89a54c.png",
+      "sha256": "8f7604946e4ac530474ffd430a73ee6daedafc43d60f9176b2f3d3933864fab0",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "warm",
+      "subject": "日历与通信设备搬家",
+      "tags": [
+        "migration",
+        "calendar",
+        "house",
+        "迁移",
+        "日历",
+        "时间",
+        "搬家"
+      ]
+    },
+    {
+      "id": "04",
+      "file": "assets/references/04-responders-notified.png",
+      "original_filename": "codex-clipboard-80776a99-781d-42fc-8c40-903eb0f8dd98.png",
+      "sha256": "9bfd7da7711b834ed8deedf864a880c1f05e04b545832488d0d12eac0f7fdbb8",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "warm",
+      "subject": "响应者与通知数量的天平",
+      "tags": [
+        "balance",
+        "notification",
+        "comparison",
+        "天平",
+        "通知",
+        "对比",
+        "平衡"
+      ]
+    },
+    {
+      "id": "05",
+      "file": "assets/references/05-control-tower.png",
+      "original_filename": "codex-clipboard-5bbfe443-3838-4308-bdf3-034d818a2c62.png",
+      "sha256": "86080ac2caf431c2c50a4b6166eb14018e9c887d35d76d455e7d9f0ffe6bf0eb",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "warm",
+      "subject": "控制塔连接工厂孤岛",
+      "tags": [
+        "architecture",
+        "hub",
+        "network",
+        "distributed",
+        "架构",
+        "分布式",
+        "中心",
+        "网络"
+      ]
+    },
+    {
+      "id": "06",
+      "file": "assets/references/06-robot-message.png",
+      "original_filename": "codex-clipboard-b52599d3-be09-4798-8c3b-7ff080d820b5.png",
+      "sha256": "6757b3bd5283ddac2b7b49ed049924b8180e262199c2bb2827e63d091bcdb2b3",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef6ea",
+      "profile": "graphite",
+      "subject": "机器人隔墙传信",
+      "tags": [
+        "robot",
+        "communication",
+        "review",
+        "机器人",
+        "通信",
+        "审核",
+        "消息"
+      ]
+    },
+    {
+      "id": "07",
+      "file": "assets/references/07-over-the-wall.png",
+      "original_filename": "codex-clipboard-6df38d02-fd7f-4fd4-a0e3-22509a8b69a3.png",
+      "sha256": "f1ac9a44329504b3d34dc26b1aaf8494d7e22fe275d80d43b56884e8fb008ab9",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fdf4e9",
+      "profile": "graphite",
+      "subject": "服务器越墙连向笔记本",
+      "tags": [
+        "network",
+        "server",
+        "firewall",
+        "服务器",
+        "网络",
+        "防火墙"
+      ]
+    },
+    {
+      "id": "08",
+      "file": "assets/references/08-session-gallery.png",
+      "original_filename": "codex-clipboard-95bc9d2f-9dba-41d5-96db-99f559c07acf.png",
+      "sha256": "ce9f62d05cc2414ede0f5cd5d7bed9cd7e146cdc1181231ad594956bda7e00fe",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "graphite",
+      "subject": "会话发布到公开画廊",
+      "tags": [
+        "publish",
+        "gallery",
+        "session",
+        "发布",
+        "会话",
+        "画廊",
+        "分享"
+      ]
+    },
+    {
+      "id": "09",
+      "file": "assets/references/09-agent-triggers.png",
+      "original_filename": "codex-clipboard-90ffcec1-862a-4720-b027-e8f2277c0ee5.png",
+      "sha256": "0ae3c66761427838ec0c96735b0eb3bfba66ca674278bb0a6fab3fa0bcc444a6",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef5eb",
+      "profile": "graphite",
+      "subject": "多种触发汇入 Agent",
+      "tags": [
+        "trigger",
+        "agent",
+        "schedule",
+        "api",
+        "触发",
+        "定时",
+        "调度",
+        "接口"
+      ]
+    },
+    {
+      "id": "10",
+      "file": "assets/references/10-auth-app-bot.png",
+      "original_filename": "codex-clipboard-8e62532a-8baf-4a8b-a8bf-818f00a3c1a1.png",
+      "sha256": "e635e4ea9bab07af6a6ad8fc96a05a5398b0720eeab1398498d8b87e181982cc",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef4eb",
+      "profile": "graphite",
+      "subject": "应用身份替代长效令牌",
+      "tags": [
+        "auth",
+        "token",
+        "security",
+        "身份",
+        "令牌",
+        "安全",
+        "鉴权"
+      ]
+    },
+    {
+      "id": "11",
+      "file": "assets/references/11-mcp-cli.png",
+      "original_filename": "codex-clipboard-783c94e6-d986-49c6-9f75-b16f0662ad69.png",
+      "sha256": "6d416228d3fbd220ae5d834f83c083c6028fac4a9b23c4dbceffc22d1954021f",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef6eb",
+      "profile": "graphite",
+      "subject": "MCP 与 CLI 成本对比",
+      "tags": [
+        "mcp",
+        "cli",
+        "cost",
+        "comparison",
+        "工具",
+        "成本",
+        "对比"
+      ]
+    },
+    {
+      "id": "12",
+      "file": "assets/references/12-rum-ai-sre.png",
+      "original_filename": "codex-clipboard-d629e5db-008f-484d-b778-12416145e56c.png",
+      "sha256": "738bd5c42812dace990d433b5dd51c3597e694894a3515194d54cca24c61505d",
+      "width": 1600,
+      "height": 900,
+      "background_sample": "#fcf5ec",
+      "profile": "infographic",
+      "subject": "从用户错误到修复 PR 的五步图",
+      "tags": [
+        "rum",
+        "repair",
+        "workflow",
+        "infographic",
+        "修复",
+        "流程",
+        "信息图",
+        "中文"
+      ]
+    },
+    {
+      "id": "13",
+      "file": "assets/references/13-incident-flow.png",
+      "original_filename": "codex-clipboard-15fc1eb0-afca-4541-a90e-83793a38adc5.png",
+      "sha256": "ecd5830eaa105d727ca7625e8e62ec89f9f051303443587145e027916461cd67",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fdf4e5",
+      "profile": "print",
+      "subject": "噪声汇流到响应流程",
+      "tags": [
+        "noise",
+        "workflow",
+        "flow",
+        "降噪",
+        "流程",
+        "告警",
+        "汇聚"
+      ]
+    },
+    {
+      "id": "14",
+      "file": "assets/references/14-human-agent-cli.png",
+      "original_filename": "codex-clipboard-4a6a6600-c97b-4da7-8d2e-e5524e7ef363.png",
+      "sha256": "c5b7ace1deccb6bff6b28047e4d87f76aa45148bd43d0003290e04ab9cf1c347",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef6ef",
+      "profile": "ui",
+      "subject": "工程师与机器人协作 CLI",
+      "tags": [
+        "engineer",
+        "robot",
+        "cli",
+        "terminal",
+        "工程师",
+        "终端",
+        "协作"
+      ]
+    },
+    {
+      "id": "15",
+      "file": "assets/references/15-thin-sdk.png",
+      "original_filename": "codex-clipboard-0e155960-e78c-415a-a927-f3ceba3af740.png",
+      "sha256": "20f2e7df2cd5bf542f28fa483938253d92c0eef33ab4bc7f985d6c51121899e5",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#faf5f1",
+      "profile": "ui",
+      "subject": "OpenAPI 到薄 SDK 再到工具",
+      "tags": [
+        "sdk",
+        "openapi",
+        "architecture",
+        "api",
+        "架构",
+        "接口",
+        "适配"
+      ]
+    },
+    {
+      "id": "16",
+      "file": "assets/references/16-docs-agent.png",
+      "original_filename": "codex-clipboard-c4f36121-7e0e-4653-a409-940ba69a1732.png",
+      "sha256": "4769ca0fe473b8a0055d4df7876d99f52619abeff4193d6811995468970f27d3",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef7f0",
+      "profile": "ui",
+      "subject": "文档 Agent 与来源映射和 PR",
+      "tags": [
+        "docs",
+        "knowledge",
+        "agent",
+        "文档",
+        "知识库",
+        "映射",
+        "自动更新"
+      ]
+    },
+    {
+      "id": "17",
+      "file": "assets/references/17-alert-pipeline.png",
+      "original_filename": "codex-clipboard-864d5c26-979a-42ee-8a9b-f40759363fbc.png",
+      "sha256": "6aeb8aaaf208c84059d6efba8f29cf68c8d092da106c1bf57c598ea451ad7b84",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fefaf3",
+      "profile": "warm",
+      "subject": "告警龙卷风经过漏斗与处理器",
+      "tags": [
+        "alert",
+        "noise",
+        "pipeline",
+        "告警",
+        "降噪",
+        "管道",
+        "处理"
+      ]
+    },
+    {
+      "id": "18",
+      "file": "assets/references/18-oncall-calculator.png",
+      "original_filename": "codex-clipboard-3a5c2d9e-1126-47c2-b6cc-ed415f9b19e3.png",
+      "sha256": "cdf055b9833b2cb3b89a415f05caf63107e198db79fadd78ede18d9364398289",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fcf3e8",
+      "profile": "warm",
+      "subject": "值班成本计算机器",
+      "tags": [
+        "machine",
+        "cost",
+        "comparison",
+        "calculator",
+        "机器",
+        "成本",
+        "计算",
+        "对比"
+      ]
+    },
+    {
+      "id": "19",
+      "file": "assets/references/19-tool-platform.png",
+      "original_filename": "codex-clipboard-1d850535-dca7-4a4d-a9a2-30270388a910.png",
+      "sha256": "6419b525c8b3c495871ebf3093cd7659a3070ad51e3983730cddf323fe092b58",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fdf5e8",
+      "profile": "warm",
+      "subject": "单一工具与平台建筑对比",
+      "tags": [
+        "platform",
+        "comparison",
+        "tool",
+        "平台",
+        "工具",
+        "对比"
+      ]
+    },
+    {
+      "id": "20",
+      "file": "assets/references/20-oncall-journey.png",
+      "original_filename": "codex-clipboard-0ef74fff-6673-41e7-ae47-99a772c046b5.png",
+      "sha256": "33e9ba0bb146c675ff2f4dc445c5f53a721efa519ce6527f7d8abcc2e5540536",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fcf6f1",
+      "profile": "warm",
+      "subject": "从日历沿山路走向灯塔",
+      "tags": [
+        "journey",
+        "roadmap",
+        "steps",
+        "growth",
+        "路线",
+        "成长",
+        "路径",
+        "阶段"
+      ]
+    },
+    {
+      "id": "21",
+      "file": "assets/references/21-log-alert-engineer.png",
+      "original_filename": "codex-clipboard-5db55d3a-5631-4034-9f2c-8a0d5819e19b.png",
+      "sha256": "86a85f46cc050f72af867df816d17fa869bbc35a794a4eaa6a7152f1aba0f1d5",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fef8ef",
+      "profile": "warm",
+      "subject": "日志监控转成可行动告警",
+      "tags": [
+        "monitoring",
+        "logs",
+        "engineer",
+        "诊断",
+        "监控",
+        "日志",
+        "工程师"
+      ]
+    },
+    {
+      "id": "22",
+      "file": "assets/references/22-rotation-burden.png",
+      "original_filename": "codex-clipboard-4cd26152-f4c3-47a8-8e65-5d2b7681bded.png",
+      "sha256": "88595ae68c4403f0fee8a1c601381ae1ed013ce3cea079f0498f41059b1e5180",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#f8f4ee",
+      "profile": "warm",
+      "subject": "轮值环与被告警包围的人",
+      "tags": [
+        "rotation",
+        "team",
+        "burden",
+        "people",
+        "轮值",
+        "团队",
+        "负担",
+        "人物"
+      ]
+    },
+    {
+      "id": "23",
+      "file": "assets/references/23-always-on-bell.png",
+      "original_filename": "codex-clipboard-ee81a6a4-b58b-4cd4-a16e-fd583faa0e21.png",
+      "sha256": "56dd7100f5612418672155444a1df4c3fde9844015bf4439f77585ee3ab90bcc",
+      "width": 1674,
+      "height": 940,
+      "background_sample": "#fdf9f5",
+      "profile": "ui",
+      "subject": "告警流汇入全天候铜钟",
+      "tags": [
+        "notification",
+        "bell",
+        "availability",
+        "通知",
+        "铃铛",
+        "全天候",
+        "可用性"
+      ]
+    },
+    {
+      "id": "24",
+      "file": "assets/references/24-healthy-oncall.png",
+      "original_filename": "codex-clipboard-9b13a719-d9cd-4b8f-8ed6-36474cf2cbee.png",
+      "sha256": "989b699601fc1e62acb626fc7edbe0712f9a0e599a0d7226de7839156e907b4b",
+      "width": 1672,
+      "height": 941,
+      "background_sample": "#fdf6ee",
+      "profile": "warm",
+      "subject": "健康值班的团队交接环",
+      "tags": [
+        "team",
+        "cycle",
+        "handoff",
+        "health",
+        "团队",
+        "循环",
+        "交接",
+        "健康"
+      ]
+    }
+  ]
+}

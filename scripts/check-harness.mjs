@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import MarkdownIt from 'markdown-it'
+const missing = () => Object.assign(new Error('missing'), { name: 'NotFoundError' })
+function directory(name) {
+  const entries = new Map()
+  return {
+    name, kind: 'directory', entries,
+    queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+    async *values() { yield* entries.values() },
+    async getDirectoryHandle(name, { create = false } = {}) {
+      if (!entries.has(name)) { if (!create) throw missing(); entries.set(name, directory(name)) }
+      return entries.get(name)
+    },
+    async getFileHandle(name, { create = false } = {}) {
+      if (!entries.has(name)) {
+        if (!create) throw missing()
+        let raw = ''
+        entries.set(name, { name, kind: 'file', getFile: async () => ({ text: async () => raw }), createWritable: async () => ({ write: async value => { raw = value }, close: async () => {}, abort: async () => {} }) })
+      }
+      return entries.get(name)
+    },
+  }
+}
+async function project(name) {
+  const root = directory(name)
+  await root.getFileHandle('package.json', { create: true })
+  await (await root.getDirectoryHandle('src', { create: true })).getDirectoryHandle('content', { create: true })
+  return root
+}
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } })
+const previousWindow = globalThis.window
+try {
+  let selected = await project('A')
+  globalThis.window = { showDirectoryPicker: async () => selected }
+  const { harnessFiles, validateHarnessFile, validateRoles, resolveHarnessLink } = await server.ssrLoadModule('/src/lib/harness-files.ts')
+  for (const file of harnessFiles) validateHarnessFile(file.path, file.template)
+  assert.throws(() => validateHarnessFile('src/App.vue', 'overwrite'), /只管理/)
+  assert.throws(() => validateHarnessFile('../AGENTS.md', 'overwrite'), /只管理/)
+  assert.throws(() => validateHarnessFile('AGENTS.md', ''), /不能为空/)
+  assert.throws(() => validateHarnessFile('.agents/skills/workspace-pm/SKILL.md', '---\nname: wrong\ndescription: bad\n---\nbody'), /名称/)
+  assert.equal(resolveHarnessLink('AGENTS.md', 'harness/rules/knowledge-governance.md'), 'harness/rules/knowledge-governance.md')
+  assert.equal(harnessFiles.find(file => file.path === 'harness/rules/knowledge-governance.md')?.kind, 'markdown')
+  const engineeringPaths = ['harness/rules/data-security.md', 'harness/rules/spec-development.md']
+  for (const path of engineeringPaths) {
+    const file = harnessFiles.find(file => file.path === path)
+    assert(file, `${path} must have an explicit Harness entry`)
+    assert.equal(file.kind, 'markdown')
+    validateHarnessFile(path, file.template)
+    assert.equal(resolveHarnessLink('AGENTS.md', path), path)
+    assert.equal(resolveHarnessLink('harness/README.md', path.slice('harness/'.length)), path)
+  }
+  assert.equal(resolveHarnessLink(engineeringPaths[0], 'spec-development.md'), engineeringPaths[1])
+  assert.equal(resolveHarnessLink(engineeringPaths[1], 'data-security.md'), engineeringPaths[0])
+  assert.equal(resolveHarnessLink(engineeringPaths[0], '../../../other-project/README.md'), null)
+  assert.throws(() => validateHarnessFile('harness/rules/unknown-engineering.md', 'overwrite'), /只管理/)
+  // Test the links in the actual rule text, not only hypothetical href resolution.
+  const markdown = new MarkdownIt({ html: false })
+  const requiredLinks = {
+    'AGENTS.md': ['harness/README.md', 'harness/rules/knowledge-governance.md', ...engineeringPaths],
+    'harness/README.md': ['AGENTS.md', 'harness/rules/knowledge-governance.md', ...engineeringPaths],
+  }
+  function assertRequiredLinks(source, raw, targets) {
+    const resolved = new Set(markdown.parse(raw, {}).flatMap(token => (token.children || [])
+      .filter(child => child.type === 'link_open')
+      .map(child => resolveHarnessLink(source, child.attrGet('href') || ''))))
+    for (const target of targets) assert(resolved.has(target), `${source} 缺少指向 ${target} 的实际 Markdown 链接`)
+  }
+  for (const [source, targets] of Object.entries(requiredLinks)) {
+    const raw = harnessFiles.find(file => file.path === source)?.template
+    assert(raw, `${source} 必须是已登记的 Harness 文件`)
+    assertRequiredLinks(source, raw, targets)
+    assert.throws(() => assertRequiredLinks(source, '# 规则\n只写路径、没有链接。', targets), /实际 Markdown 链接/)
+    assert.throws(() => assertRequiredLinks(source, raw.split('\n').map(line => `    ${line}`).join('\n'), targets), /实际 Markdown 链接/)
+  }
+  const pmPath = '.agents/skills/workspace-pm/SKILL.md'
+  for (const name of ['visual-explainer', 'mermaid-diagrams', 'workspace-pm-prototype', 'shadcn', 'frontend-design']) {
+    const path = `.agents/skills/${name}/SKILL.md`
+    const file = harnessFiles.find(file => file.path === path)
+    assert(file, `${name} must have an explicit Harness entry`)
+    assert.equal(file.kind, 'skill')
+    validateHarnessFile(path, file.template)
+    assert.throws(() => validateHarnessFile(path, '---\nname: wrong\ndescription: example\n---\nbody'), /名称/)
+    assert.throws(() => validateHarnessFile(path, `---\nname: ${name}\n---\nbody`), /描述/)
+    assert.equal(resolveHarnessLink(pmPath, `../${name}/SKILL.md`), path)
+    assert.equal(resolveHarnessLink(pmPath, `../${name}/SKILL.md#workflow`), path)
+  }
+  const standardPath = '.agents/skills/workspace-pm/references/visual-standard.md'
+  assert.equal(resolveHarnessLink(pmPath, 'references/visual-standard.md'), standardPath)
+  assert.equal(resolveHarnessLink(standardPath, '../SKILL.md'), pmPath)
+  assert.equal(harnessFiles.find(file => file.path === standardPath)?.kind, 'markdown')
+  for (const href of ['https://example.com/SKILL.md', '//example.com/SKILL.md', '/AGENTS.md', '#local-heading',
+    '../frontend-design/LICENSE.txt', 'scripts/render-visuals.mjs', 'references/unknown.md', '../../../../AGENTS.md',
+    '../frontend-design/unknown.md', '..%5cfrontend-design%5cSKILL.md', '%00AGENTS.md', '%E0%A4%A']) {
+    assert.equal(resolveHarnessLink(pmPath, href), null, `Must not navigate an unregistered link: ${href}`)
+  }
+  assert.equal(resolveHarnessLink('unknown.md', 'AGENTS.md'), null)
+  for (const path of ['.agents/skills/frontend-design/LICENSE.txt', '.agents/skills/workspace-pm/scripts/render-visuals.mjs',
+    '.agents/skills/workspace-pm/references/unknown.md', '.agents/skills/unknown/SKILL.md']) {
+    assert.throws(() => validateHarnessFile(path, 'overwrite'), /只管理/)
+  }
+  const roles = JSON.parse(harnessFiles.find(file => file.kind === 'roles').template)
+  roles.roles.PM.directories = ['src/content/../App.vue']
+  assert.throws(() => validateRoles(roles), /路径跳转/)
+  roles.roles.PM.directories = ['src/components']
+  assert.throws(() => validateRoles(roles), /目录必须/)
+  roles.roles.PM.directories = ['src/content/产品新目录']
+  const api = await server.ssrLoadModule('/src/lib/local-workspace.ts')
+  await api.connectLocalProject()
+  const id = api.localProject.connectionId
+  const content = await server.ssrLoadModule('/src/lib/content.ts')
+  assert(content.docs.some(doc => doc.id === 'workspace-harness'), '连接没有任何文章的旧工程后，Harness 管理仍应可用')
+  assert(content.docs.some(doc => doc.id === 'workspace-settings'), '旧工程应保留配置中心')
+  const collision = { '06-空间配置/01-Harness管理.md': '---\nslug: custom-page\n---\nKeep my page' }
+  const merged = content.withManagementPages(collision)
+  assert.equal(merged['06-空间配置/01-Harness管理.md'], collision['06-空间配置/01-Harness管理.md'])
+  assert.equal(content.buildKnowledge(merged).docs.filter(doc => doc.id === 'workspace-harness').length, 1)
+  assert.equal(await api.readHarnessFile('AGENTS.md'), null)
+  await api.writeHarnessFile('AGENTS.md', '# Team rules\nUse product context.', null, id)
+  assert.equal(await api.readHarnessFile('AGENTS.md'), '# Team rules\nUse product context.')
+  await assert.rejects(api.writeHarnessFile('AGENTS.md', '# changed', null, id), /其他编辑器/)
+  await api.writeHarnessFile('harness/roles.json', JSON.stringify(roles), null, id)
+  assert.deepEqual(api.localHarnessRoles.value.PM.directories, ['src/content/产品新目录'])
+  const skill = harnessFiles.find(file => file.path.includes('workspace-pm/'))
+  await api.writeHarnessFile(skill.path, skill.template, null, id)
+  assert.equal(await api.readHarnessFile(skill.path), skill.template)
+  for (const path of engineeringPaths) {
+    const template = harnessFiles.find(file => file.path === path).template
+    assert.equal(await api.readHarnessFile(path), null)
+    await api.writeHarnessFile(path, template, null, id)
+    assert.equal(await api.readHarnessFile(path), template)
+    const edited = `${template}\n本工程的验证补充。\n`
+    await api.writeHarnessFile(path, edited, template, id)
+    assert.equal(await api.readHarnessFile(path), edited)
+    await assert.rejects(api.writeHarnessFile(path, template, template, id), /其他编辑器/)
+  }
+  // Damaged JSON must remain readable so the page can repair it.
+  const handle = await (await selected.getDirectoryHandle('harness')).getFileHandle('roles.json')
+  const stream = await handle.createWritable(); await stream.write('{broken'); await stream.close()
+  assert.equal(await api.readHarnessFile('harness/roles.json'), '{broken')
+  selected = await project('B'); await api.connectLocalProject()
+  await assert.rejects(api.writeHarnessFile('AGENTS.md', '# Old draft', null, id), /workspace 已变化/)
+  assert.equal(selected.entries.has('AGENTS.md'), false)
+  console.log('Harness validated: templates, scope, role forms, skill metadata, registered product-design and engineering links, rule creation and updates, conflicts, live role refresh, damaged-file recovery and project isolation.')
+} finally {
+  if (previousWindow === undefined) delete globalThis.window
+  else globalThis.window = previousWindow
+  await server.close()
+}

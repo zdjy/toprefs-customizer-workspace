@@ -879,6 +879,36 @@
       "content_hash": "4278304586b38257fada9dddda122737d89c04216dbe4dd3a2533586520b79e9"
     },
     {
+      "slug": "workspace-publish-runbook",
+      "path": "src/content/04-运维空间/02-知识空间发布手册.md",
+      "title": "知识空间发布手册",
+      "description": "OP 角色把团队改动发布成静态网站的固定步骤与分工边界。",
+      "meta": {
+        "date": "2026-11-12",
+        "description": "OP 角色把团队改动发布成静态网站的固定步骤与分工边界。",
+        "kind": "guide",
+        "lifecycle": "current",
+        "owner": "OP",
+        "slug": "workspace-publish-runbook",
+        "status": "使用指南",
+        "tags": [
+          "发布",
+          "运维"
+        ],
+        "title": "知识空间发布手册",
+        "topic": "知识空间发布",
+        "updated": "2026-11-12"
+      },
+      "headings": [
+        "影响摘要",
+        "分工：谁负责哪一段",
+        "OP 发布七步",
+        "常见情况"
+      ],
+      "links": [],
+      "content_hash": "2ba3165e0383236067cd7c6830f0df29031d9244e3b3feab0c4e3110b8b7b6f4"
+    },
+    {
       "slug": "workspace-settings",
       "path": "src/content/06-空间配置/00-配置中心.md",
       "title": "配置中心",

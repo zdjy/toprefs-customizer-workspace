@@ -116,3 +116,13 @@ AI检索：`npm run knowledge:find -- 关键词`；内容修改后运行 `npm ru
 
 - **服务发布流水线**：`scripts/workspace-pipeline.mjs` 与 `scripts/pipeline/` 提供本地演练与远程发布执行能力，配套页面组件已内置。项目创建 slug 为 `workspace-deployment-pipeline` 的文档后即可在站内使用发布管理页面，文档写法可参考实际项目的运维空间说明。
 - **架构契约校验**（`project-architecture` / `engineering` / `database` / `visuals` 等）：模板未内置，属于各项目按自身工程契约扩展的检查，可在 `scripts/` 参照现有检查脚本自行添加。
+
+## 模板与项目空间的同步约定
+
+2026-11-12 起，通用能力与业务资料按以下规则分工，避免模板与项目空间再次分叉：
+
+1. **通用能力一律在模板仓库（本仓库）开发**：`src/` 前端代码、`scripts/` 脚本与检查、`.agents/skills/` 技能、`harness/rules/` 通用规则。变更须通过 `npm run check` 再提交。
+2. **项目空间（如 ai2cc-workspace）只维护业务资料**：`src/content/` 业务文档、`harness/tasks/` 任务记录、`code/` 本地配置与项目自定工程规则，不直接修改模板代码层。
+3. **项目空间需要新能力时从模板拉取**，提交信息注明取自模板的版本或提交标识。
+4. **项目空间临时修改了通用代码（如紧急修复）**，须在两周内去掉业务字样回流模板；逾期未回流登记为技术债。
+5. 模板发版以 `package.json` 的 `version` 递增为准；各项目空间在 README 记录自己基于的模板版本。

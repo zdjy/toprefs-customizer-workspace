@@ -22,7 +22,7 @@ npm run check
 
 一个空间可以引用多个业务工程，未关联时可保留空列表。初始化不会覆盖已有配置，也不会修改业务仓库。详见 [代码引用配置](code/README.md)。
 
-复制为新项目时，排除个人配置、依赖、构建产物和旧任务执行记录，按 [模板复制说明](harness/README.md#为另一个项目复制模板) 更新品牌与项目资料；本地目录重命名为 `<项目标识>-workspace`（如 `ai2cc-workspace`），不沿用模板目录名，避免与模板仓库或其他项目空间混淆。`code/projects.local.json` 已由 `.gitignore` 忽略并取消 Git 跟踪，共享示例保留在 `code/projects.example.json`；若本地配置被误提交，需先 `git rm --cached` 取消跟踪，仅添加忽略规则不影响已跟踪文件。
+复制为新项目时，排除个人配置、依赖、构建产物和旧任务执行记录，按 [模板复制说明](harness/README.md#为另一个项目复制模板) 更新品牌与项目资料；本地目录重命名为 `<项目标识>-workspace`（如 `ai2cc-workspace`），不沿用模板目录名，避免与模板仓库或其他项目空间混淆。品牌素材同步替换 `public/brand/`（logo 与首页横幅）、`public/favicon.svg` 并更新 `src/site.config.ts` 引用——生成字标须为深色单色透明底（深色主题靠 `filter:invert(1)` 自动反相），纵横比与模板原图一致（logo 约 2:1、横幅 1378×666），替换后运行 `npm run media:manifest`。`code/projects.local.json` 已由 `.gitignore` 忽略并取消 Git 跟踪，共享示例保留在 `code/projects.example.json`；若本地配置被误提交，需先 `git rm --cached` 取消跟踪，仅添加忽略规则不影响已跟踪文件。
 
 ## 页面配置入口
 

@@ -4,7 +4,7 @@
   "documents": [
     {
       "slug": "ai-collaboration",
-      "path": "src/content/03-技术空间/03-Coding实战/01-AI 协作工作流.md",
+      "path": "src/content/03-技术空间/04-Coding实战/01-AI 协作工作流.md",
       "title": "AI 协作工作流",
       "description": "一次只推进一个可验证的目标，把上下文和结果都说清楚。",
       "meta": {
@@ -31,6 +31,40 @@
       ],
       "links": [],
       "content_hash": "c28cc2d06983efa01d0aca232300233930b4c0a71f051e4b368bc86477b25ed5"
+    },
+    {
+      "slug": "backend-design-guide",
+      "path": "src/content/03-技术空间/03-后端设计/01-目录说明.md",
+      "title": "后端设计说明",
+      "description": "服务分层、接口契约、数据模型与归属边界。",
+      "meta": {
+        "date": "2026-11-12",
+        "description": "服务分层、接口契约、数据模型与归属边界。",
+        "kind": "overview",
+        "lifecycle": "current",
+        "owner": "Workspace维护者",
+        "slug": "backend-design-guide",
+        "status": "使用指南",
+        "tags": [
+          "工作空间"
+        ],
+        "title": "后端设计说明",
+        "topic": "后端设计",
+        "updated": "2026-11-12"
+      },
+      "headings": [
+        "影响摘要",
+        "资料范围"
+      ],
+      "links": [
+        {
+          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/02-Workspace-AI%E6%96%B0%E8%8C%83%E5%BC%8F%E4%BB%8B%E7%BB%8D.md",
+          "type": "document",
+          "slug": "workspace-ai-guide",
+          "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
+        }
+      ],
+      "content_hash": "a08c265d21c304f8571f1924879cdd2c029b3168edc998f170d9064c1dd9a854"
     },
     {
       "slug": "delivery-guide",
@@ -132,7 +166,7 @@
     },
     {
       "slug": "knowledge-base-build-log",
-      "path": "src/content/03-技术空间/03-Coding实战/02-知识库搭建记录.md",
+      "path": "src/content/03-技术空间/04-Coding实战/02-知识库搭建记录.md",
       "title": "知识库搭建记录",
       "description": "从空目录到可运行的文档站，记录第一次实现的范围、取舍和验证。",
       "meta": {
@@ -411,7 +445,7 @@
     },
     {
       "slug": "retrospective-template",
-      "path": "src/content/03-技术空间/04-经验与分享/01-实践复盘模板.md",
+      "path": "src/content/03-技术空间/05-经验与分享/01-实践复盘模板.md",
       "title": "实践复盘模板",
       "description": "让一次实践的收获，成为下一次可以复用的方法。",
       "meta": {
@@ -479,7 +513,7 @@
     },
     {
       "slug": "tool-notes",
-      "path": "src/content/03-技术空间/05-工具与灵感/01-工具体验记录.md",
+      "path": "src/content/03-技术空间/06-工具与灵感/01-工具体验记录.md",
       "title": "工具体验记录",
       "description": "从真实任务出发，记录工具在哪些地方帮上了忙。",
       "meta": {
@@ -843,7 +877,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "3ef3274a966e36e8f59245e0684e581566536216c0e5736b523fcc1e6e918acb"
+      "content_hash": "7b233ba5de9d0679e0bf5d10208dfe09dc021b7f55059a98c3c6fdab9e807495"
     },
     {
       "slug": "workspace-harness",
@@ -966,7 +1000,7 @@
         "发布前检查"
       ],
       "links": [],
-      "content_hash": "19bea2ef040853142cfa7c2baf5a8f68539269215af9785687a7867b460a3394"
+      "content_hash": "68c6bd47c5e339a436b152ab55da92be5f916ca9432ce3e0fa49cacf7e47d896"
     }
   ]
 }

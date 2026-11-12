@@ -6,10 +6,11 @@
       "skill": "workspace-rd",
       "directories": [
         "src/content/03-技术空间/01-架构设计",
-        "src/content/03-技术空间/03-Coding实战",
+        "src/content/03-技术空间/03-后端设计",
+        "src/content/03-技术空间/04-Coding实战",
         "public/media/rd"
       ],
-      "outputs": "技术方案、接口契约、领域设计和研发协作记录"
+      "outputs": "技术方案、后端分层与数据模型、接口契约、领域设计和研发协作记录"
     },
     "FE": {
       "name": "前端研发",

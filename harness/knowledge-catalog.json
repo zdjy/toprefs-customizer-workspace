@@ -173,7 +173,7 @@
         "date": "2026-09-14",
         "description": "从空目录到可运行的文档站，记录第一次实现的范围、取舍和验证。",
         "kind": "record",
-        "lifecycle": "current",
+        "lifecycle": "reference",
         "owner": "Workspace维护者",
         "slug": "knowledge-base-build-log",
         "status": "历史开发记录",
@@ -201,7 +201,7 @@
           "path": "src/content/00-开始阅读/01-项目介绍.md"
         }
       ],
-      "content_hash": "af1d27e7372cf5aa604a7f76d959a28d22ad407bea58c028366d7ed80ac454c7"
+      "content_hash": "706ab1fda036c4df8ac42657e2156aa92b4b7ef5ebed774f1133c76f9d354318"
     },
     {
       "slug": "knowledge-base-building",
@@ -212,7 +212,7 @@
         "date": "2026-09-15",
         "description": "用一份可配置 Prompt，从零搭建自己的文档知识库，支持品牌定制与 Agent 设计问答。",
         "kind": "guide",
-        "lifecycle": "current",
+        "lifecycle": "reference",
         "owner": "Workspace维护者",
         "slug": "knowledge-base-building",
         "status": "搭建教程",
@@ -265,7 +265,7 @@
           "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
         }
       ],
-      "content_hash": "7963924b346999cb4fd09959c7efa8d6550b0513323bf0617210e251e5c0ac4c"
+      "content_hash": "135d5a0c13151a4d38a0e780d130963bcd4213125d6e245304e973094f13661b"
     },
     {
       "slug": "knowledge-governance",

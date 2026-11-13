@@ -67,6 +67,52 @@
       "content_hash": "a08c265d21c304f8571f1924879cdd2c029b3168edc998f170d9064c1dd9a854"
     },
     {
+      "slug": "connection-and-authorization",
+      "path": "src/content/06-空间配置/02-连接与授权说明.md",
+      "title": "连接与授权说明",
+      "description": "为什么网页要授权才能改文件、两种授权方式的区别、刷新后断开属正常，以及配置中心与 Harness 管理的分工。",
+      "meta": {
+        "date": "2026-11-13",
+        "description": "为什么网页要授权才能改文件、两种授权方式的区别、刷新后断开属正常，以及配置中心与 Harness 管理的分工。",
+        "kind": "guide",
+        "lifecycle": "current",
+        "owner": "Workspace维护者",
+        "slug": "connection-and-authorization",
+        "status": "使用指南",
+        "tags": [
+          "授权",
+          "空间配置"
+        ],
+        "title": "连接与授权说明",
+        "topic": "连接与授权",
+        "updated": "2026-11-13"
+      },
+      "headings": [
+        "为什么需要授权",
+        "哪些操作需要授权",
+        "两种开门方式",
+        "刷新后\"丢了\"不是真的丢",
+        "配置中心与 Harness 管理的分工",
+        "角色勾选不是权限锁",
+        "关联"
+      ],
+      "links": [
+        {
+          "href": "./00-%E9%85%8D%E7%BD%AE%E4%B8%AD%E5%BF%83.md",
+          "type": "document",
+          "slug": "workspace-settings",
+          "path": "src/content/06-空间配置/00-配置中心.md"
+        },
+        {
+          "href": "./01-Harness%E7%AE%A1%E7%90%86.md",
+          "type": "document",
+          "slug": "workspace-harness",
+          "path": "src/content/06-空间配置/01-Harness管理.md"
+        }
+      ],
+      "content_hash": "817abde69b709730964025f9a2a2e527350f31eddc5c385f674bf990c65c76f9"
+    },
+    {
       "slug": "delivery-guide",
       "path": "src/content/01-产品空间/02-项目管理/01-目录说明.md",
       "title": "项目管理说明",

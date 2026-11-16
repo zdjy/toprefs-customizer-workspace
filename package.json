@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "check:content": "node scripts/check-content.mjs && npm run check:knowledge",
     "workspace:init": "node scripts/workspace.mjs init",
+    "task:start": "node scripts/workspace.mjs start",
     "workspace:check": "node scripts/workspace.mjs check",
     "check:workspace": "node scripts/workspace.mjs check-template",
     "template:init": "node scripts/template-sync.mjs init",

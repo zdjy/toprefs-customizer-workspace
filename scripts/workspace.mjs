@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
 import { copyFile, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -46,7 +47,32 @@ export async function selectRole(value, workspaceRoot = root) {
   await writeFile(configPath, JSON.stringify(config, null, 2) + '\n')
   return selected
 }
+export async function startCommand(workspaceRoot = root, io = console) {
+  const pull = spawnSync('git', ['pull', '--ff-only'], { cwd: workspaceRoot, encoding: 'utf8' })
+  if (pull.status === 0) io.log(`已同步远端：${(pull.stdout || '').trim() || '已是最新。'}`)
+  else io.log(`提示：git pull --ff-only 未完成（${((pull.stderr || pull.stdout || '').trim().split('\n')[0])}）；离线或有本地提交时先处理再开工。`)
+  const status = spawnSync('git', ['status', '--porcelain'], { cwd: workspaceRoot, encoding: 'utf8' })
+  const pending = ((status.stdout || '').trim().split('\n').filter(Boolean))
+  if (status.status !== 0) io.log('提示：无法读取 git 状态（目录可能不是 Git 仓库）。')
+  else if (pending.length) {
+    io.log(`本地有 ${pending.length} 个未提交改动，先按主题提交或处理再开工：`)
+    for (const line of pending) io.log(`  ${line}`)
+  } else io.log('工作区干净，可以开工。')
+  let name = '未配置', roles = '未选择'
+  try {
+    const config = JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8'))
+    name = config.workspace?.name || name
+    const selected = Array.isArray(config.roles) ? config.roles : (config.role ? [config.role] : [])
+    roles = selected.length ? selected.join('、') : roles
+  } catch { /* 未初始化时保留默认提示 */ }
+  io.log(`空间：${name}；角色：${roles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
+}
+
 async function main(command) {
+  if (command === 'start') {
+    await startCommand()
+    return
+  }
   if (command === 'role') {
     const selected = await selectRole(process.argv.slice(3))
     console.log(`已选择 ${selected.join('、')}，可维护各角色目录的并集。`)
@@ -56,7 +82,7 @@ async function main(command) {
     console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径。' : '本地配置已存在，保留原内容。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init|start|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

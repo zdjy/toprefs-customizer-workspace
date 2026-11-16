@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole } from './workspace.mjs'
+import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -76,4 +77,22 @@ test('multiple roles persist together and legacy single role normalizes', async 
   assert.deepEqual(validateConfig(multi).roles,['PM','QA'])
   assert.throws(()=>validateConfig({...multi,roles:['QA','QA']}))
   assert.throws(()=>validateConfig({...multi,roles:null}))
+}))
+
+test('start reports pull failure, pending changes and selected roles', async () => fixture(async (_temp, root) => {
+  const git = args => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' })
+  git(['init', '-q'])
+  await mkdir(path.join(root, 'code'), { recursive: true })
+  await writeFile(path.join(root, 'README.md'), '# Space\n')
+  git(['add', '.'])
+  git(['commit', '-qm', 'init'])
+  await writeFile(path.join(root, 'draft.md'), '未提交\n')
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({ ...config([]), role: undefined, roles: ['PM', 'QA'] }))
+  const output = []
+  await startCommand(root, { log: value => output.push(value) })
+  const joined = output.join('\n')
+  assert.match(joined, /git pull --ff-only 未完成/) // 无远端仓库走提示分支，不阻塞
+  assert.match(joined, /2 个未提交改动/)
+  assert.match(joined, /draft\.md/)
+  assert.match(joined, /空间：Test；角色：PM、QA/)
 }))

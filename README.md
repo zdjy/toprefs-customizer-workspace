@@ -34,7 +34,7 @@ npm run check
 
 ## Agent 协作与 harness
 
-每次 AI 任务先读根目录 [AGENTS.md](AGENTS.md)。项目总目录和各业务仓库通过最小 `AGENTS.md` 链接到这里，详细规则只在本 workspace 维护。工作流程、资料模板、验证和交接约定见 [workspace harness](harness/README.md)。设计、架构、服务与工程契约变化必须在同一次任务中回写知识空间，更新相关图表和入口，用户无需另行提醒；业务构建通过、更新 README 或写任务日志都不能替代知识沉淀。
+每次 AI 任务先读根目录 [AGENTS.md](AGENTS.md)。多人协作的空间开工先运行 `npm run task:start`：同步远端最新提交、列出本地未提交改动并提示当前角色。项目总目录和各业务仓库通过最小 `AGENTS.md` 链接到这里，详细规则只在本 workspace 维护。工作流程、资料模板、验证和交接约定见 [workspace harness](harness/README.md)。设计、架构、服务与工程契约变化必须在同一次任务中回写知识空间，更新相关图表和入口，用户无需另行提醒；业务构建通过、更新 README 或写任务日志都不能替代知识沉淀。
 
 - 产品、视觉与技术资料：`src/content/` 既有分类。
 - 测试与验收：`src/content/05-测试空间/`。

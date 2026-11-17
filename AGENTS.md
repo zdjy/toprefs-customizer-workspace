@@ -11,9 +11,9 @@
 
 - 一个项目一个空间，统一管理产品设计、视觉设计、测试资料、项目引用和协作记录。
 - 本仓库是 Ai Workspace 模板：复制后替换品牌与项目资料、将目录重命名为 `<项目标识>-workspace`，作为项目级 AI 研发知识管理空间；`src/` 中的 Vue 代码仅服务于空间展示与编辑。
-- 业务源码留在独立工程，下方受管速览块由 `workspace:init` / `workspace:clone` 自 `code/projects.example.json` 自动同步供首屏速查；具体任务先读 `code/projects.local.json`（若本机尚未初始化、该文件不存在，直接先读共享清单 `code/projects.example.json`）中的稳定 ID、名称、本机覆盖路径与可选 `note` 备注提示定位；发现本机未初始化或目标业务仓目录缺失时，直接执行 `npm run workspace:clone`（支持 `-- --projects <工程id>` 按需单拉）。
+- 业务源码留在独立工程，下方受管速览块由 `workspace:init` / `workspace:clone` 自 `code/projects.example.json` 自动同步供首屏速查（新增共享工程写 `code/projects.example.json` 后跑 `npm run workspace:clone`，仅改备注跑 `npm run workspace:init`，勿直接手改受管块）；具体任务先读 `code/projects.local.json`（若本机尚未初始化、该文件不存在，直接先读共享清单 `code/projects.example.json`）中的稳定 ID、名称、本机覆盖路径与可选 `note` 备注提示定位；发现本机未初始化或目标业务仓目录缺失时，直接执行 `npm run workspace:clone`（支持 `-- --projects <工程id>` 按需单拉）。
 <!-- BEGIN ai-workspace managed projects -->
-- 共享业务工程速览（源自 `code/projects.example.json`；本机路径覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
+- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程写该文件后跑 `npm run workspace:clone` 同步，仅改备注跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
 <!-- END ai-workspace managed projects -->
 - 本地配置不提交、不写入可发布资料、不导入前端；公共结构参考 `code/projects.example.json`。
 - 涉及数据、接口、存储、日志或材料的任务同时读取[数据敏感性与安全设计强制约束](harness/rules/data-security.md)。业务工程保留源码、可执行配置、最小运行说明，以及顶部链接本文件的 `AGENTS.md`（下方可保留仅属该仓的目录说明、启动/测试命令与单仓专属规范，不复制跨仓通用规范或完整技术设计副本）。

@@ -374,13 +374,13 @@ export function renderAgentsProjectsBlock(exampleConfig) {
   if (!validated.projects.length) {
     return [
       AGENTS_PROJECTS_BEGIN,
-      '- 共享业务工程速览（源自 `code/projects.example.json`；本机路径覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
+      '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程写该文件后跑 `npm run workspace:clone` 同步，仅改备注跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
       AGENTS_PROJECTS_END,
     ].join('\n')
   }
   return [
     AGENTS_PROJECTS_BEGIN,
-    '- 共享业务工程速览（源自 `code/projects.example.json`；本机路径覆盖见 `code/projects.local.json`，缺失执行 `npm run workspace:clone`）：',
+    '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程或本机缺失目录跑 `npm run workspace:clone` 同步，仅改备注跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：',
     ...validated.projects.map(formatManagedProjectLine),
     AGENTS_PROJECTS_END,
   ].join('\n')

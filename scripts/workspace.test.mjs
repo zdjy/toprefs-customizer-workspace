@@ -350,6 +350,7 @@ test('syncAgentsProjectsBlock and checkAgentsProjectsBlock keep AGENTS.md zero-c
   assert.equal(await syncAgentsProjectsBlock(root), false)
   const syncedAgents = await readFile(path.join(root, 'AGENTS.md'), 'utf8')
   assert.match(syncedAgents, /^# Hub Rules\n/)
+  assert.match(syncedAgents, /真源为 `code\/projects\.example\.json`，勿手改本块/)
   assert.match(syncedAgents, /`web`（前端工作台）：默认路径 `\.\.\/web`｜远端 `https:\/\/example\.com\/org\/web\.git` — Vue3 应用；改后跑 npm test/)
   assert.match(syncedAgents, /`api`（后端服务）：默认路径 `\.\.\/api`｜远端 `https:\/\/example\.com\/org\/api\.git`（分支 `develop`）/)
   assert.match(syncedAgents, /\n## Footer\n$/)

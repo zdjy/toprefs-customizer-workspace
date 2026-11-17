@@ -5,7 +5,7 @@
 ## 本地配置
 
 1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path`，以及可选的 `repo`（不含个人凭据的 Git 远端地址）、`defaultBranch`（仅开发基线非远端默认 HEAD 时填写）与 `note`（一句话职责或改前必读提示）。
-2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接，并将关联工程真实路径同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有本地配置不会覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
+2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将关联工程真实路径同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有本地配置不会覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
 3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
 ```json
@@ -37,7 +37,7 @@
 
 本配置供本地命令和 Agent 定位业务工程。静态网页不读取它，也不把本机路径发布到网站。网页编辑器记住的是 workspace 自身的文件夹授权，两者独立。这里的空间名称是本地协作元信息，网页品牌仍由模板页面维护。
 
-运行 `npm run dev` 时，配置中心可授权绑定当前服务所在的 workspace。确认面板展示目标目录，授权后仅能读取和保存 `code/projects.local.json`。无需浏览器提供文件夹选择接口，导入草稿也会在绑定后保留。保存检查原文件是否变化，遇到其他程序的修改会拒绝覆盖；可下载草稿，再重新读取并合并。
+运行 `npm run dev` 时，配置中心可授权绑定当前服务所在的 workspace。确认面板展示目标目录，授权后用于读取和保存 `code/projects.local.json`（保存时自动同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace` 跨仓配置）。无需浏览器提供文件夹选择接口，导入草稿也会在绑定后保留。保存检查原文件是否变化，遇到其他程序的修改会拒绝覆盖；可下载草稿，再重新读取并合并。
 
 授权只在当前页面会话有效，可点击“解除绑定”撤销；刷新页面或重启服务后重新授权。需要配置其他 workspace 时，从该空间启动开发服务并打开其地址。此服务仅接受本机、同源请求，不接收任意文件路径；生产静态站点继续使用文件夹授权或导入、下载方式。
 

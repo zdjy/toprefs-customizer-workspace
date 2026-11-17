@@ -11,6 +11,8 @@ export { validateConfig } from '../harness/config.mjs'
 
 const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
 const CODEX_MANAGED_END = '# END ai-workspace managed writable_roots'
+const AGENTS_PROJECTS_BEGIN = '<!-- BEGIN ai-workspace managed projects -->'
+const AGENTS_PROJECTS_END = '<!-- END ai-workspace managed projects -->'
 
 export function resolveProjectPath(value, workspaceRoot = root, userHome = homedir()) {
   if (value === '~') return userHome
@@ -358,8 +360,78 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
   return true
 }
 
+function formatManagedProjectLine(project) {
+  const clean = value => String(value).replace(/[\r\n]+/g, ' ').trim()
+  const parts = [`\`${project.id}\`（${clean(project.name)}）：默认路径 \`${clean(project.path)}\``]
+  if (project.repo) parts.push(`远端 \`${project.repo}\`${project.defaultBranch ? `（分支 \`${project.defaultBranch}\`）` : ''}`)
+  else if (project.defaultBranch) parts.push(`分支 \`${project.defaultBranch}\``)
+  const head = parts.join('｜')
+  return `  - ${project.note ? `${head} — ${clean(project.note)}` : head}`
+}
+
+export function renderAgentsProjectsBlock(exampleConfig) {
+  const validated = validateConfig(exampleConfig)
+  if (!validated.projects.length) {
+    return [
+      AGENTS_PROJECTS_BEGIN,
+      '- 共享业务工程速览（源自 `code/projects.example.json`；本机路径覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
+      AGENTS_PROJECTS_END,
+    ].join('\n')
+  }
+  return [
+    AGENTS_PROJECTS_BEGIN,
+    '- 共享业务工程速览（源自 `code/projects.example.json`；本机路径覆盖见 `code/projects.local.json`，缺失执行 `npm run workspace:clone`）：',
+    ...validated.projects.map(formatManagedProjectLine),
+    AGENTS_PROJECTS_END,
+  ].join('\n')
+}
+
+export async function syncAgentsProjectsBlock(workspaceRoot = root) {
+  const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
+  const agentsPath = path.join(workspaceRoot, 'AGENTS.md')
+  let exampleRaw
+  try { exampleRaw = await readFile(examplePath, 'utf8') }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error }
+  const agentsInfo = await lstat(agentsPath).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+  if (!agentsInfo || !agentsInfo.isFile() || agentsInfo.isSymbolicLink()) return false
+  const raw = await readFile(agentsPath, 'utf8')
+  const startIdx = raw.indexOf(AGENTS_PROJECTS_BEGIN)
+  if (startIdx === -1) return false
+  const endIdx = raw.indexOf(AGENTS_PROJECTS_END, startIdx + AGENTS_PROJECTS_BEGIN.length)
+  if (endIdx === -1) return false
+  const exampleConfig = validateConfig(JSON.parse(exampleRaw))
+  const block = renderAgentsProjectsBlock(exampleConfig)
+  const nextRaw = raw.slice(0, startIdx) + block + raw.slice(endIdx + AGENTS_PROJECTS_END.length)
+  if (nextRaw === raw) return false
+  await writeFile(agentsPath, nextRaw)
+  return true
+}
+
+export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedConfig = null) {
+  const agentsPath = path.join(workspaceRoot, 'AGENTS.md')
+  const agentsInfo = await lstat(agentsPath).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+  if (!agentsInfo || !agentsInfo.isFile() || agentsInfo.isSymbolicLink()) return false
+  const raw = await readFile(agentsPath, 'utf8')
+  const hasBegin = raw.includes(AGENTS_PROJECTS_BEGIN)
+  const hasEnd = raw.includes(AGENTS_PROJECTS_END)
+  if (!hasBegin && !hasEnd) return false
+  const startIdx = raw.indexOf(AGENTS_PROJECTS_BEGIN)
+  const endIdx = startIdx === -1 ? -1 : raw.indexOf(AGENTS_PROJECTS_END, startIdx + AGENTS_PROJECTS_BEGIN.length)
+  if (startIdx === -1 || endIdx === -1) {
+    throw new Error('AGENTS.md 中的 managed projects 受管标记不完整或顺序错误')
+  }
+  const exampleConfig = preloadedConfig ?? validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
+  const actual = raw.slice(startIdx, endIdx + AGENTS_PROJECTS_END.length)
+  const expected = renderAgentsProjectsBlock(exampleConfig)
+  if (actual !== expected) {
+    throw new Error('AGENTS.md 中的共享业务工程速览与 code/projects.example.json 不一致，请运行 npm run workspace:init 同步')
+  }
+  return true
+}
+
 export async function initConfig(workspaceRoot = root) {
   await ensureAgentLinks(workspaceRoot)
+  await syncAgentsProjectsBlock(workspaceRoot)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const inherited = await loadInheritedConfig(workspaceRoot)
   let created = false
@@ -543,7 +615,9 @@ async function main(command) {
     } else throw new Error('配置文件无法读取或 JSON 格式无效')
   }
   validateConfig(config)
-  if (!template) {
+  if (template) {
+    await checkAgentsProjectsBlock(root, config)
+  } else {
     await checkPaths(config)
     await syncLocalWorkspaceFiles(root)
   }

@@ -4,6 +4,7 @@ import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises'
 import { isIP } from 'node:net'
 import path from 'node:path'
 import { validateConfig } from '../harness/config.mjs'
+import { syncLocalWorkspaceFiles } from './workspace.mjs'
 import { ContentError, createContentStore } from './workspace-content.mjs'
 import { DeploymentError, createDeploymentManager } from './workspace-deploy.mjs'
 import { createPipelineManager } from './workspace-pipeline.mjs'
@@ -132,6 +133,7 @@ async function createMiddleware(root, validateKnowledge, options = {}) {
       if (!tokens.has(token)) fail(401, '空间授权已失效，请重新授权绑定。')
       await rename(temporary, filename)
       created = false
+      await syncLocalWorkspaceFiles(workspaceRoot)
       return { raw }
     } finally {
       if (created) {

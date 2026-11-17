@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile } from './workspace.mjs'
+import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -311,4 +311,58 @@ test('cloneProjects auto-scaffolds minimal AGENTS.md/CLAUDE.md when missing, pre
   const emptiedWs = JSON.parse(await readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
   assert.deepEqual(emptiedWs.folders, [{ name: 'MyHub（知识空间）', path: '.' }])
   assert.deepEqual(emptiedWs.settings, { 'editor.tabSize': 2 })
+}))
+
+test('syncAgentsProjectsBlock and checkAgentsProjectsBlock keep AGENTS.md zero-call summary synced with projects.example.json only', async () => fixture(async (_temp, root) => {
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: [],
+    projects: [
+      { id: 'web', name: '前端工作台', path: '../web', repo: 'https://example.com/org/web.git', note: 'Vue3 应用；改后跑 npm test' },
+      { id: 'api', name: '后端服务', path: '../api', repo: 'https://example.com/org/api.git', defaultBranch: 'develop' },
+    ],
+  }))
+
+  // Legacy AGENTS.md without markers is untouched and passes check
+  await writeFile(path.join(root, 'AGENTS.md'), '# Legacy Space\n无受管块。\n')
+  assert.equal(await syncAgentsProjectsBlock(root), false)
+  assert.equal(await checkAgentsProjectsBlock(root), false)
+  assert.equal(await readFile(path.join(root, 'AGENTS.md'), 'utf8'), '# Legacy Space\n无受管块。\n')
+
+  // Broken markers fail check
+  await writeFile(path.join(root, 'AGENTS.md'), '# Broken\n<!-- BEGIN ai-workspace managed projects -->\n')
+  await assert.rejects(checkAgentsProjectsBlock(root), /受管标记不完整/)
+
+  // Valid markers are synced by initConfig from projects.example.json, ignoring personal local overrides
+  await writeFile(path.join(root, 'AGENTS.md'), [
+    '# Hub Rules',
+    '<!-- BEGIN ai-workspace managed projects -->',
+    'stale',
+    '<!-- END ai-workspace managed projects -->',
+    '## Footer',
+    '',
+  ].join('\n'))
+  await assert.rejects(checkAgentsProjectsBlock(root), /不一致/)
+
+  await initConfig(root)
+  assert.equal(await checkAgentsProjectsBlock(root), true)
+  assert.equal(await syncAgentsProjectsBlock(root), false)
+  const syncedAgents = await readFile(path.join(root, 'AGENTS.md'), 'utf8')
+  assert.match(syncedAgents, /^# Hub Rules\n/)
+  assert.match(syncedAgents, /`web`（前端工作台）：默认路径 `\.\.\/web`｜远端 `https:\/\/example\.com\/org\/web\.git` — Vue3 应用；改后跑 npm test/)
+  assert.match(syncedAgents, /`api`（后端服务）：默认路径 `\.\.\/api`｜远端 `https:\/\/example\.com\/org\/api\.git`（分支 `develop`）/)
+  assert.match(syncedAgents, /\n## Footer\n$/)
+
+  // Personal projects.local.json overrides never dirty AGENTS.md
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MyPrivateHub' },
+    roles: ['FE'],
+    projects: [{ id: 'web', name: '前端工作台', path: '/private/user/custom-web' }],
+  }))
+  assert.equal(await syncAgentsProjectsBlock(root), false)
+  assert.equal(await readFile(path.join(root, 'AGENTS.md'), 'utf8'), syncedAgents)
+  assert.doesNotMatch(syncedAgents, /\/private\/user/)
+  assert.match(renderAgentsProjectsBlock({ version: 1, workspace: { name: 'Empty' }, roles: [], projects: [] }), /暂未登记共享业务工程/)
 }))

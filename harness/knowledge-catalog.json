@@ -85,7 +85,7 @@
         ],
         "title": "连接与授权说明",
         "topic": "连接与授权",
-        "updated": "2026-11-13"
+        "updated": "2026-11-17"
       },
       "headings": [
         "为什么需要授权",
@@ -110,7 +110,7 @@
           "path": "src/content/06-空间配置/01-Harness管理.md"
         }
       ],
-      "content_hash": "817abde69b709730964025f9a2a2e527350f31eddc5c385f674bf990c65c76f9"
+      "content_hash": "e6b036c48ac12afa49848c32f99ad265060fd51b83d5f94e5aee368572602f47"
     },
     {
       "slug": "delivery-guide",
@@ -923,7 +923,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "bca442afcc9f1787735b07a635438838b0c8701303c0f199604c95bc293e5bd2"
+      "content_hash": "4939a686350591ed0f63f243c9ee8f722b9facbbe3ba868b3bd425e72625b630"
     },
     {
       "slug": "workspace-harness",
@@ -1006,7 +1006,7 @@
         ],
         "title": "配置中心",
         "topic": "本地配置",
-        "updated": "2026-11-12"
+        "updated": "2026-11-17"
       },
       "headings": [
         "代码仓库",
@@ -1015,7 +1015,7 @@
         "保存本地配置"
       ],
       "links": [],
-      "content_hash": "6b6b60d53909de73542a30181bb5096b72141da58322972feb613cd8f87c34a0"
+      "content_hash": "0112e3862301aa6fe638731aba127eef2fbb285ce9020795f02f5d2bd6f2d614"
     },
     {
       "slug": "writing-guide",

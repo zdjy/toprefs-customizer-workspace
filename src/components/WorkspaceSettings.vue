@@ -92,7 +92,12 @@ async function save() {
     source.value = target.value === 'server'
       ? await writeServiceSettings(JSON.stringify(next), source.value, sourceConnectionId.value)
       : await writeWorkspaceSettings(JSON.stringify(next), source.value, sourceConnectionId.value)
-    config.value = next; importedDraft.value = false; initial.value = JSON.stringify(next); message.value = '已保存到 code/projects.local.json。'
+    config.value = next; importedDraft.value = false; initial.value = JSON.stringify(next)
+    message.value = target.value === 'server'
+      ? '已保存到 code/projects.local.json，并同步更新本机跨仓配置。'
+      : next.projects.length
+        ? '已保存到 code/projects.local.json（文件夹直连模式未刷新本机跨仓白名单，变更工程路径后可运行 npm run workspace:check 同步）。'
+        : '已保存到 code/projects.local.json。'
   } catch (e) { error.value = (e as Error).message } finally { busy.value = false }
 }
 function download() {
@@ -121,6 +126,7 @@ watch(() => [connected.value, target.value, connectionId.value] as const, ([isCo
   if (dirty.value) { error.value = '连接的 workspace 已变化。当前草稿已保留，请确认目标空间后重新绑定。'; return }
   void load()
 }, { immediate: true })
+function setProjectRepo(project: WorkspaceProject, value: string) { const trimmed = value.trim(); if (trimmed) project.repo = trimmed; else delete project.repo }
 function setProjectNote(project: WorkspaceProject, value: string) { if (value.trim()) project.note = value; else delete project.note }
 function beforeUnload(event: BeforeUnloadEvent) { if (dirty.value) event.preventDefault() }
 window.addEventListener('beforeunload', beforeUnload)
@@ -152,7 +158,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         <SheetTitle>授权绑定当前空间</SheetTitle>
         <SheetDescription>确认后，本页面可以读取并保存下方空间的个人配置。</SheetDescription>
         <div class="settings-scope"><strong>{{ workspaceService.info?.name }}</strong><p class="settings-workspace-path">{{ workspaceService.info?.path }}</p></div>
-        <p>允许读写：<code>code/projects.local.json</code> 与。</p>
+        <p>允许读写：<code>code/projects.local.json</code>（保存后自动同步本机 <code>.claude/settings.local.json</code>、<code>.codex/config.toml</code> 与 <code>workspace.code-workspace</code> 跨仓配置）。</p>
         <p>导入的配置会保留为草稿，点击保存后才写入文件。你可以随时解除绑定。</p>
         <p class="settings-hint">如需绑定其他空间，请从目标 workspace 启动开发服务后打开对应地址。</p>
         <p v-if="error" class="editor-error" role="alert">{{ error }}</p>
@@ -168,6 +174,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
           <label>工程 ID<input v-model="project.id" placeholder="例如 web" /></label>
           <label>工程名称<input v-model="project.name" placeholder="例如项目前端" /></label>
           <label class="settings-project-path">本地工程路径<input v-model="project.path" placeholder="例如 ~/projects/example-web" spellcheck="false" /></label>
+          <label class="settings-project-path">Git 仓库地址（可选）<input :value="project.repo ?? ''" placeholder="例如 https://example.com/org/example-web.git（勿填个人凭据）" spellcheck="false" @input="setProjectRepo(project, ($event.target as HTMLInputElement).value)" /></label>
           <label class="settings-project-path">工程备注（可选）<input :value="project.note ?? ''" placeholder="例如：独立 Python 服务，修改前必读其根 AGENTS.md" @input="setProjectNote(project, ($event.target as HTMLInputElement).value)" /></label>
           <button class="settings-remove" :aria-label="`移除工程 ${project.name || index + 1}`" @click="config.projects.splice(index, 1)"><Trash2 :size="16" />移除</button>
         </div>

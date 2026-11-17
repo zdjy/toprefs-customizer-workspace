@@ -511,3 +511,37 @@ esac
   assert.equal(drained.status, 'success')
   assert.match(JSON.stringify(drained.logs), /流量操作已确认/)
 }))
+
+test('saving settings via local service syncs Claude, Codex and VS Code cross-repo files', () => fixture(async ({ temp, root, request }) => {
+  const extRepo = path.join(temp, 'ext-api')
+  await mkdir(extRepo, { recursive: true })
+  const token = await authorize(request)
+  const withRepo = JSON.stringify({
+    version: 1,
+    workspace: { name: 'Studio' },
+    roles: ['RD'],
+    projects: [{ id: 'ext-api', name: 'External API', path: '../ext-api', repo: 'https://example.com/org/ext-api.git', note: '核心接口' }],
+  }, null, 2) + '\n'
+
+  const saved = await request('settings', { method: 'PUT', token, body: { raw: withRepo, expected: null } })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(saved.body, { raw: withRepo })
+
+  const canonicalExt = await realpath(extRepo)
+  const claudeLocal = JSON.parse(await readFile(path.join(root, '.claude/settings.local.json'), 'utf8'))
+  assert.deepEqual(claudeLocal.permissions.additionalDirectories, [canonicalExt])
+  const codexToml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')
+  assert.match(codexToml, /writable_roots/)
+  assert.ok(codexToml.includes(canonicalExt))
+  const codeWs = JSON.parse(await readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
+  assert.equal(codeWs.folders.length, 2)
+  assert.equal(codeWs.folders[1].path, canonicalExt)
+
+  // Clearing projects removes auto-created local sync files when no custom settings exist
+  const cleared = JSON.stringify({ version: 1, workspace: { name: 'Studio' }, roles: ['RD'], projects: [] }, null, 2) + '\n'
+  const res2 = await request('settings', { method: 'PUT', token, body: { raw: cleared, expected: withRepo } })
+  assert.equal(res2.status, 200)
+  await assert.rejects(readFile(path.join(root, '.claude/settings.local.json'), 'utf8'))
+  await assert.rejects(readFile(path.join(root, '.codex/config.toml'), 'utf8'))
+  await assert.rejects(readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
+}))

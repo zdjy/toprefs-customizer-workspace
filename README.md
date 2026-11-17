@@ -16,7 +16,7 @@
 npm ci
 npm run workspace:init
 # 若 code/projects.example.json 已登记业务仓 repo 地址，可一键克隆缺失仓库并同步本地配置：
-# npm run workspace:clone
+# npm run workspace:clone   # 支持 -- --projects <id> 按需挑仓拉取
 # 或手动在 code/projects.local.json 中填写空间名称和本地业务工程路径
 npm run workspace:check
 npm run check
@@ -36,7 +36,7 @@ npm run check
 
 ## Agent 协作与 harness
 
-每次 AI 任务先读根目录 [AGENTS.md](AGENTS.md)（Claude Code 通过根目录 `CLAUDE.md` 与 `workspace:init` 自动生成的跨平台 `.claude/skills` 链接获得完全一致的规则、技能与 `.claude/settings.json` 校验白名单）。日常跨仓研发推荐优先从本 workspace 启动会话；项目总目录和各业务仓库通过最小 `AGENTS.md` 兜底链接到这里，详细规则只在本 workspace 维护。多人协作开工先运行 `npm run task:start`；多窗口并发修改业务代码时通过 `npm run workspace:worktree`（`create` 成套创建 / `isolate` 在已有空间 Worktree 内补切业务仓 / `list` / `remove`）隔离空间与业务代码仓。工作流程、资料模板、验证和交接约定见 [workspace harness](harness/README.md)。设计、架构、服务与工程契约变化必须在同一次任务中回写知识空间，更新相关图表和入口，用户无需另行提醒；业务构建通过、更新 README 或写任务日志都不能替代知识沉淀。
+每次 AI 任务先读根目录 [AGENTS.md](AGENTS.md)（Claude Code 通过根目录 `CLAUDE.md`、`workspace:init` 自动生成的跨平台 `.claude/skills` 链接、共享 `.claude/settings.json` 校验白名单，以及按本机 `projects.local.json` 自动同步的 `.claude/settings.local.json` 跨仓目录授权获得零弹窗一致体验）。日常跨仓研发推荐优先从本 workspace 启动会话；项目总目录和各业务仓库通过最小 `AGENTS.md` 兜底链接到这里，详细规则只在本 workspace 维护。多人协作开工先运行 `npm run task:start`；多窗口并发修改业务代码时通过 `npm run workspace:worktree`（`create` 成套创建 / `isolate` 在已有空间 Worktree 内补切业务仓 / `list` / `remove`）隔离空间与业务代码仓。工作流程、资料模板、验证和交接约定见 [workspace harness](harness/README.md)。设计、架构、服务与工程契约变化必须在同一次任务中回写知识空间，更新相关图表和入口，用户无需另行提醒；业务构建通过、更新 README 或写任务日志都不能替代知识沉淀。
 
 - 产品、视觉与技术资料：`src/content/` 既有分类。
 - 测试与验收：`src/content/05-测试空间/`。

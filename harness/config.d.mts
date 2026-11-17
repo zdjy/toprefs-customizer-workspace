@@ -4,6 +4,7 @@ export interface WorkspaceProject {
   path: string
   repo?: string
   defaultBranch?: string
+  note?: string
 }
 export interface WorkspaceConfig {
   $schema?: string

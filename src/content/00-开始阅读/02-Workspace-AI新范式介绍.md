@@ -62,7 +62,7 @@ npm run workspace:check
 npm run dev
 ```
 
-`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone` 可按 `id` 增量同步并一键克隆本地缺失工程。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程，同时自动在本机 `.claude/settings.local.json` 放行关联工程目录免跨仓弹窗。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
 ## 代码仓库怎么配置
 
@@ -101,6 +101,7 @@ npm run dev
 | `projects[].path` | 本机路径，支持绝对路径、`~/` 或相对 workspace 根目录的路径 |
 | `projects[].repo` | 可选，Git 远端仓库地址（不含个人凭据），通常在共享 `projects.example.json` 登记供 `workspace:clone` 使用 |
 | `projects[].defaultBranch` | 可选，克隆时检出的基线分支；不填默认跟随远端 HEAD |
+| `projects[].note` | 可选，一句话工程职责或改前必读提示（如“独立 Python 服务，改前必读其根 AGENTS.md”） |
 
 一个空间支持多个业务工程。暂未准备代码时使用 `"projects": []`，仍可以完成设计和资料工作。
 

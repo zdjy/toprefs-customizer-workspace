@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readFile, realpath, stat, symlink, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readFile, realpath, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,9 +30,13 @@ async function canonicalizeTarget(targetPath) {
   }
 }
 
-function assertOutsideWorkspace(canonicalRoot, canonicalTarget, id) {
+function isOutsideWorkspace(canonicalRoot, canonicalTarget) {
   const relative = path.relative(canonicalRoot, canonicalTarget)
-  if (!relative || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))) {
+  return Boolean(relative && (relative.startsWith(`..${path.sep}`) || relative === '..' || path.isAbsolute(relative)))
+}
+
+function assertOutsideWorkspace(canonicalRoot, canonicalTarget, id) {
+  if (!isOutsideWorkspace(canonicalRoot, canonicalTarget)) {
     throw new Error(`项目 ${id} 位于 workspace 内部，请引用独立的业务工程目录`)
   }
 }
@@ -104,32 +108,124 @@ export async function loadInheritedConfig(workspaceRoot = root) {
   }
 }
 
+async function ensureGitLocalExclude(repoDir, pattern) {
+  const res = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: repoDir, encoding: 'utf8' })
+  if (res.status !== 0) return
+  const commonDir = path.resolve(repoDir, res.stdout.trim())
+  const excludeFile = path.join(commonDir, 'info/exclude')
+  await mkdir(path.dirname(excludeFile), { recursive: true })
+  const existing = await readFile(excludeFile, 'utf8').catch(() => '')
+  if (!existing.split(/\r?\n/).includes(pattern)) {
+    await writeFile(excludeFile, existing + (existing && !existing.endsWith('\n') ? '\n' : '') + pattern + '\n')
+  }
+}
+
+export async function syncClaudeLocalSettings(workspaceRoot = root) {
+  let config
+  try {
+    config = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8')))
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      const inherited = await loadInheritedConfig(workspaceRoot).catch(() => null)
+      if (!inherited) return false
+      config = inherited.config
+    } else return false
+  }
+  const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
+  const dirs = []
+  const seen = new Set()
+  for (const project of config.projects) {
+    const canonical = await canonicalizeTarget(resolveProjectPath(project.path, workspaceRoot))
+    if (!isOutsideWorkspace(canonicalRoot, canonical) || seen.has(canonical)) continue
+    seen.add(canonical)
+    dirs.push(canonical)
+  }
+  const claudeDir = path.join(workspaceRoot, '.claude')
+  const settingsPath = path.join(claudeDir, 'settings.local.json')
+  const dirInfo = await lstat(claudeDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (dirInfo?.isSymbolicLink()) return false
+  const fileInfo = await lstat(settingsPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (fileInfo?.isSymbolicLink()) return false
+
+  let existingRaw = null
+  let existingObj = {}
+  if (fileInfo) {
+    existingRaw = await readFile(settingsPath, 'utf8')
+    try {
+      const parsed = JSON.parse(existingRaw)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+      existingObj = parsed
+    } catch { return false }
+  } else if (!dirs.length) {
+    return false
+  }
+
+  const nextPermissions = (existingObj.permissions && typeof existingObj.permissions === 'object' && !Array.isArray(existingObj.permissions))
+    ? { ...existingObj.permissions }
+    : {}
+  if (dirs.length) nextPermissions.additionalDirectories = dirs
+  else delete nextPermissions.additionalDirectories
+
+  const nextObj = { ...existingObj }
+  if (Object.keys(nextPermissions).length) nextObj.permissions = nextPermissions
+  else delete nextObj.permissions
+
+  if (!Object.keys(nextObj).length) {
+    if (fileInfo) await unlink(settingsPath).catch(err => { if (err.code !== 'ENOENT') throw err })
+    return false
+  }
+  const serialized = JSON.stringify(nextObj, null, 2) + '\n'
+  if (serialized === existingRaw) return false
+  await mkdir(claudeDir, { recursive: true })
+  await ensureGitLocalExclude(workspaceRoot, '/.claude/settings.local.json')
+  await writeFile(settingsPath, serialized)
+  return true
+}
+
 export async function initConfig(workspaceRoot = root) {
   await ensureAgentLinks(workspaceRoot)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const inherited = await loadInheritedConfig(workspaceRoot)
+  let created = false
   if (inherited) {
     try {
       await writeFile(localPath, JSON.stringify(inherited.config, null, 2) + '\n', { flag: 'wx' })
-      return true
-    } catch (error) { if (error.code === 'EEXIST') return false; throw error }
+      created = true
+    } catch (error) { if (error.code !== 'EEXIST') throw error }
+  } else {
+    try {
+      await copyFile(path.join(workspaceRoot, 'code/projects.example.json'), localPath, constants.COPYFILE_EXCL)
+      created = true
+    } catch (error) { if (error.code !== 'EEXIST') throw error }
   }
-  try {
-    await copyFile(path.join(workspaceRoot, 'code/projects.example.json'), localPath, constants.COPYFILE_EXCL)
-    return true
-  } catch (error) { if (error.code === 'EEXIST') return false; throw error }
+  await syncClaudeLocalSettings(workspaceRoot)
+  return created
 }
 
-export async function cloneProjects(workspaceRoot = root, io = console) {
+function parseProjectFilter(filterRaw, knownIds) {
+  if (filterRaw == null || filterRaw === '') return null
+  const list = Array.isArray(filterRaw) ? filterRaw : String(filterRaw).split(',')
+  const requested = [...new Set(list.map(item => String(item).trim()).filter(Boolean))]
+  if (!requested.length) throw new Error('请指定至少一个工程 id（例如 --projects web,api）')
+  for (const id of requested) {
+    if (!knownIds.has(id)) throw new Error(`未知工程 id：${id}（可选：${[...knownIds].join(', ') || '无'}）`)
+  }
+  return new Set(requested)
+}
+
+export async function cloneProjects(workspaceRoot = root, io = console, options = {}) {
   await initConfig(workspaceRoot)
   const exampleConfig = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const localConfig = validateConfig(JSON.parse(await readFile(localPath, 'utf8')))
+  const knownIds = new Set([...exampleConfig.projects.map(p => p.id), ...localConfig.projects.map(p => p.id)])
+  const selected = parseProjectFilter(options.projects, knownIds)
   const exampleById = new Map(exampleConfig.projects.map(project => [project.id, project]))
   const existingIds = new Set(localConfig.projects.map(project => project.id))
   const existingPaths = new Set(localConfig.projects.map(project => resolveProjectPath(project.path, workspaceRoot)))
   const added = []
   for (const project of exampleConfig.projects) {
+    if (selected && !selected.has(project.id)) continue
     if (existingIds.has(project.id)) continue
     const resolved = resolveProjectPath(project.path, workspaceRoot)
     if (existingPaths.has(resolved)) throw new Error(`项目 ${project.id} 的默认路径与本地已有项目冲突：${project.path}`)
@@ -146,6 +242,7 @@ export async function cloneProjects(workspaceRoot = root, io = console) {
   const canonicalRoot = await realpath(workspaceRoot)
   let cloned = 0, skipped = 0
   for (const project of localConfig.projects) {
+    if (selected && !selected.has(project.id)) continue
     const target = resolveProjectPath(project.path, workspaceRoot)
     const canonicalTarget = await canonicalizeTarget(target)
     assertOutsideWorkspace(canonicalRoot, canonicalTarget, project.id)
@@ -172,10 +269,13 @@ export async function cloneProjects(workspaceRoot = root, io = console) {
       if (res.status !== 0) throw new Error(`克隆项目 ${project.id} 失败：${(res.stderr || res.stdout || '').trim()}`)
       cloned++
       io.log(`已克隆 ${project.id} -> ${target}`)
+      const note = project.note ?? exampleById.get(project.id)?.note
+      if (note) io.log(`  备注：${note}`)
     }
     try { await stat(path.join(target, 'AGENTS.md')) }
     catch { io.log(`提示：业务工程 ${project.id} 缺少根 AGENTS.md，可参考 harness/templates/agent-entry.md 添加入口。`) }
   }
+  await syncClaudeLocalSettings(workspaceRoot)
   return { added, cloned, skipped }
 }
 
@@ -223,8 +323,20 @@ export async function startCommand(workspaceRoot = root, io = console) {
   io.log(`空间：${name}；角色：${selectedRoles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
 }
 
+function parseCliArgs(argv) {
+  const flags = new Set()
+  let projects = null
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === '--projects' || arg === '-p') { projects = argv[++i] ?? ''; continue }
+    if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
+    flags.add(arg)
+  }
+  return { flags, projects }
+}
+
 async function main(command) {
-  const flags = new Set(process.argv.slice(3))
+  const { flags, projects } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
     await startCommand()
     return
@@ -235,15 +347,15 @@ async function main(command) {
     return
   }
   if (command === 'clone' || (command === 'init' && flags.has('--clone'))) {
-    const result = await cloneProjects()
+    const result = await cloneProjects(root, console, { projects })
     console.log(`仓库同步完成：新增克隆 ${result.cloned} 个，跳过 ${result.skipped} 个。`)
     return
   }
   if (command === 'init') {
-    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留原内容（已检查并补齐本地 Agent 技能链接）。')
+    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留原内容（已检查并补齐本地 Agent 技能链接与跨仓目录授权）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone]|clone|start|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|start|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }
@@ -257,6 +369,7 @@ async function main(command) {
   validateConfig(config)
   if (!template) {
     await checkPaths(config)
+    await syncClaudeLocalSettings(root)
   }
   console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }

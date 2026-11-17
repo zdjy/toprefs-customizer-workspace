@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ensureAgentLinks, findMainWorktree, initConfig, resolveProjectPath, validateConfig } from './workspace.mjs'
+import { ensureAgentLinks, findMainWorktree, initConfig, resolveProjectPath, syncClaudeLocalSettings, validateConfig } from './workspace.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const SUITE_FILE = '.worktree-suite.json'
@@ -146,6 +146,7 @@ export async function createSuite(slugInput, options = {}, workspaceRoot = root,
 
   const wsLocalConfig = validateConfig({ ...baseConfig, projects: nextProjects })
   await writeFile(path.join(wsWtDir, 'code/projects.local.json'), JSON.stringify(wsLocalConfig, null, 2) + '\n')
+  await syncClaudeLocalSettings(wsWtDir)
   const manifest = { version: 1, slug, branch, mainWorkspace: mainRoot, workspaceWorktree: wsWtDir, projects: suiteProjects }
   await writeFile(path.join(suiteDir, SUITE_FILE), JSON.stringify(manifest, null, 2) + '\n')
   io.log(`已创建并发 Worktree 套件 [${slug}]（分支 ${branch}）：\n  空间：${wsWtDir}` +
@@ -198,6 +199,7 @@ export async function isolateProjects(slugInput, options = {}, workspaceRoot = r
 
   const saved = validateConfig({ ...currentConfig, projects: nextProjects })
   await writeFile(localPath, JSON.stringify(saved, null, 2) + '\n')
+  await syncClaudeLocalSettings(workspaceRoot)
   const manifest = {
     version: 1,
     slug,
@@ -290,6 +292,7 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
     await unlinkIfSymlink(path.join(canonicalWt, '.claude/skills'))
     if (item.isWorkspace && canonicalWt !== mainRoot) {
       await unlink(path.join(canonicalWt, 'code/projects.local.json')).catch(error => { if (error.code !== 'ENOENT') throw error })
+      await unlink(path.join(canonicalWt, '.claude/settings.local.json')).catch(error => { if (error.code !== 'ENOENT') throw error })
       await rmdir(path.join(canonicalWt, '.claude')).catch(() => {})
     }
     const res = spawnSync('git', ['worktree', 'remove', '--', canonicalWt], { cwd: item.mainRepo, encoding: 'utf8' })

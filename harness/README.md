@@ -7,7 +7,7 @@ Harness 在这个模板里指支撑 Agent 持续工作的约定、上下文入�
 | 位置 | 职责 |
 | --- | --- |
 | `AGENTS.md` | Agent 的仓库入口、边界、资料规则和完成标准 |
-| 业务仓库根 `AGENTS.md` | 只链接 workspace 入口，解决从独立 Git 仓库启动时的规则发现 |
+| 业务仓库根 `AGENTS.md` | 顶部链接 workspace 入口（下方可保留仅属该仓的启动/测试命令与单仓专属规范），解决独立仓库启动时的规则发现 |
 | `src/content/` | 人和 Agent 共用的产品、视觉、测试、项目引用资料 |
 | `code/projects.example.json` | 可提交的本地引用配置骨架 |
 | `code/projects.local.json` | 每个人的空间名称和业务工程路径，不提交 |
@@ -39,7 +39,7 @@ npm run workspace:check
 npm run dev
 ```
 
-复制 `code/projects.example.json` 的 `workspace:init` 只创建本地配置与 `.claude/skills` 跨平台技能链接，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可显式运行 `npm run workspace:clone` 一键克隆缺失工程并按 `id` 增量同步到 `projects.local.json`。没有关联工程时，空列表合法。
+复制 `code/projects.example.json` 的 `workspace:init` 只创建本地配置与 `.claude/skills` 跨平台技能链接，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可运行 `npm run workspace:clone`（或 `-- --projects <id>` 按需挑仓）克隆缺失工程并按 `id` 增量同步到 `projects.local.json`，同时自动将本机关联目录写入 `.claude/settings.local.json`。没有关联工程时，空列表合法。
 
 首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`，再运行 `workspace:check`。日常跨仓研发推荐优先从本 workspace（大本营）启动会话，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（支持任意工具已切好的空间 Worktree `isolate` 就地补切业务仓，或 `create` 一键成套创建空间+业务仓分身）隔离执行。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
 

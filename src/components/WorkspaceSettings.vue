@@ -5,7 +5,7 @@ import { FolderOpen, Plus, Save, Download, Trash2, Check } from 'lucide-vue-next
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { workspaceService, discoverWorkspaceService, authorizeWorkspaceService, revokeWorkspaceService, readServiceSettings, writeServiceSettings } from '@/lib/workspace-service'
-import { roleDefinitions as templateRoles, validateConfig, type WorkspaceConfig } from '../../harness/config.mjs'
+import { roleDefinitions as templateRoles, validateConfig, type WorkspaceConfig, type WorkspaceProject } from '../../harness/config.mjs'
 import { site } from '@/site.config'
 import agentGuideTemplate from '../../AGENTS.md?raw'
 import harnessGuideTemplate from '../../harness/README.md?raw'
@@ -121,6 +121,7 @@ watch(() => [connected.value, target.value, connectionId.value] as const, ([isCo
   if (dirty.value) { error.value = '连接的 workspace 已变化。当前草稿已保留，请确认目标空间后重新绑定。'; return }
   void load()
 }, { immediate: true })
+function setProjectNote(project: WorkspaceProject, value: string) { if (value.trim()) project.note = value; else delete project.note }
 function beforeUnload(event: BeforeUnloadEvent) { if (dirty.value) event.preventDefault() }
 window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload); emit('dirty', false) })
@@ -167,6 +168,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
           <label>工程 ID<input v-model="project.id" placeholder="例如 web" /></label>
           <label>工程名称<input v-model="project.name" placeholder="例如项目前端" /></label>
           <label class="settings-project-path">本地工程路径<input v-model="project.path" placeholder="例如 ~/projects/example-web" spellcheck="false" /></label>
+          <label class="settings-project-path">工程备注（可选）<input :value="project.note ?? ''" placeholder="例如：独立 Python 服务，修改前必读其根 AGENTS.md" @input="setProjectNote(project, ($event.target as HTMLInputElement).value)" /></label>
           <button class="settings-remove" :aria-label="`移除工程 ${project.name || index + 1}`" @click="config.projects.splice(index, 1)"><Trash2 :size="16" />移除</button>
         </div>
         <Button variant="outline" @click="config.projects.push({ id: '', name: '', path: '' })"><Plus :size="15" />添加代码仓库</Button>

@@ -80,6 +80,8 @@ test('createSuite pairs workspace + selected business worktrees, links deps, ski
   await checkPaths(wtConfig, suite.workspaceWorktree)
   assert.equal(wtConfig.projects.find(p => p.id === 'web').path, suite.projects[0].worktreePath)
   assert.equal(wtConfig.projects.find(p => p.id === 'api').path, await realpath(api))
+  const wtClaude = JSON.parse(await readFile(path.join(suite.workspaceWorktree, '.claude/settings.local.json'), 'utf8'))
+  assert.deepEqual(wtClaude.permissions.additionalDirectories, [suite.projects[0].worktreePath, await realpath(api)])
 
   // Dirty business worktree blocks removal
   await writeFile(path.join(suite.projects[0].worktreePath, 'dirty.txt'), 'wip\n')
@@ -113,6 +115,8 @@ test('isolateProjects works inside externally-created worktrees (Codex / Claude 
   const saved = JSON.parse(await readFile(path.join(externalWt, 'code/projects.local.json'), 'utf8'))
   assert.equal(saved.projects.find(p => p.id === 'api').path, apiWt)
   assert.equal(saved.projects.find(p => p.id === 'web').path, await realpath(web))
+  const isoClaude = JSON.parse(await readFile(path.join(externalWt, '.claude/settings.local.json'), 'utf8'))
+  assert.deepEqual(isoClaude.permissions.additionalDirectories, [ await realpath(web), apiWt ])
   // Main workspace projects.local.json remains untouched
   const mainSaved = JSON.parse(await readFile(path.join(space, 'code/projects.local.json'), 'utf8'))
   assert.equal(mainSaved.projects.find(p => p.id === 'api').path, '../demo-api')

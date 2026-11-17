@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig } from './workspace.mjs'
+import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -187,4 +187,58 @@ test('cloneProjects merges new example projects by id, clones missing repos and 
   assert.equal(merged.projects[1].id, 'api')
   const second = await cloneProjects(root, { log: () => {} })
   assert.deepEqual(second, { added: [], cloned: 0, skipped: 2 })
+}))
+
+test('accept optional single-line note and reject empty, multiline or oversized note', () => {
+  const valid = validateConfig(config([
+    { id: 'api', name: 'API', path: '../api', note: '独立 Python 服务，修改前必读其根 AGENTS.md 素材规范' },
+  ]))
+  assert.equal(valid.projects[0].note, '独立 Python 服务，修改前必读其根 AGENTS.md 素材规范')
+  for (const badNote of ['', '   ', 'line1\nline2', 'x'.repeat(501), 123]) {
+    assert.throws(() => validateConfig(config([{ id: 'api', name: 'API', path: '../api', note: badNote }])))
+  }
+})
+
+test('cloneProjects supports --projects filter and syncs .claude/settings.local.json preserving existing keys', async () => fixture(async (temp, root) => {
+  const remoteSrc = path.join(temp, 'svc-src')
+  const remoteBare = path.join(temp, 'svc-bare.git')
+  await mkdir(remoteSrc, { recursive: true })
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], remoteSrc)
+  await writeFile(path.join(remoteSrc, 'README.md'), '# SVC\n')
+  git(['add', '.'], remoteSrc)
+  git(['commit', '-qm', 'init svc'], remoteSrc)
+  execFileSync('git', ['clone', '--quiet', '--bare', remoteSrc, remoteBare])
+
+  await mkdir(path.join(root, '.claude'), { recursive: true })
+  await writeFile(path.join(root, '.claude/settings.local.json'), JSON.stringify({ permissions: { allow: ['Bash(pytest*)'] }, env: { FOO: '1' } }))
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'TeamSpace' },
+    roles: [],
+    projects: [
+      { id: 'web', name: 'Web', path: '../only-web', repo: remoteBare, note: '前端工作台' },
+      { id: 'heavy-ai', name: 'Heavy AI', path: '../heavy-ai', repo: remoteBare, note: '重型服务' },
+    ],
+  }))
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MySpace' },
+    roles: ['FE'],
+    projects: [],
+  }))
+
+  await assert.rejects(cloneProjects(root, { log: () => {} }, { projects: 'unknown-id' }), /未知工程 id/)
+  const logs = []
+  const res = await cloneProjects(root, { log: line => logs.push(line) }, { projects: 'web' })
+  assert.deepEqual(res, { added: ['web'], cloned: 1, skipped: 0 })
+  assert.match(logs.join('\n'), /备注：前端工作台/)
+  assert.equal(await readFile(path.join(temp, 'only-web/README.md'), 'utf8'), '# SVC\n')
+  await assert.rejects(readFile(path.join(temp, 'heavy-ai/README.md'), 'utf8'))
+
+  const claudeLocal = JSON.parse(await readFile(path.join(root, '.claude/settings.local.json'), 'utf8'))
+  assert.deepEqual(claudeLocal.permissions.allow, ['Bash(pytest*)'])
+  assert.deepEqual(claudeLocal.env, { FOO: '1' })
+  assert.deepEqual(claudeLocal.permissions.additionalDirectories, [await realpath(path.join(temp, 'only-web'))])
+  assert.equal(await syncClaudeLocalSettings(root), false)
 }))

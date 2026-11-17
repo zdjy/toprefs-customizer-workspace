@@ -62,7 +62,7 @@ npm run workspace:check
 npm run dev
 ```
 
-`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone` 可按 `id` 增量同步并一键克隆本地缺失工程。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多会话并发时使用 `git worktree` 隔离（附加工作树自动继承主工作树配置）。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone` 可按 `id` 增量同步并一键克隆本地缺失工程。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
 ## 代码仓库怎么配置
 

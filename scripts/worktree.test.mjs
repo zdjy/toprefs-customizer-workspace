@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { execFileSync } from 'node:child_process'
+import { lstat, mkdtemp, mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { checkPaths } from './workspace.mjs'
+import { createSuite, isolateProjects, listSuites, removeSuite, validateSlug } from './worktree.mjs'
+
+const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+
+async function makeMultiRepoFixture(run) {
+  const temp = await mkdtemp(path.join(tmpdir(), 'wt-suite-test-'))
+  try {
+    const space = path.join(temp, 'demo-workspace')
+    const web = path.join(temp, 'demo-web')
+    const api = path.join(temp, 'demo-api')
+    await mkdir(path.join(space, 'code'), { recursive: true })
+    await mkdir(path.join(space, '.agents/skills/workspace-rd'), { recursive: true })
+    await mkdir(path.join(space, 'node_modules/fake-pkg'), { recursive: true })
+    await writeFile(path.join(space, 'node_modules/fake-pkg/index.js'), 'export default 1\n')
+    await writeFile(path.join(space, '.agents/skills/workspace-rd/SKILL.md'), '# RD\n')
+    await writeFile(path.join(space, '.gitignore'), 'node_modules/\n/code/projects.local.json\n/.claude/skills\n/.claude/worktrees/\n')
+    await writeFile(path.join(space, 'code/projects.example.json'), JSON.stringify({ version: 1, workspace: { name: 'Demo' }, roles: [], projects: [] }))
+    git(['init', '-q'], space)
+    git(['add', '.'], space)
+    git(['commit', '-qm', 'init space'], space)
+
+    await mkdir(path.join(web, 'node_modules/vue'), { recursive: true })
+    await writeFile(path.join(web, 'node_modules/vue/index.js'), 'export default 2\n')
+    await writeFile(path.join(web, '.gitignore'), 'node_modules/\n.env\n')
+    await writeFile(path.join(web, '.env'), 'SECRET=1\n')
+    await writeFile(path.join(web, 'AGENTS.md'), 'See ../demo-workspace/AGENTS.md\n')
+    git(['init', '-q'], web)
+    git(['add', '.gitignore', 'AGENTS.md'], web)
+    git(['commit', '-qm', 'init web'], web)
+
+    await mkdir(path.join(api, '.venv/lib'), { recursive: true })
+    await mkdir(path.join(api, 'runtime'), { recursive: true })
+    await writeFile(path.join(api, '.venv/lib/site.py'), '# py\n')
+    await writeFile(path.join(api, 'runtime/session.json'), '{}')
+    await writeFile(path.join(api, '.gitignore'), '.venv/\nruntime/\n')
+    await writeFile(path.join(api, 'README.md'), '# API\n')
+    git(['init', '-q'], api)
+    git(['add', '.gitignore', 'README.md'], api)
+    git(['commit', '-qm', 'init api'], api)
+
+    await writeFile(path.join(space, 'code/projects.local.json'), JSON.stringify({
+      version: 1,
+      workspace: { name: 'Demo' },
+      roles: ['RD', 'FE'],
+      projects: [
+        { id: 'web', name: 'Web', path: '../demo-web' },
+        { id: 'api', name: 'API', path: '../demo-api' },
+      ],
+    }))
+    await run({ temp, space, web, api })
+  } finally { await rm(temp, { recursive: true, force: true }) }
+}
+
+test('validateSlug rejects traversal, flags and uppercase', () => {
+  assert.equal(validateSlug('export-modal-2'), 'export-modal-2')
+  for (const bad of ['', '../escape', '-flag', 'UpperCase', 'a/b', 'a b']) {
+    assert.throws(() => validateSlug(bad))
+  }
+})
+
+test('createSuite pairs workspace + selected business worktrees, links deps, skips secrets, and removeSuite guards dirty state', () => makeMultiRepoFixture(async ({ space, web, api }) => {
+  const logs = []
+  const suite = await createSuite('export-modal', { projects: 'web' }, space, { log: line => logs.push(line) })
+  assert.equal(suite.projects.length, 1)
+  assert.equal(suite.projects[0].id, 'web')
+  assert.match(logs.join('\n'), /\.env/)
+  // Workspace and web worktrees sit side-by-side so ../demo-workspace/AGENTS.md resolves naturally
+  assert.equal(path.dirname(suite.workspaceWorktree), path.dirname(suite.projects[0].worktreePath))
+  assert.equal((await lstat(path.join(suite.workspaceWorktree, 'node_modules'))).isSymbolicLink(), true)
+  assert.equal((await lstat(path.join(suite.projects[0].worktreePath, 'node_modules'))).isSymbolicLink(), true)
+  await assert.rejects(stat(path.join(suite.projects[0].worktreePath, '.env')))
+  const wtConfig = JSON.parse(await readFile(path.join(suite.workspaceWorktree, 'code/projects.local.json'), 'utf8'))
+  await checkPaths(wtConfig, suite.workspaceWorktree)
+  assert.equal(wtConfig.projects.find(p => p.id === 'web').path, suite.projects[0].worktreePath)
+  assert.equal(wtConfig.projects.find(p => p.id === 'api').path, await realpath(api))
+
+  // Dirty business worktree blocks removal
+  await writeFile(path.join(suite.projects[0].worktreePath, 'dirty.txt'), 'wip\n')
+  const listed = await listSuites(space, { log: () => {} })
+  assert.equal(listed[0].statuses.find(s => s.label === 'web').dirty, 1)
+  await assert.rejects(removeSuite('export-modal', space, { log: () => {} }), /未提交改动/)
+
+  // Once clean, removeSuite tears down worktrees while preserving main node_modules
+  await rm(path.join(suite.projects[0].worktreePath, 'dirty.txt'))
+  await removeSuite('export-modal', space, { log: () => {} })
+  await assert.rejects(stat(suite.workspaceWorktree))
+  await assert.rejects(stat(suite.projects[0].worktreePath))
+  assert.equal(await readFile(path.join(web, 'node_modules/vue/index.js'), 'utf8'), 'export default 2\n')
+  assert.equal(await readFile(path.join(space, 'node_modules/fake-pkg/index.js'), 'utf8'), 'export default 1\n')
+}))
+
+test('isolateProjects works inside externally-created worktrees (Codex / Claude -w / Cursor) and refuses main worktree', () => makeMultiRepoFixture(async ({ temp, space, web, api }) => {
+  await assert.rejects(isolateProjects('fix-bug', {}, space, { log: () => {} }), /主工作树/)
+  const externalWt = path.join(temp, 'external-host-wt/demo-workspace')
+  await mkdir(path.dirname(externalWt), { recursive: true })
+  git(['worktree', 'add', '-q', '-b', 'fix-api-bug', externalWt], space)
+  const logs = []
+  const isolated = await isolateProjects(null, { projects: 'api' }, externalWt, { log: line => logs.push(line) })
+  assert.equal(isolated.slug, 'fix-api-bug')
+  assert.equal(isolated.workspaceWorktree, null)
+  assert.equal(isolated.projects.length, 1)
+  const apiWt = isolated.projects[0].worktreePath
+  assert.equal((await lstat(path.join(apiWt, '.venv'))).isSymbolicLink(), true)
+  await assert.rejects(stat(path.join(apiWt, 'runtime')))
+  assert.match(logs.join('\n'), /runtime/)
+  const saved = JSON.parse(await readFile(path.join(externalWt, 'code/projects.local.json'), 'utf8'))
+  assert.equal(saved.projects.find(p => p.id === 'api').path, apiWt)
+  assert.equal(saved.projects.find(p => p.id === 'web').path, await realpath(web))
+  // Main workspace projects.local.json remains untouched
+  const mainSaved = JSON.parse(await readFile(path.join(space, 'code/projects.local.json'), 'utf8'))
+  assert.equal(mainSaved.projects.find(p => p.id === 'api').path, '../demo-api')
+  await removeSuite('fix-api-bug', space, { log: () => {} })
+  assert.equal(await readFile(path.join(api, '.venv/lib/site.py'), 'utf8'), '# py\n')
+}))

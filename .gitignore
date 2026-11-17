@@ -90,6 +90,7 @@ $RECYCLE.BIN/
 # 不要整体忽略 src/、public/、harness/、.agents/、.claude/settings.json 或 .codex/。
 # .claude/skills 由 workspace:init 在本机按操作系统创建链接，不直接提交软链
 /.claude/skills
+/.claude/worktrees/
 
 # 本地删除恢复副本，不提交、不发布
 /.workspace-trash/

@@ -215,7 +215,7 @@ test('Vite build excludes the dev-only plugin; preview has no service hook', asy
 test('Vite cannot serve personal configuration directly, retaining default and user deny patterns', async () => {
   const root = process.cwd()
   const resolved = await resolveConfig({ configFile: false, root, plugins: [workspaceConfigServer()], server: { fs: { strict: false, deny: ['**/custom-private.txt'] } } }, 'serve')
-  for (const file of ['code/projects.local.json', 'code/deploy.local.json', 'code/.deploy.local.123.tmp', 'code/pipeline.local.json', 'code/pipeline-runs.local.json', 'code/.pipeline.123.tmp', '.env', '.env.local', 'server.pem', '.git/config', '.workspace-trash/123/deleted-secret.md', '.workspace-trash/123/deletion.json', 'custom-private.txt']) {
+  for (const file of ['code/projects.local.json', 'code/deploy.local.json', 'code/.deploy.local.123.tmp', 'code/pipeline.local.json', 'code/pipeline-runs.local.json', 'code/.pipeline.123.tmp', '.env', '.env.local', 'server.pem', '.git/config', '.workspace-trash/123/deleted-secret.md', '.workspace-trash/123/deletion.json', '.claude/worktrees/feat/secret.md', 'custom-private.txt']) {
     assert.equal(isFileServingAllowed(resolved, path.join(root, file)), false, file)
   }
   assert.equal(isFileServingAllowed(resolved, path.join(root, 'code/projects.example.json')), true)

@@ -34,7 +34,7 @@ const TEMPLATE_SPEC = {
     'components.json',
     '.gitignore',
   ],
-  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills'],
+  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills', '.claude/worktrees'],
 }
 
 function normalize(relative) { return relative.split(path.sep).join('/') }

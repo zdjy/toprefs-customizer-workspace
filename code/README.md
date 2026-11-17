@@ -21,7 +21,7 @@
 }
 ```
 
-4. 运行 `npm run workspace:check` 验证路径。在附加 `git worktree` 中运行时，若当前工作树尚未创建 `projects.local.json`，会自动继承主工作树配置并将相对路径解析为真实绝对路径。
+4. 运行 `npm run workspace:check` 验证路径。在附加 `git worktree` 中运行时，若当前工作树尚未创建 `projects.local.json`，会自动继承主工作树配置并将相对路径解析为真实绝对路径；若需同时隔离待修改的业务代码仓（避免多窗口共改同一份业务源码），运行 `npm run workspace:worktree -- isolate --projects <id>`（已在空间 Worktree 内）或 `npm run workspace:worktree -- create <任务标识> --projects <id>`（从主目录成套创建），完工提交后用 `npm run workspace:worktree -- remove <任务标识>` 回收。
 
 支持当前操作系统的绝对路径、`~/`，以及相对 workspace 根目录的路径。路径必须指向 workspace 之外的目录，符号链接按真实位置判断。不同工程的 ID 和真实路径必须唯一；名称可以相同。空列表表示尚未关联工程，可以先做设计和资料管理。
 

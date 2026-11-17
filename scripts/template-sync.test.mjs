@@ -65,7 +65,7 @@ test('template ownership follows spec, project layers excluded', () => {
   for (const owned of ['CLAUDE.md', '.claude/settings.json', 'code/projects.schema.json', 'harness/config.mjs', 'harness/config.d.mts', '.gitignore']) {
     assert.equal(isTemplateOwned(owned), true, owned)
   }
-  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/settings.local.json']) {
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json']) {
     assert.equal(isTemplateOwned(excluded), false)
   }
 })

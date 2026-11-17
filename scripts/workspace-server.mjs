@@ -257,9 +257,9 @@ export function workspaceConfigServer(options = {}) {
       // Supplying fs.deny replaces Vite's defaults, so retain those defaults.
       // Otherwise its ordinary file server could bypass our authorization.
       return { server: {
-        fs: { strict: true, deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.workspace-trash/**', '**/projects.local.json', '**/deploy.local.json', '**/pipeline*.local.json', '**/.pipeline.*.tmp', '**/.deploy.local.*.tmp', ] },
+        fs: { strict: true, deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/projects.local.json', '**/deploy.local.json', '**/pipeline*.local.json', '**/.pipeline.*.tmp', '**/.deploy.local.*.tmp', ] },
         watch: { ignored: [
-          '**/.workspace-trash/**', '**/code/projects.local.json', '**/code/.projects.local.*.tmp', '**/.workspace-content-*.tmp',
+          '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/code/projects.local.json', '**/code/.projects.local.*.tmp', '**/.workspace-content-*.tmp',
           '**/code/deploy.local.json', '**/code/.deploy.local.*.tmp',
           '**/code/pipeline*.local.json', '**/code/.pipeline.*.tmp',
         ] },

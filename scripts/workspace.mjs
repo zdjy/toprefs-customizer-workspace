@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readFile, realpath, stat, symlink, unlink, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 import { roleDefinitions as roles, validateConfig } from '../harness/config.mjs'
 export { validateConfig } from '../harness/config.mjs'
+
+const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
+const CODEX_MANAGED_END = '# END ai-workspace managed writable_roots'
 
 export function resolveProjectPath(value, workspaceRoot = root, userHome = homedir()) {
   if (value === '~') return userHome
@@ -120,26 +123,33 @@ async function ensureGitLocalExclude(repoDir, pattern) {
   }
 }
 
-export async function syncClaudeLocalSettings(workspaceRoot = root) {
+async function loadEffectiveExternalProjects(workspaceRoot = root) {
   let config
   try {
     config = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8')))
   } catch (error) {
     if (error.code === 'ENOENT') {
       const inherited = await loadInheritedConfig(workspaceRoot).catch(() => null)
-      if (!inherited) return false
+      if (!inherited) return null
       config = inherited.config
-    } else return false
+    } else return null
   }
   const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
-  const dirs = []
+  const externalProjects = []
   const seen = new Set()
   for (const project of config.projects) {
-    const canonical = await canonicalizeTarget(resolveProjectPath(project.path, workspaceRoot))
-    if (!isOutsideWorkspace(canonicalRoot, canonical) || seen.has(canonical)) continue
-    seen.add(canonical)
-    dirs.push(canonical)
+    const canonicalPath = await canonicalizeTarget(resolveProjectPath(project.path, workspaceRoot))
+    if (!isOutsideWorkspace(canonicalRoot, canonicalPath) || seen.has(canonicalPath)) continue
+    seen.add(canonicalPath)
+    externalProjects.push({ id: project.id, name: project.name, canonicalPath })
   }
+  return { config, canonicalRoot, externalProjects, dirs: externalProjects.map(item => item.canonicalPath) }
+}
+
+export async function syncClaudeLocalSettings(workspaceRoot = root) {
+  const loaded = await loadEffectiveExternalProjects(workspaceRoot)
+  if (!loaded) return false
+  const { dirs } = loaded
   const claudeDir = path.join(workspaceRoot, '.claude')
   const settingsPath = path.join(claudeDir, 'settings.local.json')
   const dirInfo = await lstat(claudeDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
@@ -182,6 +192,172 @@ export async function syncClaudeLocalSettings(workspaceRoot = root) {
   return true
 }
 
+export async function syncCodexLocalConfig(workspaceRoot = root) {
+  const loaded = await loadEffectiveExternalProjects(workspaceRoot)
+  if (!loaded) return false
+  const { dirs } = loaded
+  const codexDir = path.join(workspaceRoot, '.codex')
+  const configPath = path.join(codexDir, 'config.toml')
+  const dirInfo = await lstat(codexDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (dirInfo?.isSymbolicLink()) return false
+  const fileInfo = await lstat(configPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (fileInfo?.isSymbolicLink()) return false
+
+  const block = dirs.length
+    ? [
+      CODEX_MANAGED_BEGIN,
+      '[sandbox_workspace_write]',
+      'writable_roots = [',
+      ...dirs.map((dir, index) => `  ${JSON.stringify(dir)}${index + 1 < dirs.length ? ',' : ''}`),
+      ']',
+      CODEX_MANAGED_END,
+    ].join('\n')
+    : ''
+
+  if (!fileInfo) {
+    if (!dirs.length) return false
+    await mkdir(codexDir, { recursive: true })
+    await ensureGitLocalExclude(workspaceRoot, '/.codex/config.toml')
+    await writeFile(configPath, block + '\n')
+    return true
+  }
+
+  const existingRaw = await readFile(configPath, 'utf8')
+  const startIdx = existingRaw.indexOf(CODEX_MANAGED_BEGIN)
+  const endIdx = startIdx === -1 ? -1 : existingRaw.indexOf(CODEX_MANAGED_END, startIdx + CODEX_MANAGED_BEGIN.length)
+
+  let nextRaw
+  if (startIdx !== -1 && endIdx !== -1) {
+    const prefix = existingRaw.slice(0, startIdx)
+    const suffix = existingRaw.slice(endIdx + CODEX_MANAGED_END.length)
+    if (dirs.length) {
+      nextRaw = prefix + block + (suffix || '\n')
+      if (!nextRaw.endsWith('\n')) nextRaw += '\n'
+    } else {
+      const combined = [prefix.replace(/\s+$/, ''), suffix.replace(/^\s+/, '')].filter(Boolean).join('\n\n')
+      if (!combined) {
+        await unlink(configPath).catch(err => { if (err.code !== 'ENOENT') throw err })
+        await rmdir(codexDir).catch(() => {})
+        return false
+      }
+      nextRaw = combined + '\n'
+    }
+  } else {
+    if (/^\s*\[sandbox_workspace_write(?:\.|\])/m.test(existingRaw)) return false
+    if (!dirs.length) return false
+    const trimmed = existingRaw.replace(/\s+$/, '')
+    nextRaw = (trimmed ? trimmed + '\n\n' : '') + block + '\n'
+  }
+
+  if (nextRaw === existingRaw) return false
+  await mkdir(codexDir, { recursive: true })
+  await ensureGitLocalExclude(workspaceRoot, '/.codex/config.toml')
+  await writeFile(configPath, nextRaw)
+  return true
+}
+
+export async function syncCodeWorkspaceFile(workspaceRoot = root) {
+  const loaded = await loadEffectiveExternalProjects(workspaceRoot)
+  if (!loaded) return false
+  const { config, canonicalRoot, externalProjects } = loaded
+  const wsPath = path.join(workspaceRoot, 'workspace.code-workspace')
+  const fileInfo = await lstat(wsPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (fileInfo?.isSymbolicLink()) return false
+
+  let existingRaw = null
+  let existingObj = {}
+  if (fileInfo) {
+    existingRaw = await readFile(wsPath, 'utf8')
+    try {
+      const parsed = JSON.parse(existingRaw)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+      existingObj = parsed
+    } catch { return false }
+  } else if (!externalProjects.length) {
+    return false
+  }
+
+  const wsLabel = `${config.workspace?.name || path.basename(canonicalRoot)}（知识空间）`
+  const { folders: _prevFolders, ...rest } = existingObj
+  if (!externalProjects.length) {
+    if (!Object.keys(rest).length) {
+      if (fileInfo) await unlink(wsPath).catch(err => { if (err.code !== 'ENOENT') throw err })
+      return false
+    }
+    const serializedOnlyWs = JSON.stringify({ folders: [{ name: wsLabel, path: '.' }], ...rest }, null, 2) + '\n'
+    if (serializedOnlyWs === existingRaw) return false
+    await ensureGitLocalExclude(workspaceRoot, '/workspace.code-workspace')
+    await writeFile(wsPath, serializedOnlyWs)
+    return true
+  }
+
+  const folders = [
+    { name: wsLabel, path: '.' },
+    ...externalProjects.map(project => ({
+      name: project.name === project.id ? project.name : `${project.name} (${project.id})`,
+      path: project.canonicalPath,
+    })),
+  ]
+  const serialized = JSON.stringify({ folders, ...rest }, null, 2) + '\n'
+  if (serialized === existingRaw) return false
+  await ensureGitLocalExclude(workspaceRoot, '/workspace.code-workspace')
+  await writeFile(wsPath, serialized)
+  return true
+}
+
+export async function syncLocalWorkspaceFiles(workspaceRoot = root) {
+  const claude = await syncClaudeLocalSettings(workspaceRoot)
+  const codex = await syncCodexLocalConfig(workspaceRoot)
+  const codeWorkspace = await syncCodeWorkspaceFile(workspaceRoot)
+  return { claude, codex, codeWorkspace }
+}
+
+function computeChildEntryLink(workspaceRoot, exampleProject, canonicalRoot, canonicalTarget) {
+  let rel
+  if (exampleProject?.path && !path.isAbsolute(exampleProject.path) && !/^~(?:[\\/]|$)/.test(exampleProject.path)) {
+    const standardTarget = resolveProjectPath(exampleProject.path, workspaceRoot)
+    rel = path.relative(standardTarget, path.join(workspaceRoot, 'AGENTS.md')).split(path.sep).join('/')
+  } else {
+    rel = path.relative(canonicalTarget, path.join(canonicalRoot, 'AGENTS.md')).split(path.sep).join('/')
+  }
+  return rel.startsWith('.') ? rel : `./${rel}`
+}
+
+export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, project = {}, exampleProject = null, io = console) {
+  const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
+  const canonicalTarget = await canonicalizeTarget(targetDir)
+  if (!isOutsideWorkspace(canonicalRoot, canonicalTarget)) return false
+  const entryLink = computeChildEntryLink(workspaceRoot, exampleProject, canonicalRoot, canonicalTarget)
+  const agentsPath = path.join(targetDir, 'AGENTS.md')
+  const existingInfo = await lstat(agentsPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (existingInfo) {
+    if (existingInfo.isFile() && !existingInfo.isSymbolicLink()) {
+      const content = await readFile(agentsPath, 'utf8').catch(() => '')
+      if (!/AGENTS\.md/.test(content)) {
+        io.log(`提示：业务工程 ${project.id || path.basename(targetDir)} 已有根 AGENTS.md（未覆盖），请确认顶部包含指向 ${entryLink} 的回指链接。`)
+      }
+    }
+    return false
+  }
+  const body = [
+    '# 项目 Agent 入口',
+    '',
+    `开始任何 AI 任务前，先读取 [workspace 工作规则](${entryLink})，再按其中指引读取集中工程规则和当前权威知识。`,
+    '',
+    '设计、架构和工程契约变更必须在同一次任务中同步沉淀到知识空间并完成验证；只改源码或 README 不算完成。默认路径失效时先只读定位正确空间，不跳过集中规则。',
+    '',
+    '## 本仓速查（按需保留）',
+    '',
+    '- 目录分工、启动命令、类型检查与单测命令等**仅属本仓**的说明可写在此处；若本仓已有独立的单仓领域规范（如特定制作/生成细则），保留在本节下方即可，不复制跨仓通用规范或技术设计副本。',
+    '',
+  ].join('\n')
+  await writeFile(agentsPath, body, { flag: 'wx' })
+  const claudePath = path.join(targetDir, 'CLAUDE.md')
+  await writeFile(claudePath, '@AGENTS.md\n', { flag: 'wx' }).catch(err => { if (err.code !== 'EEXIST') throw err })
+  io.log(`已为业务工程 ${project.id || path.basename(targetDir)} 自动生成根 AGENTS.md 与 CLAUDE.md 回指入口（请核对后在业务仓提交）。`)
+  return true
+}
+
 export async function initConfig(workspaceRoot = root) {
   await ensureAgentLinks(workspaceRoot)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
@@ -198,7 +374,7 @@ export async function initConfig(workspaceRoot = root) {
       created = true
     } catch (error) { if (error.code !== 'EEXIST') throw error }
   }
-  await syncClaudeLocalSettings(workspaceRoot)
+  await syncLocalWorkspaceFiles(workspaceRoot)
   return created
 }
 
@@ -246,6 +422,7 @@ export async function cloneProjects(workspaceRoot = root, io = console, options 
     const target = resolveProjectPath(project.path, workspaceRoot)
     const canonicalTarget = await canonicalizeTarget(target)
     assertOutsideWorkspace(canonicalRoot, canonicalTarget, project.id)
+    const exampleProject = exampleById.get(project.id) ?? null
     let exists = false
     try {
       if (!(await stat(target)).isDirectory()) throw new Error(`项目 ${project.id} 的目标路径已存在且不是目录：${target}`)
@@ -257,8 +434,8 @@ export async function cloneProjects(workspaceRoot = root, io = console, options 
       skipped++
       io.log(`已存在，跳过克隆：${project.id} (${target})`)
     } else {
-      const repo = project.repo ?? exampleById.get(project.id)?.repo
-      const branch = project.defaultBranch ?? exampleById.get(project.id)?.defaultBranch
+      const repo = project.repo ?? exampleProject?.repo
+      const branch = project.defaultBranch ?? exampleProject?.defaultBranch
       if (!repo) {
         skipped++
         io.log(`跳过 ${project.id}：本地目录不存在且未配置 repo 地址`)
@@ -269,13 +446,12 @@ export async function cloneProjects(workspaceRoot = root, io = console, options 
       if (res.status !== 0) throw new Error(`克隆项目 ${project.id} 失败：${(res.stderr || res.stdout || '').trim()}`)
       cloned++
       io.log(`已克隆 ${project.id} -> ${target}`)
-      const note = project.note ?? exampleById.get(project.id)?.note
+      const note = project.note ?? exampleProject?.note
       if (note) io.log(`  备注：${note}`)
     }
-    try { await stat(path.join(target, 'AGENTS.md')) }
-    catch { io.log(`提示：业务工程 ${project.id} 缺少根 AGENTS.md，可参考 harness/templates/agent-entry.md 添加入口。`) }
+    await ensureChildAgentEntry(target, workspaceRoot, project, exampleProject, io)
   }
-  await syncClaudeLocalSettings(workspaceRoot)
+  await syncLocalWorkspaceFiles(workspaceRoot)
   return { added, cloned, skipped }
 }
 
@@ -352,7 +528,7 @@ async function main(command) {
     return
   }
   if (command === 'init') {
-    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留原内容（已检查并补齐本地 Agent 技能链接与跨仓目录授权）。')
+    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留原内容（已检查并补齐本地 Agent 技能链接与多端跨仓配置）。')
     return
   }
   if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|start|check|check-template|role <角色...>')
@@ -369,7 +545,7 @@ async function main(command) {
   validateConfig(config)
   if (!template) {
     await checkPaths(config)
-    await syncClaudeLocalSettings(root)
+    await syncLocalWorkspaceFiles(root)
   }
   console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }

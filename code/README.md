@@ -5,7 +5,7 @@
 ## 本地配置
 
 1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path`，以及可选的 `repo`（不含个人凭据的 Git 远端地址）、`defaultBranch`（仅开发基线非远端默认 HEAD 时填写）与 `note`（一句话职责或改前必读提示）。
-2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接，并将关联工程真实路径同步至本机 `.claude/settings.local.json` 的 `additionalDirectories` 免跨仓弹窗），已有本地配置不会覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
+2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接，并将关联工程真实路径同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有本地配置不会覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
 3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
 ```json
@@ -43,4 +43,4 @@
 
 ## 工程边界
 
-`workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json` 跨目录授权），不静默触发 clone、安装依赖、执行脚本或写入业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。业务工程尚未配置 harness 时由维护者后续配置，不自动复制 workspace 的规则或检查命令。
+`workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），不静默触发 clone、安装依赖、执行脚本或修改业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过），并在目标仓库缺少根 `AGENTS.md` 时自动补建指向本空间的最小 `AGENTS.md` 与 `CLAUDE.md` 回指入口（已有文件绝不覆盖）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。

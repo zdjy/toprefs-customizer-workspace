@@ -87,11 +87,13 @@ Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 # 源码、知识内容、媒体、AGENTS.md 和共享 Agent 配置应提交。
-# 不要整体忽略 src/、public/、harness/、.agents/、.claude/settings.json 或 .codex/。
-# .claude/skills 由 workspace:init 在本机按操作系统创建链接，不直接提交软链
+# 不要整体忽略 src/、public/、harness/、.agents/ 或 .claude/settings.json。
+# .claude/skills 及本机跨仓配置由 workspace:init 在本机自动生成，不提交入库
 /.claude/skills
 /.claude/settings.local.json
 /.claude/worktrees/
+/.codex/config.toml
+/workspace.code-workspace
 
 # 本地删除恢复副本，不提交、不发布
 /.workspace-trash/

@@ -34,7 +34,7 @@ const TEMPLATE_SPEC = {
     'components.json',
     '.gitignore',
   ],
-  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills', '.claude/worktrees'],
+  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills', '.claude/worktrees', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace'],
 }
 
 function normalize(relative) { return relative.split(path.sep).join('/') }

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings } from './workspace.mjs'
+import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -241,4 +241,74 @@ test('cloneProjects supports --projects filter and syncs .claude/settings.local.
   assert.deepEqual(claudeLocal.env, { FOO: '1' })
   assert.deepEqual(claudeLocal.permissions.additionalDirectories, [await realpath(path.join(temp, 'only-web'))])
   assert.equal(await syncClaudeLocalSettings(root), false)
+}))
+
+test('cloneProjects auto-scaffolds minimal AGENTS.md/CLAUDE.md when missing, preserves existing files, and syncs Codex + VS Code workspace files', async () => fixture(async (temp, root) => {
+  const bareEmpty = path.join(temp, 'empty-bare.git')
+  const srcEmpty = path.join(temp, 'empty-src')
+  await mkdir(srcEmpty, { recursive: true })
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], srcEmpty)
+  await writeFile(path.join(srcEmpty, 'README.md'), '# New Service\n')
+  git(['add', '.'], srcEmpty)
+  git(['commit', '-qm', 'init'], srcEmpty)
+  execFileSync('git', ['clone', '--quiet', '--bare', srcEmpty, bareEmpty])
+
+  // Existing repo already has its own domain AGENTS.md without backlink
+  await writeFile(path.join(temp, 'business/AGENTS.md'), '# 独立素材规范\n严禁覆盖本文件。\n')
+  await writeFile(path.join(temp, 'business/CLAUDE.md'), '# Custom Claude\n')
+
+  // Existing user TOML settings and VS Code workspace settings must be preserved
+  await mkdir(path.join(root, '.codex'), { recursive: true })
+  await writeFile(path.join(root, '.codex/config.toml'), 'model = "gpt-5.4"\n')
+  await writeFile(path.join(root, 'workspace.code-workspace'), JSON.stringify({ folders: [], settings: { 'editor.tabSize': 2 } }))
+
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MyHub' },
+    roles: [],
+    projects: [
+      { id: 'existing-biz', name: '已有服务', path: '../business' },
+      { id: 'new-svc', name: '新服务', path: '../new-svc', repo: bareEmpty },
+    ],
+  }))
+
+  const logs = []
+  const res = await cloneProjects(root, { log: line => logs.push(line) })
+  assert.deepEqual(res, { added: [], cloned: 1, skipped: 1 })
+
+  // 1. Missing AGENTS.md & CLAUDE.md are scaffolded with accurate relative link
+  const generatedAgents = await readFile(path.join(temp, 'new-svc/AGENTS.md'), 'utf8')
+  assert.match(generatedAgents, /\.\.\/space\/AGENTS\.md/)
+  assert.equal(await readFile(path.join(temp, 'new-svc/CLAUDE.md'), 'utf8'), '@AGENTS.md\n')
+
+  // 2. Existing AGENTS.md & CLAUDE.md are never overwritten, only hinted
+  assert.equal(await readFile(path.join(temp, 'business/AGENTS.md'), 'utf8'), '# 独立素材规范\n严禁覆盖本文件。\n')
+  assert.equal(await readFile(path.join(temp, 'business/CLAUDE.md'), 'utf8'), '# Custom Claude\n')
+  assert.match(logs.join('\n'), /已有根 AGENTS\.md（未覆盖）/)
+
+  // 3. .codex/config.toml preserves user keys and appends writable_roots idempotently
+  const codexToml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')
+  assert.match(codexToml, /^model = "gpt-5\.4"/m)
+  assert.match(codexToml, /\[sandbox_workspace_write\]/)
+  assert.match(codexToml, /new-svc/)
+  assert.equal(await syncCodexLocalConfig(root), false)
+
+  // 4. workspace.code-workspace preserves user settings and lists workspace + external folders
+  const codeWs = JSON.parse(await readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
+  assert.deepEqual(codeWs.settings, { 'editor.tabSize': 2 })
+  assert.equal(codeWs.folders.length, 3)
+  assert.deepEqual(codeWs.folders[0], { name: 'MyHub（知识空间）', path: '.' })
+  assert.equal(codeWs.folders[1].path, await realpath(path.join(temp, 'business')))
+  assert.equal(codeWs.folders[2].path, await realpath(path.join(temp, 'new-svc')))
+  assert.equal(await syncCodeWorkspaceFile(root), false)
+
+  // 5. Emptying projects cleans managed block while preserving custom settings
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({ version: 1, workspace: { name: 'MyHub' }, roles: [], projects: [] }))
+  await syncCodexLocalConfig(root)
+  await syncCodeWorkspaceFile(root)
+  assert.equal(await readFile(path.join(root, '.codex/config.toml'), 'utf8'), 'model = "gpt-5.4"\n')
+  const emptiedWs = JSON.parse(await readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
+  assert.deepEqual(emptiedWs.folders, [{ name: 'MyHub（知识空间）', path: '.' }])
+  assert.deepEqual(emptiedWs.settings, { 'editor.tabSize': 2 })
 }))

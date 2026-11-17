@@ -82,6 +82,11 @@ test('createSuite pairs workspace + selected business worktrees, links deps, ski
   assert.equal(wtConfig.projects.find(p => p.id === 'api').path, await realpath(api))
   const wtClaude = JSON.parse(await readFile(path.join(suite.workspaceWorktree, '.claude/settings.local.json'), 'utf8'))
   assert.deepEqual(wtClaude.permissions.additionalDirectories, [suite.projects[0].worktreePath, await realpath(api)])
+  const wtCodex = await readFile(path.join(suite.workspaceWorktree, '.codex/config.toml'), 'utf8')
+  assert.ok(wtCodex.includes(JSON.stringify(suite.projects[0].worktreePath)))
+  const wtCodeWs = JSON.parse(await readFile(path.join(suite.workspaceWorktree, 'workspace.code-workspace'), 'utf8'))
+  assert.equal(wtCodeWs.folders[0].path, '.')
+  assert.equal(wtCodeWs.folders[1].path, suite.projects[0].worktreePath)
 
   // Dirty business worktree blocks removal
   await writeFile(path.join(suite.projects[0].worktreePath, 'dirty.txt'), 'wip\n')

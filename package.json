@@ -4,7 +4,7 @@
   "version": "0.2.2",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "check:content": "node scripts/check-content.mjs && npm run check:knowledge",
@@ -24,7 +24,8 @@
     "knowledge:catalog": "node scripts/knowledge.mjs generate",
     "check:knowledge": "node scripts/knowledge.mjs check",
     "knowledge:query": "node scripts/knowledge.mjs query",
-    "knowledge:find": "node scripts/knowledge.mjs query"
+    "knowledge:find": "node scripts/knowledge.mjs query",
+    "workspace:clone": "node scripts/workspace.mjs clone"
   },
   "dependencies": {
     "@lucide/vue": "^1.46.0",

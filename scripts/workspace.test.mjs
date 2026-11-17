@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole } from './workspace.mjs'
+import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -95,4 +95,96 @@ test('start reports pull failure, pending changes and selected roles', async () 
   assert.match(joined, /2 个未提交改动/)
   assert.match(joined, /draft\.md/)
   assert.match(joined, /空间：Test；角色：PM、QA/)
+}))
+
+test('accept optional repo and defaultBranch, reject credentials and flag injection', () => {
+  const valid = validateConfig(config([
+    { id: 'web', name: 'Web', path: '../web', repo: 'https://gitee.com/panda-ai/web.git', defaultBranch: 'develop' },
+    { id: 'api', name: 'API', path: '../api', repo: 'git@gitee.com:panda-ai/api.git' },
+  ]))
+  assert.equal(valid.projects[0].repo, 'https://gitee.com/panda-ai/web.git')
+  assert.equal(valid.projects[0].defaultBranch, 'develop')
+  for (const badRepo of [' ', '--upload-pack=evil', '-oProxyCommand=evil', 'https://token@gitee.com/org/repo.git', 'https://user:pass@gitee.com/org/repo.git']) {
+    assert.throws(() => validateConfig(config([{ id: 'web', name: 'Web', path: '../web', repo: badRepo }])))
+  }
+  for (const badBranch of [' ', '-b', 'main..dev', '/head', 'tail/', 'bad branch']) {
+    assert.throws(() => validateConfig(config([{ id: 'web', name: 'Web', path: '../web', defaultBranch: badBranch }])))
+  }
+})
+
+test('initConfig creates cross-platform .claude/skills link idempotently when .agents/skills exists', async () => fixture(async (_temp, root) => {
+  await mkdir(path.join(root, '.agents/skills/workspace-pm'), { recursive: true })
+  await writeFile(path.join(root, '.agents/skills/workspace-pm/SKILL.md'), '# PM\n')
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([])))
+  assert.equal(await initConfig(root), true)
+  assert.equal(await readFile(path.join(root, '.claude/skills/workspace-pm/SKILL.md'), 'utf8'), '# PM\n')
+  assert.equal(await initConfig(root), false)
+  assert.equal(await readFile(path.join(root, '.claude/skills/workspace-pm/SKILL.md'), 'utf8'), '# PM\n')
+}))
+
+test('secondary git worktree inherits main worktree config with resolved absolute paths', async () => fixture(async (temp, root) => {
+  const git = (args, cwd = root) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'])
+  await writeFile(path.join(root, '.gitignore'), '/code/projects.local.json\n')
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({ version: 1, workspace: { name: 'Tpl' }, roles: [], projects: [] }))
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MainSpace' },
+    roles: ['RD'],
+    projects: [{ id: 'web', name: 'Web', path: '../business' }],
+  }))
+  git(['add', '.'])
+  git(['commit', '-qm', 'init'])
+  const wt = path.join(temp, 'nested/worktrees/wt-1')
+  await mkdir(path.dirname(wt), { recursive: true })
+  git(['worktree', 'add', '-q', '-b', 'feat-wt', wt])
+  const inherited = await loadInheritedConfig(wt)
+  assert.ok(inherited)
+  assert.equal(inherited.config.workspace.name, 'MainSpace')
+  assert.equal(inherited.config.projects[0].path, await realpath(path.resolve(root, '../business')))
+  const logs = []
+  await startCommand(wt, { log: line => logs.push(line) })
+  assert.match(logs.join('\n'), /独立 Git Worktree/)
+  assert.match(logs.join('\n'), /空间：MainSpace；角色：RD/)
+  assert.equal(await initConfig(wt), true)
+  const wtSaved = JSON.parse(await readFile(path.join(wt, 'code/projects.local.json'), 'utf8'))
+  await checkPaths(wtSaved, wt)
+}))
+
+test('cloneProjects merges new example projects by id, clones missing repos and skips existing dirs', async () => fixture(async (temp, root) => {
+  const remoteSrc = path.join(temp, 'api-src')
+  const remoteBare = path.join(temp, 'api-bare.git')
+  await mkdir(remoteSrc, { recursive: true })
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], remoteSrc)
+  await writeFile(path.join(remoteSrc, 'README.md'), '# API\n')
+  git(['add', '.'], remoteSrc)
+  git(['commit', '-qm', 'init api'], remoteSrc)
+  execFileSync('git', ['clone', '--quiet', '--bare', remoteSrc, remoteBare])
+
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'TeamSpace' },
+    roles: [],
+    projects: [
+      { id: 'web', name: 'Web', path: '../default-web', repo: remoteBare },
+      { id: 'api', name: 'API', path: '../cloned-api', repo: remoteBare },
+    ],
+  }))
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MySpace' },
+    roles: ['FE'],
+    projects: [{ id: 'web', name: 'Web', path: '../business' }],
+  }))
+  const logs = []
+  const first = await cloneProjects(root, { log: line => logs.push(line) })
+  assert.deepEqual(first, { added: ['api'], cloned: 1, skipped: 1 })
+  assert.equal(await readFile(path.join(temp, 'cloned-api/README.md'), 'utf8'), '# API\n')
+  const merged = JSON.parse(await readFile(path.join(root, 'code/projects.local.json'), 'utf8'))
+  assert.deepEqual(merged.roles, ['FE'])
+  assert.equal(merged.projects[0].path, '../business')
+  assert.equal(merged.projects[1].id, 'api')
+  const second = await cloneProjects(root, { log: () => {} })
+  assert.deepEqual(second, { added: [], cloned: 0, skipped: 2 })
 }))

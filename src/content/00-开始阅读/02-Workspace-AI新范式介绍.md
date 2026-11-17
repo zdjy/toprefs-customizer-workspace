@@ -7,7 +7,7 @@ status: 使用指南
 lifecycle: current
 kind: guide
 owner: Workspace维护者
-updated: 2026-11-12
+updated: 2026-11-17
 tags:
   - 工作空间
 topic: 空间方法论
@@ -22,8 +22,9 @@ AI 能够快速生成代码，团队仍需要共同理解“要解决什么问�
 
 ```text
 workspace/
-├── AGENTS.md                      # Agent 入口和工作约定
-├── .agents/skills/workspace-*/     # RD、FE、PM、QA、OP、UIUE、POM 技能
+├── AGENTS.md                      # Agent 入口和工作约定（CLAUDE.md 桥接复用）
+├── .agents/skills/workspace-*/     # 团队共享技能（workspace:init 自动桥接 .claude/skills）
+├── .claude/settings.json          # 版本化的安全校验命令白名单
 ├── code/
 │   ├── README.md                  # 代码引用配置说明
 │   ├── projects.example.json      # 团队共享的配置骨架
@@ -61,7 +62,7 @@ npm run workspace:check
 npm run dev
 ```
 
-`workspace:init` 只在本地配置不存在时创建文件，不覆盖已有内容。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone` 可按 `id` 增量同步并一键克隆本地缺失工程。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多会话并发时使用 `git worktree` 隔离（附加工作树自动继承主工作树配置）。启动地址以终端显示为准。
 
 ## 代码仓库怎么配置
 
@@ -98,6 +99,8 @@ npm run dev
 | `projects[].id` | 稳定工程 ID，小写字母、数字和连字符，团队资料用它引用工程 |
 | `projects[].name` | 工程显示名称 |
 | `projects[].path` | 本机路径，支持绝对路径、`~/` 或相对 workspace 根目录的路径 |
+| `projects[].repo` | 可选，Git 远端仓库地址（不含个人凭据），通常在共享 `projects.example.json` 登记供 `workspace:clone` 使用 |
+| `projects[].defaultBranch` | 可选，克隆时检出的基线分支；不填默认跟随远端 HEAD |
 
 一个空间支持多个业务工程。暂未准备代码时使用 `"projects": []`，仍可以完成设计和资料工作。
 

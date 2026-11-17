@@ -15,6 +15,11 @@ const TEMPLATE_SPEC = {
     'src',
     'scripts',
     '.agents/skills',
+    '.claude/settings.json',
+    'CLAUDE.md',
+    'code/projects.schema.json',
+    'harness/config.mjs',
+    'harness/config.d.mts',
     'harness/templates',
     'harness/roles.json',
     'harness/rules/data-security.md',
@@ -29,7 +34,7 @@ const TEMPLATE_SPEC = {
     'components.json',
     '.gitignore',
   ],
-  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg'],
+  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills'],
 }
 
 function normalize(relative) { return relative.split(path.sep).join('/') }
@@ -48,7 +53,7 @@ async function collectFiles(base, spec, extraExclude = []) {
   const out = []
   async function walk(dir) {
     for (const item of await readdir(dir, { withFileTypes: true })) {
-      if (item.name === '.DS_Store' || item.name.startsWith('.git')) continue
+      if (item.name === '.DS_Store' || item.name === '.git') continue
       const full = path.join(dir, item.name)
       const relative = normalize(path.relative(base, full))
       if (item.isDirectory()) {

@@ -4,8 +4,9 @@
 
 ## 本地配置
 
-1. 在 workspace 根目录运行 `npm run workspace:init`，创建 `code/projects.local.json`，已有文件不会覆盖。
-2. 修改空间名称，在 `projects` 中填写本机已有工程：
+1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path` 及可选的 `repo`（不含个人凭据的 Git 远端地址）与 `defaultBranch`（仅开发基线非远端默认 HEAD 时填写）。
+2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（并自动按操作系统建立 `.claude/skills` 链接），已有本地配置不会覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可显式运行 `npm run workspace:clone`（等价于 `npm run workspace:init -- --clone`）。
+3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
 ```json
 {
@@ -14,13 +15,13 @@
   "workspace": { "name": "Ai Workspace" },
   "roles": [],
   "projects": [
-    { "id": "web", "name": "示例前端", "path": "../example-web" },
-    { "id": "api", "name": "示例服务端", "path": "../example-api" }
+    { "id": "web", "name": "示例前端", "path": "../example-web", "repo": "https://example.com/org/example-web.git" },
+    { "id": "api", "name": "示例服务端", "path": "../example-api", "repo": "https://example.com/org/example-api.git" }
   ]
 }
 ```
 
-3. 运行 `npm run workspace:check` 验证路径。示例路径必须换成自己的路径。
+4. 运行 `npm run workspace:check` 验证路径。在附加 `git worktree` 中运行时，若当前工作树尚未创建 `projects.local.json`，会自动继承主工作树配置并将相对路径解析为真实绝对路径。
 
 支持当前操作系统的绝对路径、`~/`，以及相对 workspace 根目录的路径。路径必须指向 workspace 之外的目录，符号链接按真实位置判断。不同工程的 ID 和真实路径必须唯一；名称可以相同。空列表表示尚未关联工程，可以先做设计和资料管理。
 
@@ -42,4 +43,4 @@
 
 ## 工程边界
 
-登记路径不触发 clone、安装依赖、执行脚本或写入业务仓库。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。业务工程尚未配置 harness 时由维护者后续配置，不自动复制 workspace 的规则或检查命令。
+`workspace:check` 与常规读写仅校验配置和目录，不静默触发 clone、安装依赖、执行脚本或写入业务仓库；仅在用户显式运行 `npm run workspace:clone` 时克隆本地缺失且已声明 `repo` 的工程（已存在目录自动跳过）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。业务工程尚未配置 harness 时由维护者后续配置，不自动复制 workspace 的规则或检查命令。

@@ -39,9 +39,9 @@ npm run workspace:check
 npm run dev
 ```
 
-复制 `code/projects.example.json` 的初始化操作只创建本地配置，不创建业务工程。填写真实路径之后再次执行 `workspace:check`。没有关联工程时，空列表合法。
+复制 `code/projects.example.json` 的 `workspace:init` 只创建本地配置与 `.claude/skills` 跨平台技能链接，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可显式运行 `npm run workspace:clone` 一键克隆缺失工程并按 `id` 增量同步到 `projects.local.json`。没有关联工程时，空列表合法。
 
-首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`，再运行 `workspace:check`。可从项目总目录、业务工程或 workspace 开始任务，但都应先循入口读取本 workspace 的规则。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
+首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`，再运行 `workspace:check`。日常跨仓研发推荐优先从本 workspace（大本营）启动会话，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `git worktree` 隔离工作树。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
 
 ## 任务闭环
 
@@ -104,7 +104,7 @@ npm run dev
 
 Harness 中选择 **PM · 产品设计技能**，入口为 [.agents/skills/workspace-pm/SKILL.md](../.agents/skills/workspace-pm/SKILL.md)。入口按图表、可维护逻辑和交互原型分别路由 Visual Explainer、Mermaid Diagrams、专用 PM 原型技能（shadcn + Tailwind），并约定当前 workspace 的中文排版、彩色手绘评审风格与组件状态。
 
-外部技能安装在项目 `.agents/skills/`，固定版本、许可与检查范围记录在 [product-design-skills.json](product-design-skills.json)。`.claude/skills/` 使用项目内相对链接复用相同技能，避免两份规则漂移。新会话从本 workspace 启动后可发现；已运行会话按路径读取更新规则。没有修改个人全局技能。
+外部技能安装在项目 `.agents/skills/`，固定版本、许可与检查范围记录在 [product-design-skills.json](product-design-skills.json)。`CLAUDE.md`（`@AGENTS.md`）与 `.claude/settings.json` 随仓库版本化共享；`.claude/skills` 由 `npm run workspace:init` 在本机自动创建（macOS/Linux 相对软链、Windows 目录联接 Junction），避免跨平台软链失效与两份规则漂移。新会话从本 workspace 启动后可发现；已运行会话按路径读取更新规则。没有修改个人全局技能。
 需求、文章、课程和技术封面使用项目内[封面技能](../.agents/skills/cover/SKILL.md)。模型依据内容和实际页面自动选择场景、原图、比例、配色与背景，直接生成后检查；不要求用户逐项选择设计参数。当前需求广场按 16:9 生成无字封面。素材、目录与准备脚本随技能保存，不依赖个人全局技能。
 
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -62,12 +62,17 @@ test('template ownership follows spec, project layers excluded', () => {
   assert.equal(isTemplateOwned('public/fonts.txt'), true)
   assert.equal(isTemplateOwned('harness/roles.json'), true)
   assert.equal(isTemplateOwned('harness/rules/data-security.md'), true)
-  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json']) {
+  for (const owned of ['CLAUDE.md', '.claude/settings.json', 'code/projects.schema.json', 'harness/config.mjs', 'harness/config.d.mts', '.gitignore']) {
+    assert.equal(isTemplateOwned(owned), true, owned)
+  }
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/settings.local.json']) {
     assert.equal(isTemplateOwned(excluded), false)
   }
 })
 
-test('clean space passes check; project layers never drift', () => withFixture(async (_template, space) => {
+test('clean space passes check; project layers and local .claude/skills link never drift', () => withFixture(async (_template, space) => {
+  await mkdir(path.join(space, '.claude'), { recursive: true })
+  await symlink('../.agents/skills', path.join(space, '.claude/skills'), 'dir')
   const result = await checkCommand(space)
   assert.equal(result.skipped, undefined)
   assert.deepEqual(result.plan, { modified: [], missing: [], extra: [] })

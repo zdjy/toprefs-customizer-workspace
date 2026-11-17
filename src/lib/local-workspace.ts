@@ -1,6 +1,6 @@
 import { reactive, shallowRef } from 'vue'
 import { assertKnowledgeChange } from '../../scripts/knowledge-schema.mjs'
-import { validateConfig as validateWorkspaceConfig, roleDefinitions } from '../../harness/config.mjs'
+import { validateConfig as validateWorkspaceConfig, buildSharedExampleConfig, replaceAgentsProjectsBlock, roleDefinitions } from '../../harness/config.mjs'
 import { harnessFile, validateHarnessFile, validateRoles } from './harness-files'
 import { buildKnowledge, isSupportedContentPath, mediaSources, parseDocument, replaceKnowledge } from './content'
 import { authorizeContentService, revokeContentService, readServiceContent, writeServiceDocument, createServiceFolder, writeServiceNavigation, encodeContentAssets, ContentServiceError, type ContentSession, type ContentSnapshot, type DeletionPreview, previewServiceDeletion, deleteServiceContent } from './content-service'
@@ -450,12 +450,31 @@ export async function readWorkspaceSettings(): Promise<string | null> {
   try { return await (await fileAt(root.value, 'code/projects.local.json')).getFile().then(file => file.text()) }
   catch (error) { if ((error as DOMException).name === 'NotFoundError') return null; throw error }
 }
-export async function writeWorkspaceSettings(raw: string, expected: string | null, expectedConnectionId: number) {
+export async function readWorkspaceExampleSettings(): Promise<string | null> {
+  if (localProject.mode !== 'folder' || !root.value || !localProject.connected) throw new Error('请先选择本地 workspace 文件夹。')
+  try { return await (await fileAt(root.value, 'code/projects.example.json')).getFile().then(file => file.text()) }
+  catch (error) { if ((error as DOMException).name === 'NotFoundError') return null; throw error }
+}
+export async function writeWorkspaceSettings(
+  raw: string,
+  expected: string | null,
+  expectedConnectionId: number,
+  options?: { syncShared?: boolean },
+) {
   const selected = root.value
   const ensureSameProject = () => { if (localProject.mode !== 'folder' || !localProject.connected || !selected || selected !== root.value || expectedConnectionId !== localProject.connectionId) throw new Error('连接的 workspace 已改变，请重新读取配置后再保存。') }
   ensureSameProject()
   if (!root.value || !localProject.connected || !await permission(root.value, true)) throw new Error('请重新连接 workspace 并允许编辑。')
   const config = validateWorkspaceConfig(JSON.parse(raw))
+  let sharedSerialized: string | null = null
+  let sharedConfig: ReturnType<typeof buildSharedExampleConfig> | null = null
+  if (options?.syncShared) {
+    const existingExampleRaw = await readWorkspaceExampleSettings()
+    ensureSameProject()
+    const existingExample = existingExampleRaw !== null ? validateWorkspaceConfig(JSON.parse(existingExampleRaw)) : null
+    sharedConfig = buildSharedExampleConfig(config, existingExample)
+    sharedSerialized = JSON.stringify(sharedConfig, null, 2) + '\n'
+  }
   const current = await readWorkspaceSettings()
   ensureSameProject()
   if (current !== expected) throw new Error('配置已被其他程序修改，请先复制当前草稿，再重新读取配置。')
@@ -463,6 +482,20 @@ export async function writeWorkspaceSettings(raw: string, expected: string | nul
   ensureSameProject()
   const serialized = JSON.stringify(config, null, 2) + '\n'
   await writeFile(await code.getFileHandle('projects.local.json', { create: true }), serialized)
+  if (options?.syncShared && sharedSerialized !== null && sharedConfig !== null) {
+    ensureSameProject()
+    await writeFile(await code.getFileHandle('projects.example.json', { create: true }), sharedSerialized)
+    let agentsRaw: string | null = null
+    try { agentsRaw = await (await fileAt(selected!, 'AGENTS.md')).getFile().then(file => file.text()) }
+    catch (error) { if ((error as DOMException).name !== 'NotFoundError') throw error }
+    if (agentsRaw !== null) {
+      const nextAgents = replaceAgentsProjectsBlock(agentsRaw, sharedConfig)
+      if (nextAgents !== null && nextAgents !== agentsRaw) {
+        ensureSameProject()
+        await writeFile(await selected!.getFileHandle('AGENTS.md', { create: false }), nextAgents)
+      }
+    }
+  }
   return serialized
 }
 

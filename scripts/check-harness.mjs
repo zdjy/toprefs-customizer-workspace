@@ -134,6 +134,21 @@ try {
     assert.equal(await api.readHarnessFile(path), edited)
     await assert.rejects(api.writeHarnessFile(path, template, template, id), /其他编辑器/)
   }
+  // Folder mode syncShared sanitizes personal paths into code/projects.example.json and AGENTS.md.
+  const prevAgents = await api.readHarnessFile('AGENTS.md')
+  await api.writeHarnessFile('AGENTS.md', `${prevAgents}\n<!-- BEGIN ai-workspace managed projects -->\nstale\n<!-- END ai-workspace managed projects -->\n`, prevAgents, id)
+  await api.writeWorkspaceSettings(JSON.stringify({
+    version: 1,
+    workspace: { name: 'FolderHub' },
+    roles: ['PM', 'FE'],
+    projects: [{ id: 'unity-api', name: 'Unity API', path: '/Users/dev/Desktop/unity-api', repo: 'https://example.com/org/unity-api.git', note: 'Python 服务' }],
+  }), null, id, { syncShared: true })
+  const folderExample = JSON.parse(await api.readWorkspaceExampleSettings())
+  assert.deepEqual(folderExample.roles, [])
+  assert.equal(folderExample.projects[0].path, '../unity-api')
+  const folderAgents = await api.readHarnessFile('AGENTS.md')
+  assert.match(folderAgents, /`unity-api`（Unity API）：默认路径 `\.\.\/unity-api`/)
+  assert.equal(folderAgents.includes('/Users/dev/Desktop'), false)
   // Damaged JSON must remain readable so the page can repair it.
   const handle = await (await selected.getDirectoryHandle('harness')).getFileHandle('roles.json')
   const stream = await handle.createWritable(); await stream.write('{broken'); await stream.close()

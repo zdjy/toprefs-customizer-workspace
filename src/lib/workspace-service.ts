@@ -60,12 +60,23 @@ export async function revokeWorkspaceService() {
   finally { clearAuthorization() }
 }
 
-export async function readServiceSettings() {
+export async function readServiceSettingsBundle() {
   if (!workspaceService.connected) throw new Error('请先授权绑定当前空间。')
-  return (await request<{ raw: string | null }>('settings')).raw
+  const res = await request<{ raw: string | null; exampleRaw?: string | null }>('settings')
+  return { raw: res.raw, exampleRaw: res.exampleRaw ?? null }
 }
 
-export async function writeServiceSettings(raw: string, expected: string | null, connectionId: number) {
+export async function readServiceSettings() {
+  return (await readServiceSettingsBundle()).raw
+}
+
+export async function writeServiceSettings(
+  raw: string,
+  expected: string | null,
+  connectionId: number,
+  options?: { syncShared?: boolean },
+) {
   if (!workspaceService.connected || workspaceService.connectionId !== connectionId) throw new Error('空间授权已变化，请重新绑定后保存。')
-  return (await request<{ raw: string }>('settings', 'PUT', { raw, expected })).raw
+  const body = options?.syncShared ? { raw, expected, syncShared: true } : { raw, expected }
+  return await request<{ raw: string; exampleRaw?: string | null; sharedSynced?: boolean }>('settings', 'PUT', body)
 }

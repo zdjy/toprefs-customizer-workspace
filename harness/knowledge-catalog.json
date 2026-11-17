@@ -110,7 +110,7 @@
           "path": "src/content/06-空间配置/01-Harness管理.md"
         }
       ],
-      "content_hash": "e6b036c48ac12afa49848c32f99ad265060fd51b83d5f94e5aee368572602f47"
+      "content_hash": "1aa4f57222b786bdb050c411f088bf658203d23a00a31d92dccc05421ba63379"
     },
     {
       "slug": "delivery-guide",
@@ -923,7 +923,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "4939a686350591ed0f63f243c9ee8f722b9facbbe3ba868b3bd425e72625b630"
+      "content_hash": "97c36acf8aea67f2a3c3caffb769ead07b0490099d46adcf94f9ada2f9a3bc1a"
     },
     {
       "slug": "workspace-harness",
@@ -1015,7 +1015,7 @@
         "保存本地配置"
       ],
       "links": [],
-      "content_hash": "0112e3862301aa6fe638731aba127eef2fbb285ce9020795f02f5d2bd6f2d614"
+      "content_hash": "43cee404b1ffd4620b700abcefcac80e965a613d48b4745fe84a2b9ebb8ee067"
     },
     {
       "slug": "writing-guide",

@@ -545,3 +545,62 @@ test('saving settings via local service syncs Claude, Codex and VS Code cross-re
   await assert.rejects(readFile(path.join(root, '.codex/config.toml'), 'utf8'))
   await assert.rejects(readFile(path.join(root, 'workspace.code-workspace'), 'utf8'))
 }))
+
+test('GET settings returns exampleRaw fallback and PUT syncShared sanitizes personal paths into projects.example.json and AGENTS.md', () => fixture(async ({ temp, root, filename, request }) => {
+  const extUnity = path.join(temp, 'unity-api')
+  await mkdir(extUnity, { recursive: true })
+  const initialExample = JSON.stringify({
+    $schema: './projects.schema.json',
+    version: 1,
+    workspace: { name: 'InitialHub' },
+    projects: [{ id: 'web', name: 'Web', path: '../web', repo: 'https://example.com/org/web.git' }],
+    roles: [],
+  }, null, 2) + '\n'
+  await writeFile(path.join(root, 'code/projects.example.json'), initialExample)
+  await writeFile(path.join(root, 'AGENTS.md'), [
+    '# Hub',
+    '<!-- BEGIN ai-workspace managed projects -->',
+    'stale',
+    '<!-- END ai-workspace managed projects -->',
+    '',
+  ].join('\n'))
+
+  const token = await authorize(request)
+  const initialGet = await request('settings', { token })
+  assert.equal(initialGet.status, 200)
+  assert.deepEqual(initialGet.body, { raw: null, exampleRaw: initialExample })
+
+  assert.equal((await request('settings', { method: 'PUT', token, body: { raw: initialExample, expected: null, syncShared: 'yes' } })).status, 400)
+
+  const localPayload = JSON.stringify({
+    $schema: './projects.schema.json',
+    version: 1,
+    workspace: { name: 'CreativeHub' },
+    roles: ['RD', 'FE'],
+    projects: [
+      { id: 'unity-api', name: 'Unity API', path: extUnity, repo: 'https://example.com/org/unity-api.git', note: '独立 Python 服务' },
+    ],
+  }, null, 2) + '\n'
+
+  const saved = await request('settings', { method: 'PUT', token, body: { raw: localPayload, expected: null, syncShared: true } })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.sharedSynced, true)
+  assert.equal(await readFile(filename, 'utf8'), localPayload)
+  assert.equal((await stat(filename)).mode & 0o777, 0o600)
+
+  const savedExample = JSON.parse(await readFile(path.join(root, 'code/projects.example.json'), 'utf8'))
+  assert.deepEqual(savedExample, {
+    $schema: './projects.schema.json',
+    version: 1,
+    workspace: { name: 'CreativeHub' },
+    projects: [
+      { id: 'unity-api', name: 'Unity API', path: '../unity-api', repo: 'https://example.com/org/unity-api.git', note: '独立 Python 服务' },
+    ],
+    roles: [],
+  })
+  assert.equal((await stat(path.join(root, 'code/projects.example.json'))).mode & 0o777, 0o644)
+
+  const updatedAgents = await readFile(path.join(root, 'AGENTS.md'), 'utf8')
+  assert.match(updatedAgents, /`unity-api`（Unity API）：默认路径 `\.\.\/unity-api`/)
+  assert.equal(updatedAgents.includes(extUnity), false)
+}))

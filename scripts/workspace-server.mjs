@@ -3,8 +3,8 @@ import { constants } from 'node:fs'
 import { lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/promises'
 import { isIP } from 'node:net'
 import path from 'node:path'
-import { validateConfig } from '../harness/config.mjs'
-import { syncLocalWorkspaceFiles } from './workspace.mjs'
+import { buildSharedExampleConfig, validateConfig } from '../harness/config.mjs'
+import { syncAgentsProjectsBlock, syncLocalWorkspaceFiles } from './workspace.mjs'
 import { ContentError, createContentStore } from './workspace-content.mjs'
 import { DeploymentError, createDeploymentManager } from './workspace-deploy.mjs'
 import { createPipelineManager } from './workspace-pipeline.mjs'
@@ -72,6 +72,7 @@ async function createMiddleware(root, validateKnowledge, options = {}) {
   const workspaceInfo = await lstat(workspaceRoot)
   const directory = path.join(workspaceRoot, 'code')
   const filename = path.join(directory, 'projects.local.json')
+  const exampleFilename = path.join(directory, 'projects.example.json')
   const instanceId = randomBytes(16).toString('hex')
   const tokens = new Map()
   const content = await createContentStore(workspaceRoot, { validateKnowledge })
@@ -117,9 +118,78 @@ async function createMiddleware(root, validateKnowledge, options = {}) {
     } finally { await handle.close() }
   }
 
-  async function saveSettings(raw, expected, token) {
+  async function readExampleSettings() {
+    const directoryInfo = await inspectDirectory()
+    if (!directoryInfo) return null
+    let info
+    try { info = await lstat(exampleFilename) } catch (error) { if (missing(error)) return null; throw error }
+    if (!info.isFile() || info.isSymbolicLink()) fail(409, '共享配置必须为普通文件，不能使用链接。')
+    if (info.size > MAX_CONFIG_BYTES) fail(413, '共享配置文件过大。')
+    const handle = await open(exampleFilename, constants.O_RDONLY | constants.O_NOFOLLOW)
+    try {
+      const opened = await handle.stat()
+      if (!opened.isFile() || !sameFile(info, opened)) fail(409, '共享配置已变化，请重新读取。')
+      const buffer = Buffer.alloc(MAX_CONFIG_BYTES + 1)
+      let bytes = 0
+      while (bytes < buffer.length) {
+        const result = await handle.read(buffer, bytes, buffer.length - bytes, bytes)
+        if (!result.bytesRead) break
+        bytes += result.bytesRead
+      }
+      if (bytes > MAX_CONFIG_BYTES) fail(413, '共享配置文件过大。')
+      const after = await inspectDirectory()
+      if (!after || !sameFile(directoryInfo, after)) fail(409, '配置目录已变化，请重新读取。')
+      return buffer.subarray(0, bytes).toString('utf8')
+    } finally { await handle.close() }
+  }
+
+  async function writeSharedExampleAtomically(sharedRaw, directoryInfo) {
+    let exampleInfo = null
+    try { exampleInfo = await lstat(exampleFilename) } catch (error) { if (!missing(error)) throw error }
+    if (exampleInfo && (!exampleInfo.isFile() || exampleInfo.isSymbolicLink() || exampleInfo.nlink !== 1)) {
+      fail(409, '共享配置必须为独立的普通文件，不能使用链接。')
+    }
+    const agentsInfo = await lstat(path.join(workspaceRoot, 'AGENTS.md')).catch(error => { if (missing(error)) return null; throw error })
+    if (agentsInfo && (!agentsInfo.isFile() || agentsInfo.isSymbolicLink())) {
+      fail(409, 'AGENTS.md 必须为普通文件，不能使用链接。')
+    }
+    const mode = (exampleInfo ? exampleInfo.mode & 0o777 : 0) || 0o644
+    const tempExample = path.join(directory, `.projects.example.${randomBytes(16).toString('hex')}.tmp`)
+    let createdExample = false
+    try {
+      const handle = await open(tempExample, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, mode)
+      createdExample = true
+      try { await handle.writeFile(sharedRaw, 'utf8'); await handle.sync() } finally { await handle.close() }
+      const after = await inspectDirectory()
+      if (!after || !sameFile(directoryInfo, after)) fail(409, '配置目录已变化，请重新读取。')
+      await rename(tempExample, exampleFilename)
+      createdExample = false
+      await syncAgentsProjectsBlock(workspaceRoot)
+    } finally {
+      if (createdExample) {
+        const current = await inspectDirectory().catch(() => null)
+        if (current && sameFile(directoryInfo, current)) await unlink(tempExample).catch(() => {})
+      }
+    }
+  }
+
+  async function saveSettings(raw, expected, token, syncShared = false) {
     if (!tokens.has(token)) fail(401, '空间授权已失效，请重新授权绑定。')
     if (await readSettings() !== expected) fail(409, '本地配置已被其他窗口或程序修改，请重新读取后保存。')
+    let sharedRaw = null
+    if (syncShared) {
+      const existingExampleRaw = await readExampleSettings()
+      let existingExample = null
+      if (existingExampleRaw !== null) {
+        try { existingExample = validateConfig(JSON.parse(existingExampleRaw)) }
+        catch (error) { fail(409, `code/projects.example.json 格式异常，请先检查后再同步：${error.message}`) }
+      }
+      try {
+        sharedRaw = JSON.stringify(buildSharedExampleConfig(JSON.parse(raw), existingExample), null, 2) + '\n'
+      } catch (error) {
+        fail(400, `无法生成团队共享清单：${error.message}`)
+      }
+    }
     const directoryInfo = await inspectDirectory(true)
     const temporary = path.join(directory, `.projects.local.${randomBytes(16).toString('hex')}.tmp`)
     let created = false
@@ -133,8 +203,11 @@ async function createMiddleware(root, validateKnowledge, options = {}) {
       if (!tokens.has(token)) fail(401, '空间授权已失效，请重新授权绑定。')
       await rename(temporary, filename)
       created = false
+      if (syncShared && sharedRaw !== null) {
+        await writeSharedExampleAtomically(sharedRaw, directoryInfo)
+      }
       await syncLocalWorkspaceFiles(workspaceRoot)
-      return { raw }
+      return syncShared ? { raw, exampleRaw: sharedRaw, sharedSynced: true } : { raw }
     } finally {
       if (created) {
         // Only remove our temporary file if its original directory still exists.
@@ -230,13 +303,21 @@ async function createMiddleware(root, validateKnowledge, options = {}) {
         return respond(res, 200, await content.saveNavigation(await readBody(req), () => requireScope('content')))
       }
       if (route === `${BASE}/settings`) requireScope('settings')
-      if (route === `${BASE}/settings` && req.method === 'GET') return respond(res, 200, { raw: await readSettings() })
+      if (route === `${BASE}/settings` && req.method === 'GET') {
+        const [raw, exampleRaw] = await Promise.all([readSettings(), readExampleSettings()])
+        return respond(res, 200, exampleRaw === null ? { raw } : { raw, exampleRaw })
+      }
       if (route === `${BASE}/settings` && req.method === 'PUT') {
         const body = await readBody(req)
-        if (typeof body.raw !== 'string' || !(body.expected === null || typeof body.expected === 'string') || Object.keys(body).some(key => !['raw', 'expected'].includes(key))) fail(400, '保存请求必须包含配置内容和上次读取的原文。')
+        if (
+          typeof body.raw !== 'string'
+          || !(body.expected === null || typeof body.expected === 'string')
+          || !(body.syncShared === undefined || typeof body.syncShared === 'boolean')
+          || Object.keys(body).some(key => !['raw', 'expected', 'syncShared'].includes(key))
+        ) fail(400, '保存请求必须包含配置内容和上次读取的原文。')
         if (Buffer.byteLength(body.raw) > MAX_CONFIG_BYTES || (body.expected !== null && Buffer.byteLength(body.expected) > MAX_CONFIG_BYTES)) fail(413, '本地配置文件过大。')
         try { validateConfig(JSON.parse(body.raw)) } catch (error) { fail(400, `配置格式无效：${error.message}`) }
-        const operation = pendingWrite.then(() => saveSettings(body.raw, body.expected, token))
+        const operation = pendingWrite.then(() => saveSettings(body.raw, body.expected, token, body.syncShared === true))
         pendingWrite = operation.catch(() => {})
         return respond(res, 200, await operation)
       }
@@ -259,9 +340,9 @@ export function workspaceConfigServer(options = {}) {
       // Supplying fs.deny replaces Vite's defaults, so retain those defaults.
       // Otherwise its ordinary file server could bypass our authorization.
       return { server: {
-        fs: { strict: true, deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/.claude/settings.local.json', '**/.codex/config.toml', '**/workspace.code-workspace', '**/projects.local.json', '**/deploy.local.json', '**/pipeline*.local.json', '**/.pipeline.*.tmp', '**/.deploy.local.*.tmp', ] },
+        fs: { strict: true, deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/.claude/settings.local.json', '**/.codex/config.toml', '**/workspace.code-workspace', '**/projects.local.json', '**/deploy.local.json', '**/pipeline*.local.json', '**/.pipeline.*.tmp', '**/.deploy.local.*.tmp', '**/.projects.local.*.tmp', '**/.projects.example.*.tmp', ] },
         watch: { ignored: [
-          '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/.claude/settings.local.json', '**/.codex/config.toml', '**/workspace.code-workspace', '**/code/projects.local.json', '**/code/.projects.local.*.tmp', '**/.workspace-content-*.tmp',
+          '**/.workspace-trash/**', '**/.claude/worktrees/**', '**/.claude/settings.local.json', '**/.codex/config.toml', '**/workspace.code-workspace', '**/code/projects.local.json', '**/code/.projects.local.*.tmp', '**/code/.projects.example.*.tmp', '**/.workspace-content-*.tmp',
           '**/code/deploy.local.json', '**/code/.deploy.local.*.tmp',
           '**/code/pipeline*.local.json', '**/code/.pipeline.*.tmp',
         ] },

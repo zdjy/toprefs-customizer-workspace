@@ -44,7 +44,7 @@ workspace/
 
 ## 页面配置入口
 
-点击右上角“空间配置”，或展开左侧“空间配置 → 配置中心”。页面可添加代码仓库、勾选多个角色、查看目录约束与完整 harness 规则，连接本地 workspace 后保存到 `code/projects.local.json`。
+点击右上角“空间配置”，或展开左侧“空间配置 → 配置中心”。页面可添加代码仓库、勾选多个角色、查看目录约束与完整 harness 规则（本机未初始化时自动从 `code/projects.example.json` 预填），连接本地 workspace 后保存到 `code/projects.local.json`，也可点“保存并同步到团队共享清单”将脱敏后的共享工程清单同步进 `code/projects.example.json` 与 `AGENTS.md` 首屏速览。
 
 通过 `npm run dev` 启动时，可点击“授权绑定当前空间”，确认服务对应的 workspace 目录后读取、保存个人配置，浏览器无需支持文件夹选择接口。导入的草稿在绑定后保留，点击保存才写入文件；刷新或重启服务后重新授权。静态站点继续使用文件夹授权或导入、下载 JSON。此配置授权不代替资料和 Harness 编辑所需的文件夹授权。
 
@@ -62,7 +62,7 @@ npm run workspace:check
 npm run dev
 ```
 
-`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 技能链接，并将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块），不覆盖已有内容；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace` 打通多端跨仓体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace` 打通多端跨仓体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
 ## 代码仓库怎么配置
 

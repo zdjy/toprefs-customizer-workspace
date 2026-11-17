@@ -4,12 +4,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { FolderOpen, Plus, Save, Download, Trash2, Check } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { workspaceService, discoverWorkspaceService, authorizeWorkspaceService, revokeWorkspaceService, readServiceSettings, writeServiceSettings } from '@/lib/workspace-service'
-import { roleDefinitions as templateRoles, validateConfig, type WorkspaceConfig, type WorkspaceProject } from '../../harness/config.mjs'
+import { workspaceService, discoverWorkspaceService, authorizeWorkspaceService, revokeWorkspaceService, readServiceSettingsBundle, writeServiceSettings } from '@/lib/workspace-service'
+import { replaceAgentsProjectsBlock, roleDefinitions as templateRoles, validateConfig, type WorkspaceConfig, type WorkspaceProject } from '../../harness/config.mjs'
 import { site } from '@/site.config'
 import agentGuideTemplate from '../../AGENTS.md?raw'
 import harnessGuideTemplate from '../../harness/README.md?raw'
-import { localProject, connectLocalProject, reconnectRememberedProject, readWorkspaceSettings, writeWorkspaceSettings, localHarnessRoles, readHarnessFile } from '@/lib/local-workspace'
+import { localProject, connectLocalProject, reconnectRememberedProject, readWorkspaceSettings, readWorkspaceExampleSettings, writeWorkspaceSettings, localHarnessRoles, readHarnessFile } from '@/lib/local-workspace'
 const emit = defineEmits<{ dirty: [value: boolean]; ready: [] }>()
 const agentGuide = ref(agentGuideTemplate), harnessGuide = ref(harnessGuideTemplate)
 const agentFromProject = ref(false), guideFromProject = ref(false)
@@ -36,17 +36,38 @@ async function load(preserveDraft = false) {
   busy.value = true; error.value = ''; loaded.value = false
   try {
     const selectedId = connectionId.value, selectedTarget = target.value
-    const [raw, , agentRaw, harnessRaw] = selectedTarget === 'server'
-      ? [await readServiceSettings(), null, null, null]
-      : await Promise.all([readWorkspaceSettings(), readHarnessFile('harness/roles.json'), readHarnessFile('AGENTS.md'), readHarnessFile('harness/README.md')])
+    let raw: string | null = null, exampleRaw: string | null = null, agentRaw: string | null = null, harnessRaw: string | null = null
+    if (selectedTarget === 'server') {
+      const bundle = await readServiceSettingsBundle()
+      raw = bundle.raw; exampleRaw = bundle.exampleRaw
+    } else {
+      ;[raw, exampleRaw, , agentRaw, harnessRaw] = await Promise.all([
+        readWorkspaceSettings(),
+        readWorkspaceExampleSettings(),
+        readHarnessFile('harness/roles.json'),
+        readHarnessFile('AGENTS.md'),
+        readHarnessFile('harness/README.md'),
+      ])
+    }
     if (!connected.value || selectedId !== connectionId.value || selectedTarget !== target.value) throw new Error('连接的项目已变化，请重新读取配置。')
     agentFromProject.value = agentRaw !== null; guideFromProject.value = harnessRaw !== null
     agentGuide.value = agentRaw ?? agentGuideTemplate; harnessGuide.value = harnessRaw ?? harnessGuideTemplate
-    const next = raw ? validateConfig(JSON.parse(raw)) : { ...config.value, roles: [], projects: [] }
+    let exampleFallback: WorkspaceConfig | null = null
+    if (!raw && exampleRaw) {
+      try { exampleFallback = { ...validateConfig(JSON.parse(exampleRaw)), roles: [] } }
+      catch { exampleFallback = null }
+    }
+    const next = raw ? validateConfig(JSON.parse(raw)) : (exampleFallback ?? { ...config.value, roles: [], projects: [] })
     sourceConnectionId.value = selectedId
     if (!preserveDraft) { config.value = next; importedDraft.value = false }
     source.value = raw; initial.value = JSON.stringify(next); loaded.value = true
-    message.value = preserveDraft ? '空间已绑定，当前草稿已保留。点击“保存到本地项目”后写入配置。' : raw ? '已读取本地配置。' : '尚无本地配置，填写后保存即可创建。'
+    message.value = preserveDraft
+      ? '空间已绑定，当前草稿已保留。点击“保存到本地项目”后写入配置。'
+      : raw
+        ? '已读取本地配置。'
+        : exampleFallback?.projects.length
+          ? '尚无本地配置，已从团队共享清单 code/projects.example.json 预填工程列表；勾选角色或调整本机路径后保存即可创建。'
+          : '尚无本地配置，填写后保存即可创建。'
   } catch (e) { error.value = (e as Error).message } finally { busy.value = false }
 }
 async function connect(remembered: boolean) {
@@ -84,20 +105,38 @@ async function reload() {
   if (dirty.value && !window.confirm('重新读取会替换未保存的配置，继续吗？')) return
   await load()
 }
-async function save() {
+async function save(syncShared = false) {
   busy.value = true; error.value = ''; message.value = ''
   try {
     if (!loaded.value) throw new Error('请先读取本地配置，再保存。')
     const next = validateConfig(config.value)
-    source.value = target.value === 'server'
-      ? await writeServiceSettings(JSON.stringify(next), source.value, sourceConnectionId.value)
-      : await writeWorkspaceSettings(JSON.stringify(next), source.value, sourceConnectionId.value)
+    const serialized = JSON.stringify(next, null, 2) + '\n'
+    if (target.value === 'server') {
+      const saved = await writeServiceSettings(serialized, source.value, sourceConnectionId.value, { syncShared })
+      source.value = saved.raw
+      if (syncShared && saved.exampleRaw) {
+        const updatedGuide = replaceAgentsProjectsBlock(agentGuide.value, JSON.parse(saved.exampleRaw))
+        if (updatedGuide !== null) agentGuide.value = updatedGuide
+      }
+    } else {
+      source.value = await writeWorkspaceSettings(serialized, source.value, sourceConnectionId.value, { syncShared })
+      if (syncShared) {
+        const refreshedAgent = await readHarnessFile('AGENTS.md')
+        if (refreshedAgent !== null) { agentGuide.value = refreshedAgent; agentFromProject.value = true }
+      }
+    }
     config.value = next; importedDraft.value = false; initial.value = JSON.stringify(next)
-    message.value = target.value === 'server'
-      ? '已保存到 code/projects.local.json，并同步更新本机跨仓配置。'
-      : next.projects.length
-        ? '已保存到 code/projects.local.json（文件夹直连模式未刷新本机跨仓白名单，变更工程路径后可运行 npm run workspace:check 同步）。'
-        : '已保存到 code/projects.local.json。'
+    if (syncShared) {
+      message.value = target.value === 'server'
+        ? '已保存本机配置，并同步更新团队共享清单 code/projects.example.json 与 AGENTS.md 首屏速览（个人路径与角色已自动隔离，核对后可提交 Git）。'
+        : '已保存本机配置，并同步更新团队共享清单 code/projects.example.json 与 AGENTS.md 首屏速览（文件夹直连模式未刷新本机跨仓白名单，变更工程路径后可运行 npm run workspace:check）。'
+    } else {
+      message.value = target.value === 'server'
+        ? '已保存到 code/projects.local.json，并同步更新本机跨仓配置。'
+        : next.projects.length
+          ? '已保存到 code/projects.local.json（文件夹直连模式未刷新本机跨仓白名单，变更工程路径后可运行 npm run workspace:check 同步）。'
+          : '已保存到 code/projects.local.json。'
+    }
   } catch (e) { error.value = (e as Error).message } finally { busy.value = false }
 }
 function download() {
@@ -158,7 +197,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         <SheetTitle>授权绑定当前空间</SheetTitle>
         <SheetDescription>确认后，本页面可以读取并保存下方空间的个人配置。</SheetDescription>
         <div class="settings-scope"><strong>{{ workspaceService.info?.name }}</strong><p class="settings-workspace-path">{{ workspaceService.info?.path }}</p></div>
-        <p>允许读写：<code>code/projects.local.json</code>（保存后自动同步本机 <code>.claude/settings.local.json</code>、<code>.codex/config.toml</code> 与 <code>workspace.code-workspace</code> 跨仓配置）。</p>
+        <p>允许读写：<code>code/projects.local.json</code>（保存后自动同步本机 <code>.claude/settings.local.json</code>、<code>.codex/config.toml</code> 与 <code>workspace.code-workspace</code> 跨仓配置；点击“保存并同步到团队共享清单”时还会更新 <code>code/projects.example.json</code> 与 <code>AGENTS.md</code> 受管速览块）。</p>
         <p>导入的配置会保留为草稿，点击保存后才写入文件。你可以随时解除绑定。</p>
         <p class="settings-hint">如需绑定其他空间，请从目标 workspace 启动开发服务后打开对应地址。</p>
         <p v-if="error" class="editor-error" role="alert">{{ error }}</p>
@@ -199,8 +238,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         <details class="settings-details"><summary>查看完整 harness 使用说明 · {{ guideFromProject ? '当前工程' : '模板' }}</summary><pre><code>{{ harnessGuide }}</code></pre></details>
       </section>
       <section>
-        <h2 id="保存本地配置">保存本地配置</h2><p>配置位置：<code>code/projects.local.json</code>。支持导入旧的单角色配置，保存时会转换为多角色格式。</p>
-        <div class="settings-actions"><Button :disabled="!connected || !loaded" @click="save"><Save :size="15" />保存到本地项目</Button><Button variant="outline" @click="download"><Download :size="15" />下载配置 JSON</Button><label class="settings-import">导入配置<input type="file" accept=".json,application/json" @change="importFile" /></label></div>
+        <h2 id="保存本地配置">保存本地配置</h2><p>个人配置写入 <code>code/projects.local.json</code>（不入 Git）；增删团队共享仓库或修改工程备注时，可点“保存并同步到团队共享清单”一步更新 <code>code/projects.example.json</code> 与 <code>AGENTS.md</code> 首屏速览（自动把个人绝对路径脱敏为同级相对路径并清空共享角色）。</p>
+        <div class="settings-actions"><Button :disabled="!connected || !loaded" @click="save(false)"><Save :size="15" />保存到本地项目</Button><Button variant="outline" :disabled="!connected || !loaded" @click="save(true)">保存并同步到团队共享清单</Button><Button variant="outline" @click="download"><Download :size="15" />下载配置 JSON</Button><label class="settings-import">导入配置<input type="file" accept=".json,application/json" @change="importFile" /></label></div>
         <p v-if="!connected" class="settings-hint">请先在页面顶部授权绑定空间。导入只更新草稿，绑定后即可保存。</p>
         <details class="settings-details"><summary>查看当前 JSON 配置{{ dirty ? ' · 未保存' : '' }}</summary><pre><code class="language-json" v-html="highlightedPreview" /></pre></details>
       </section>

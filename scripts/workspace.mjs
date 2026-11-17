@@ -6,13 +6,28 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-import { roleDefinitions as roles, validateConfig } from '../harness/config.mjs'
-export { validateConfig } from '../harness/config.mjs'
+import {
+  roleDefinitions as roles,
+  AGENTS_PROJECTS_BEGIN,
+  AGENTS_PROJECTS_END,
+  validateConfig,
+  validateSharedExampleConfig,
+  buildSharedExampleConfig,
+  mergeSharedMetadataIntoLocal,
+  renderAgentsProjectsBlock,
+  replaceAgentsProjectsBlock,
+} from '../harness/config.mjs'
+export {
+  validateConfig,
+  validateSharedExampleConfig,
+  buildSharedExampleConfig,
+  mergeSharedMetadataIntoLocal,
+  renderAgentsProjectsBlock,
+  replaceAgentsProjectsBlock,
+} from '../harness/config.mjs'
 
 const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
 const CODEX_MANAGED_END = '# END ai-workspace managed writable_roots'
-const AGENTS_PROJECTS_BEGIN = '<!-- BEGIN ai-workspace managed projects -->'
-const AGENTS_PROJECTS_END = '<!-- END ai-workspace managed projects -->'
 
 export function resolveProjectPath(value, workspaceRoot = root, userHome = homedir()) {
   if (value === '~') return userHome
@@ -360,32 +375,6 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
   return true
 }
 
-function formatManagedProjectLine(project) {
-  const clean = value => String(value).replace(/[\r\n]+/g, ' ').trim()
-  const parts = [`\`${project.id}\`（${clean(project.name)}）：默认路径 \`${clean(project.path)}\``]
-  if (project.repo) parts.push(`远端 \`${project.repo}\`${project.defaultBranch ? `（分支 \`${project.defaultBranch}\`）` : ''}`)
-  else if (project.defaultBranch) parts.push(`分支 \`${project.defaultBranch}\``)
-  const head = parts.join('｜')
-  return `  - ${project.note ? `${head} — ${clean(project.note)}` : head}`
-}
-
-export function renderAgentsProjectsBlock(exampleConfig) {
-  const validated = validateConfig(exampleConfig)
-  if (!validated.projects.length) {
-    return [
-      AGENTS_PROJECTS_BEGIN,
-      '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程写该文件后跑 `npm run workspace:clone` 同步，仅改备注跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
-      AGENTS_PROJECTS_END,
-    ].join('\n')
-  }
-  return [
-    AGENTS_PROJECTS_BEGIN,
-    '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程或本机缺失目录跑 `npm run workspace:clone` 同步，仅改备注跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：',
-    ...validated.projects.map(formatManagedProjectLine),
-    AGENTS_PROJECTS_END,
-  ].join('\n')
-}
-
 export async function syncAgentsProjectsBlock(workspaceRoot = root) {
   const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
   const agentsPath = path.join(workspaceRoot, 'AGENTS.md')
@@ -395,16 +384,26 @@ export async function syncAgentsProjectsBlock(workspaceRoot = root) {
   const agentsInfo = await lstat(agentsPath).catch(error => { if (error.code === 'ENOENT') return null; throw error })
   if (!agentsInfo || !agentsInfo.isFile() || agentsInfo.isSymbolicLink()) return false
   const raw = await readFile(agentsPath, 'utf8')
-  const startIdx = raw.indexOf(AGENTS_PROJECTS_BEGIN)
-  if (startIdx === -1) return false
-  const endIdx = raw.indexOf(AGENTS_PROJECTS_END, startIdx + AGENTS_PROJECTS_BEGIN.length)
-  if (endIdx === -1) return false
-  const exampleConfig = validateConfig(JSON.parse(exampleRaw))
-  const block = renderAgentsProjectsBlock(exampleConfig)
-  const nextRaw = raw.slice(0, startIdx) + block + raw.slice(endIdx + AGENTS_PROJECTS_END.length)
-  if (nextRaw === raw) return false
+  const nextRaw = replaceAgentsProjectsBlock(raw, validateConfig(JSON.parse(exampleRaw)))
+  if (nextRaw === null || nextRaw === raw) return false
   await writeFile(agentsPath, nextRaw)
   return true
+}
+
+export async function syncLocalMetadataFromExample(workspaceRoot = root, selectedIds = null) {
+  const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
+  const localPath = path.join(workspaceRoot, 'code/projects.local.json')
+  let exampleRaw, localRaw
+  try {
+    ;[exampleRaw, localRaw] = await Promise.all([readFile(examplePath, 'utf8'), readFile(localPath, 'utf8')])
+  } catch (error) {
+    if (error.code === 'ENOENT') return { changed: false, updatedIds: [] }
+    throw error
+  }
+  const merged = mergeSharedMetadataIntoLocal(JSON.parse(localRaw), JSON.parse(exampleRaw), selectedIds)
+  if (!merged.changed) return { changed: false, updatedIds: [] }
+  await writeFile(localPath, JSON.stringify(merged.config, null, 2) + '\n')
+  return { changed: true, updatedIds: merged.updatedIds }
 }
 
 export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedConfig = null) {
@@ -446,6 +445,7 @@ export async function initConfig(workspaceRoot = root) {
       created = true
     } catch (error) { if (error.code !== 'EEXIST') throw error }
   }
+  if (!created || inherited) await syncLocalMetadataFromExample(workspaceRoot)
   await syncLocalWorkspaceFiles(workspaceRoot)
   return created
 }
@@ -600,7 +600,7 @@ async function main(command) {
     return
   }
   if (command === 'init') {
-    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留原内容（已检查并补齐本地 Agent 技能链接与多端跨仓配置）。')
+    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
   if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|start|check|check-template|role <角色...>')
@@ -616,6 +616,7 @@ async function main(command) {
   }
   validateConfig(config)
   if (template) {
+    validateSharedExampleConfig(config)
     await checkAgentsProjectsBlock(root, config)
   } else {
     await checkPaths(config)

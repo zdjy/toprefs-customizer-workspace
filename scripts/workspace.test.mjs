@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock } from './workspace.mjs'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -367,3 +367,86 @@ test('syncAgentsProjectsBlock and checkAgentsProjectsBlock keep AGENTS.md zero-c
   assert.doesNotMatch(syncedAgents, /\/private\/user/)
   assert.match(renderAgentsProjectsBlock({ version: 1, workspace: { name: 'Empty' }, roles: [], projects: [] }), /暂未登记共享业务工程/)
 }))
+
+test('initConfig syncs updated shared metadata from projects.example.json while preserving personal paths, roles and local-only projects', async () => fixture(async (_temp, root) => {
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: [],
+    projects: [
+      { id: 'unity-api', name: 'unity-api 服务', path: '../unity-api', repo: 'https://example.com/org/unity-api.git', defaultBranch: 'main', note: '新版备注：改后跑 unittest' },
+      { id: 'web', name: '工作台', path: '../web', repo: 'https://example.com/org/web.git' },
+    ],
+  }))
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'MyHub' },
+    roles: ['RD', 'FE'],
+    projects: [
+      { id: 'unity-api', name: '旧名称', path: '/Users/dev/custom/unity-api', note: '旧备注' },
+      { id: 'web', name: '工作台', path: '../business', note: '待移除的旧备注' },
+      { id: 'local-sandbox', name: '私有沙盒', path: '../sandbox', note: '仅本机私有' },
+    ],
+  }))
+
+  assert.equal(await initConfig(root), false)
+  const synced = JSON.parse(await readFile(path.join(root, 'code/projects.local.json'), 'utf8'))
+  assert.equal(synced.workspace.name, 'MyHub')
+  assert.deepEqual(synced.roles, ['RD', 'FE'])
+  assert.deepEqual(synced.projects, [
+    { id: 'unity-api', name: 'unity-api 服务', path: '/Users/dev/custom/unity-api', repo: 'https://example.com/org/unity-api.git', defaultBranch: 'main', note: '新版备注：改后跑 unittest' },
+    { id: 'web', name: '工作台', path: '../business', repo: 'https://example.com/org/web.git' },
+    { id: 'local-sandbox', name: '私有沙盒', path: '../sandbox', note: '仅本机私有' },
+  ])
+  assert.deepEqual(await syncLocalMetadataFromExample(root), { changed: false, updatedIds: [] })
+}))
+
+test('validateSharedExampleConfig and buildSharedExampleConfig sanitize personal paths and roles', () => {
+  for (const badPath of ['/Users/dev/app', '~/projects/app', 'C:\\work\\app', 'C:/work/app', '.', '..', 'code/sub', '../dir\\sub']) {
+    assert.throws(() => validateSharedExampleConfig({
+      version: 1,
+      workspace: { name: 'Hub' },
+      roles: [],
+      projects: [{ id: 'app', name: 'App', path: badPath }],
+    }), /可移植相对路径/)
+  }
+  assert.throws(() => validateSharedExampleConfig({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: ['FE'],
+    projects: [],
+  }), /roles 必须为空数组/)
+
+  const shared = buildSharedExampleConfig(
+    {
+      version: 1,
+      workspace: { name: '创意中心' },
+      roles: ['RD', 'PM'],
+      projects: [
+        { id: 'unity-api', name: '生成服务', path: '/Users/jieni/Desktop/unity-api', repo: 'https://example.com/org/unity-api.git', note: '必读规范' },
+        { id: 'admin-a', name: '后台A', path: '~/work/team-a/app' },
+        { id: 'admin-b', name: '后台B', path: '/opt/team-b/app' },
+        { id: 'kept-rel', name: '子包', path: '../../packages/shared-ui' },
+      ],
+    },
+    {
+      $schema: './projects.schema.json',
+      version: 1,
+      workspace: { name: '旧名' },
+      roles: [],
+      projects: [{ id: 'unity-api', name: '生成服务', path: '../custom-shared-unity' }],
+    },
+  )
+  assert.deepEqual(shared, {
+    $schema: './projects.schema.json',
+    version: 1,
+    workspace: { name: '创意中心' },
+    projects: [
+      { id: 'unity-api', name: '生成服务', path: '../custom-shared-unity', repo: 'https://example.com/org/unity-api.git', note: '必读规范' },
+      { id: 'admin-a', name: '后台A', path: '../app' },
+      { id: 'admin-b', name: '后台B', path: '../admin-b' },
+      { id: 'kept-rel', name: '子包', path: '../../packages/shared-ui' },
+    ],
+    roles: [],
+  })
+})

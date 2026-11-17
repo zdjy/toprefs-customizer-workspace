@@ -13,5 +13,19 @@ export interface WorkspaceConfig {
   roles: string[]
   projects: WorkspaceProject[]
 }
+export const AGENTS_PROJECTS_BEGIN: string
+export const AGENTS_PROJECTS_END: string
 export const roleDefinitions: Record<string, { name: string; skill: string; directories: string[]; outputs: string }>
 export function validateConfig(config: unknown): WorkspaceConfig
+export function normalizePortableExamplePath(rawPath: unknown): string | null
+export function isPortableExamplePath(rawPath: unknown): boolean
+export function toPortableExamplePath(rawPath: unknown, id: string): string
+export function validateSharedExampleConfig(config: unknown): WorkspaceConfig
+export function buildSharedExampleConfig(localConfig: unknown, existingExampleConfig?: unknown): WorkspaceConfig
+export function mergeSharedMetadataIntoLocal(
+  localConfig: unknown,
+  exampleConfig: unknown,
+  selectedIds?: Set<string> | null,
+): { changed: boolean; updatedIds: string[]; config: WorkspaceConfig }
+export function renderAgentsProjectsBlock(exampleConfig: unknown): string
+export function replaceAgentsProjectsBlock(agentsRaw: string, exampleConfig: unknown): string | null

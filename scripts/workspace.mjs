@@ -45,6 +45,9 @@ export {
 
 const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
 const CODEX_MANAGED_END = '# END ai-workspace managed writable_roots'
+export const CHILD_PARENTS_BEGIN = '<!-- BEGIN ai-workspace parent-links -->'
+export const CHILD_PARENTS_END = '<!-- END ai-workspace parent-links -->'
+const RELOAD_SESSION_HINT = '提示：本机跨仓权限/技能配置已更新；若当前是在已打开的 Claude Code / Codex 对话中首次执行，遇到跨目录写入受阻或新技能未加载时，关掉重开一次对话即可生效。'
 
 export function resolveProjectPath(value, workspaceRoot = root, userHome = homedir()) {
   if (value === '~') return userHome
@@ -399,18 +402,66 @@ function computeChildEntryLink(workspaceRoot, exampleProject, canonicalRoot, can
   return rel.startsWith('.') ? rel : `./${rel}`
 }
 
+async function readWorkspaceLabel(workspaceRoot, canonicalRoot) {
+  for (const rel of ['code/projects.example.json', 'code/projects.local.json']) {
+    try {
+      const parsed = JSON.parse(await readFile(path.join(workspaceRoot, rel), 'utf8'))
+      const name = typeof parsed?.workspace?.name === 'string' ? parsed.workspace.name.trim() : ''
+      if (name) return name.replace(/[\[\]\r\n]+/g, ' ').trim()
+    } catch { /* ignore */ }
+  }
+  return path.basename(canonicalRoot).replace(/[\[\]\r\n]+/g, ' ').trim()
+}
+
+function contentHasWorkspaceBacklink(content, entryLink, canonicalTarget, canonicalRoot) {
+  const normalizedEntry = entryLink.replace(/^\.\//, '')
+  if (content.includes(entryLink) || (normalizedEntry && content.includes(normalizedEntry))) return true
+  const targetAgentsAbs = path.join(canonicalRoot, 'AGENTS.md')
+  const wsDirName = path.basename(canonicalRoot)
+  const refPattern = /([A-Za-z0-9_.\u4e00-\u9fa5/-]+\/AGENTS\.md)/g
+  let match
+  while ((match = refPattern.exec(content)) !== null) {
+    const ref = match[1]
+    if (path.resolve(canonicalTarget, ref) === targetAgentsAbs) return true
+    if (ref === `${wsDirName}/AGENTS.md` || ref.endsWith(`/${wsDirName}/AGENTS.md`)) return true
+  }
+  return false
+}
+
+function logReloadHintIfNeeded(io, { agentLinksChanged = false, claude = false, codex = false } = {}) {
+  if (!io || (!agentLinksChanged && !claude && !codex)) return false
+  io.log(RELOAD_SESSION_HINT)
+  return true
+}
+
 export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, project = {}, exampleProject = null, io = console) {
   const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
   const canonicalTarget = await canonicalizeTarget(targetDir)
   if (!isOutsideWorkspace(canonicalRoot, canonicalTarget)) return false
   const entryLink = computeChildEntryLink(workspaceRoot, exampleProject, canonicalRoot, canonicalTarget)
+  const wsLabel = await readWorkspaceLabel(workspaceRoot, canonicalRoot)
+  const bullet = `- [${wsLabel} · workspace 工作规则](${entryLink})`
   const agentsPath = path.join(targetDir, 'AGENTS.md')
+  const claudePath = path.join(targetDir, 'CLAUDE.md')
   const existingInfo = await lstat(agentsPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
   if (existingInfo) {
     if (existingInfo.isFile() && !existingInfo.isSymbolicLink()) {
       const content = await readFile(agentsPath, 'utf8').catch(() => '')
-      if (!/AGENTS\.md/.test(content)) {
-        io.log(`提示：业务工程 ${project.id || path.basename(targetDir)} 已有根 AGENTS.md（未覆盖），请确认顶部包含指向 ${entryLink} 的回指链接；若为首次纳管存量老仓，可按 .agents/skills/repo-onboard/SKILL.md 做 4 桶资产盘点去重。`)
+      const startIdx = content.indexOf(CHILD_PARENTS_BEGIN)
+      const endIdx = startIdx === -1 ? -1 : content.indexOf(CHILD_PARENTS_END, startIdx + CHILD_PARENTS_BEGIN.length)
+      if (startIdx !== -1 && endIdx !== -1) {
+        const inner = content.slice(startIdx + CHILD_PARENTS_BEGIN.length, endIdx)
+        if (contentHasWorkspaceBacklink(inner, entryLink, canonicalTarget, canonicalRoot)) return false
+        const existingLines = inner.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+        const nextBlock = [CHILD_PARENTS_BEGIN, ...existingLines, bullet, CHILD_PARENTS_END].join('\n')
+        const nextContent = content.slice(0, startIdx) + nextBlock + content.slice(endIdx + CHILD_PARENTS_END.length)
+        await writeFile(agentsPath, nextContent)
+        await writeFile(claudePath, '@AGENTS.md\n', { flag: 'wx' }).catch(err => { if (err.code !== 'EEXIST') throw err })
+        io.log(`已为共用业务工程 ${project.id || path.basename(targetDir)} 的根 AGENTS.md 追加本空间回指入口 ${entryLink}（请核对后在业务仓新分支提交）。`)
+        return true
+      }
+      if (!contentHasWorkspaceBacklink(content, entryLink, canonicalTarget, canonicalRoot)) {
+        io.log(`提示：业务工程 ${project.id || path.basename(targetDir)} 已有根 AGENTS.md（未覆盖），尚未包含指向 ${entryLink} 的回指链接；若为多项目共用仓请在其新分支补充本空间入口，若为首次纳管存量老仓可按 .agents/skills/repo-onboard/SKILL.md 做 4 桶资产盘点去重。`)
       }
     }
     return false
@@ -418,9 +469,13 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
   const body = [
     '# 项目 Agent 入口',
     '',
-    `开始任何 AI 任务前，先读取 [workspace 工作规则](${entryLink})，再按其中指引读取集中工程规则和当前权威知识。`,
+    '开始任何 AI 任务前，先按当前任务所属项目读取对应空间的 `AGENTS.md`（若直接在本仓启动且关联多个空间，先向用户确认本次所属项目），再按其中指引读取集中工程规则和当前权威知识：',
     '',
-    '设计、架构和工程契约变更必须在同一次任务中同步沉淀到知识空间并完成验证；只改源码或 README 不算完成。默认路径失效时先只读定位正确空间，不跳过集中规则。',
+    CHILD_PARENTS_BEGIN,
+    bullet,
+    CHILD_PARENTS_END,
+    '',
+    '设计、架构和工程契约变更必须在同一次任务中同步沉淀到对应知识空间并完成验证；只改源码或 README 不算完成。默认路径失效时先只读定位正确空间，不跳过集中规则。',
     '',
     '## 本仓速查（按需保留）',
     '',
@@ -428,7 +483,6 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
     '',
   ].join('\n')
   await writeFile(agentsPath, body, { flag: 'wx' })
-  const claudePath = path.join(targetDir, 'CLAUDE.md')
   await writeFile(claudePath, '@AGENTS.md\n', { flag: 'wx' }).catch(err => { if (err.code !== 'EEXIST') throw err })
   io.log(`已为业务工程 ${project.id || path.basename(targetDir)} 自动生成根 AGENTS.md 与 CLAUDE.md 回指入口（请核对后在业务仓提交）。`)
   return true
@@ -561,8 +615,8 @@ export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedCo
   return true
 }
 
-export async function initConfig(workspaceRoot = root) {
-  await ensureAgentLinks(workspaceRoot)
+async function initConfigWithDetails(workspaceRoot = root) {
+  const agentLinksChanged = await ensureAgentLinks(workspaceRoot)
   await syncAgentsProjectsBlock(workspaceRoot)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const inherited = await loadInheritedConfig(workspaceRoot)
@@ -579,8 +633,18 @@ export async function initConfig(workspaceRoot = root) {
     } catch (error) { if (error.code !== 'EEXIST') throw error }
   }
   if (!created || inherited) await syncLocalMetadataFromExample(workspaceRoot)
-  await syncLocalWorkspaceFiles(workspaceRoot)
-  return created
+  const synced = await syncLocalWorkspaceFiles(workspaceRoot)
+  return { created, agentLinksChanged, synced }
+}
+
+export async function initConfig(workspaceRoot = root, io = null) {
+  const details = await initConfigWithDetails(workspaceRoot)
+  logReloadHintIfNeeded(io, {
+    agentLinksChanged: details.agentLinksChanged,
+    claude: details.synced.claude,
+    codex: details.synced.codex,
+  })
+  return details.created
 }
 
 function parseProjectFilter(filterRaw, knownIds) {
@@ -595,7 +659,7 @@ function parseProjectFilter(filterRaw, knownIds) {
 }
 
 export async function cloneProjects(workspaceRoot = root, io = console, options = {}) {
-  await initConfig(workspaceRoot)
+  const initDetails = await initConfigWithDetails(workspaceRoot)
   const exampleConfig = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const localConfig = validateConfig(JSON.parse(await readFile(localPath, 'utf8')))
@@ -656,7 +720,12 @@ export async function cloneProjects(workspaceRoot = root, io = console, options 
     }
     await ensureChildAgentEntry(target, workspaceRoot, project, exampleProject, io)
   }
-  await syncLocalWorkspaceFiles(workspaceRoot)
+  const endSync = await syncLocalWorkspaceFiles(workspaceRoot)
+  logReloadHintIfNeeded(io, {
+    agentLinksChanged: Boolean(options._preChanged) || initDetails.agentLinksChanged,
+    claude: initDetails.synced.claude || endSync.claude,
+    codex: initDetails.synced.codex || endSync.codex,
+  })
   return { added, cloned, skipped }
 }
 
@@ -1134,7 +1203,7 @@ export async function addProject(workspaceRoot = root, targetInput = '', options
   if (!target) {
     throw new Error('用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--branch <分支>] [--no-clone]')
   }
-  await initConfig(workspaceRoot)
+  const initDetails = await initConfigWithDetails(workspaceRoot)
   const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const exampleConfig = validateConfig(JSON.parse(await readFile(examplePath, 'utf8')))
@@ -1225,12 +1294,17 @@ export async function addProject(workspaceRoot = root, targetInput = '', options
     await writeFile(localPath, JSON.stringify(validatedLocal, null, 2) + '\n')
     await ensureChildAgentEntry(canonicalTarget, workspaceRoot, localEntry, sharedEntry, io)
     await syncAgentsProjectsBlock(workspaceRoot)
-    await syncLocalWorkspaceFiles(workspaceRoot)
+    const endSync = await syncLocalWorkspaceFiles(workspaceRoot)
 
     io.log(`已关联业务工程 ${id}（${name}）：共享路径 ${sharedPath}｜本机路径 ${localStoredPath}${repo ? `｜远端 ${repo}` : ''}`)
     if (existingLocalIdx === -1 && legacyAssets.length) {
       io.log(`提示：检测到存量资产线索（${legacyAssets.join(', ')}），如需收拢跨仓规范可让 Agent 按 repo-onboard 技能做 4 桶盘点。`)
     }
+    logReloadHintIfNeeded(io, {
+      agentLinksChanged: initDetails.agentLinksChanged,
+      claude: initDetails.synced.claude || endSync.claude,
+      codex: initDetails.synced.codex || endSync.codex,
+    })
     return { id, mode: 'local', updated: existingLocalIdx >= 0, sharedEntry, localEntry, legacyAssets }
   }
 
@@ -1303,10 +1377,16 @@ export async function addProject(workspaceRoot = root, targetInput = '', options
   await syncAgentsProjectsBlock(workspaceRoot)
 
   if (!options.noClone) {
-    await cloneProjects(workspaceRoot, io, { projects: id })
+    const preChanged = initDetails.agentLinksChanged || initDetails.synced.claude || initDetails.synced.codex
+    await cloneProjects(workspaceRoot, io, { projects: id, _preChanged: preChanged })
   } else {
-    await syncLocalWorkspaceFiles(workspaceRoot)
+    const endSync = await syncLocalWorkspaceFiles(workspaceRoot)
     io.log(`已登记业务工程 ${id}（${name}）：共享路径 ${sharedPath}｜远端 ${repo}（已跳过克隆，需要时运行 npm run workspace:clone -- --projects ${id}）。`)
+    logReloadHintIfNeeded(io, {
+      agentLinksChanged: initDetails.agentLinksChanged,
+      claude: initDetails.synced.claude || endSync.claude,
+      codex: initDetails.synced.codex || endSync.codex,
+    })
   }
   return { id, mode: 'remote', cloned: !options.noClone, sharedEntry, localEntry }
 }
@@ -1541,7 +1621,8 @@ async function main(command) {
     return
   }
   if (command === 'init') {
-    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
+    const created = await initConfig(root, console)
+    console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
   if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--remove]|start [--fetch]|check|check-template|role <角色...>')

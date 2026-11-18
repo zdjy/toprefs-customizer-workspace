@@ -45,6 +45,6 @@
 
 ## 工程边界
 
-`workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），不静默触发 clone、安装依赖、执行脚本或修改业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过），并在目标仓库缺少根 `AGENTS.md` 时自动补建指向本空间的最小 `AGENTS.md` 与 `CLAUDE.md` 回指入口（已有文件绝不覆盖；纳管含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。
+`workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），不静默触发 clone、安装依赖、执行脚本或修改业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过），并在目标仓库缺少根 `AGENTS.md` 时自动补建指向本空间的最小 `AGENTS.md` 与 `CLAUDE.md` 回指入口（多个空间共用同一仓库时会在 `parent-links` 受管块内自动追加新空间入口；手写无受管块的已有文件绝不覆盖，纳管含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。
 
 如需在本机 `git push` 前自动校验配置同步与文档断链，可运行 `npm run workspace:hooks` 启用轻量 `pre-push` 门禁（卸载运行 `npm run workspace:hooks -- --remove`）；远端仓库亦自带 `.github/workflows/workspace-check.yml` CI 检查。

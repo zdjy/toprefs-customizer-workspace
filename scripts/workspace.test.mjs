@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -896,4 +896,88 @@ test('installGitHooks manages pre-push gate safely without clobbering custom hoo
   await assert.rejects(() => installGitHooks(root, { remove: true }, { log: () => {} }), /并非由 ai-workspace 创建/)
   await installGitHooks(root, { force: true }, { log: () => {} })
   assert.match(await readFile(installed.hookPath, 'utf8'), /Managed by ai-workspace/)
+}))
+
+
+test('ensureChildAgentEntry appends multiple parent workspaces idempotently and warns when handwritten AGENTS.md misses second workspace', async () => fixture(async (temp) => {
+  const spaceA = path.join(temp, 'alpha-workspace')
+  const spaceB = path.join(temp, 'beta-workspace')
+  const sharedDir = path.join(temp, 'shared-svc')
+  const customSharedDir = path.join(temp, 'custom-shared')
+  await mkdir(path.join(spaceA, 'code'), { recursive: true })
+  await mkdir(path.join(spaceB, 'code'), { recursive: true })
+  await mkdir(sharedDir, { recursive: true })
+  await mkdir(customSharedDir, { recursive: true })
+
+  await writeFile(path.join(spaceA, 'AGENTS.md'), '# Alpha\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n')
+  await writeFile(path.join(spaceB, 'AGENTS.md'), '# Beta\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n')
+  await writeFile(path.join(spaceA, 'code/projects.example.json'), JSON.stringify({ version: 1, workspace: { name: 'Alpha项目' }, roles: [], projects: [] }))
+  await writeFile(path.join(spaceB, 'code/projects.example.json'), JSON.stringify({ version: 1, workspace: { name: 'Beta项目' }, roles: [], projects: [] }))
+
+  // 1. Space A binds shared-svc first -> creates managed parent-links block
+  await addProject(spaceA, '../shared-svc', { note: '公共底层服务' }, { log: () => {} })
+  let sharedAgents = await readFile(path.join(sharedDir, 'AGENTS.md'), 'utf8')
+  assert.ok(sharedAgents.includes(CHILD_PARENTS_BEGIN) && sharedAgents.includes(CHILD_PARENTS_END))
+  assert.match(sharedAgents, /- \[Alpha项目 · workspace 工作规则\]\(\.\.\/alpha-workspace\/AGENTS\.md\)/)
+
+  // Developer adds repo-specific notes below the managed block
+  await writeFile(path.join(sharedDir, 'AGENTS.md'), sharedAgents + '\n- 本仓单测：pytest\n')
+
+  // 2. Space B also binds shared-svc -> appends Beta link while preserving repo-specific notes
+  const logsB = []
+  await addProject(spaceB, '../shared-svc', { note: '公共底层服务' }, { log: l => logsB.push(l) })
+  sharedAgents = await readFile(path.join(sharedDir, 'AGENTS.md'), 'utf8')
+  assert.match(sharedAgents, /- \[Alpha项目 · workspace 工作规则\]\(\.\.\/alpha-workspace\/AGENTS\.md\)/)
+  assert.match(sharedAgents, /- \[Beta项目 · workspace 工作规则\]\(\.\.\/beta-workspace\/AGENTS\.md\)/)
+  assert.match(sharedAgents, /- 本仓单测：pytest/)
+  assert.match(logsB.join('\n'), /追加本空间回指入口/)
+
+  // 3. Re-running from either workspace is strictly idempotent
+  const snapshotBefore = sharedAgents
+  assert.equal(await ensureChildAgentEntry(sharedDir, spaceA, { id: 'shared-svc' }, { path: '../shared-svc' }, { log: () => {} }), false)
+  assert.equal(await ensureChildAgentEntry(sharedDir, spaceB, { id: 'shared-svc' }, { path: '../shared-svc' }, { log: () => {} }), false)
+  assert.equal(await readFile(path.join(sharedDir, 'AGENTS.md'), 'utf8'), snapshotBefore)
+
+  // 4. Handwritten AGENTS.md pointing only to Alpha stays untouched, silent for Alpha, but warns Beta
+  const customRaw = '# 自定义入口\n先读 ../alpha-workspace/AGENTS.md 与本仓 docs/规范.md。\n'
+  await writeFile(path.join(customSharedDir, 'AGENTS.md'), customRaw)
+  const alphaLogs = []
+  const betaLogs = []
+  assert.equal(await ensureChildAgentEntry(customSharedDir, spaceA, { id: 'custom-shared' }, { path: '../custom-shared' }, { log: l => alphaLogs.push(l) }), false)
+  assert.equal(alphaLogs.length, 0)
+  assert.equal(await ensureChildAgentEntry(customSharedDir, spaceB, { id: 'custom-shared' }, { path: '../custom-shared' }, { log: l => betaLogs.push(l) }), false)
+  assert.equal(await readFile(path.join(customSharedDir, 'AGENTS.md'), 'utf8'), customRaw)
+  assert.match(betaLogs.join('\n'), /尚未包含指向 \.\.\/beta-workspace\/AGENTS\.md 的回指链接/)
+}))
+
+test('initConfig and addProject emit session reload hint only when local cross-repo permissions or skill links change', async () => fixture(async (_temp, root) => {
+  await mkdir(path.join(root, '.agents/skills/demo'), { recursive: true })
+  await writeFile(path.join(root, '.agents/skills/demo/SKILL.md'), '---\nname: demo\ndescription: demo\n---\nbody\n')
+  await writeFile(path.join(root, 'AGENTS.md'), '# Hub\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n')
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'ReloadHub' },
+    roles: [],
+    projects: [],
+  }))
+
+  // First init creates .claude/skills link -> emits reload hint
+  const firstLogs = []
+  assert.equal(await initConfig(root, { log: l => firstLogs.push(l) }), true)
+  assert.match(firstLogs.join('\n'), /重开一次对话即可生效/)
+
+  // Second init makes no permission/skill changes -> silent
+  const secondLogs = []
+  assert.equal(await initConfig(root, { log: l => secondLogs.push(l) }), false)
+  assert.equal(secondLogs.length, 0)
+
+  // Adding a new external project updates .claude/settings.local.json & .codex/config.toml -> emits reload hint once
+  const addLogs = []
+  await addProject(root, '../business', { note: '业务仓' }, { log: l => addLogs.push(l) })
+  assert.equal(addLogs.filter(l => l.includes('重开一次对话即可生效')).length, 1)
+
+  // Updating note only (paths unchanged) -> no reload hint spam
+  const noteLogs = []
+  await addProject(root, '../business', { note: '更新备注' }, { log: l => noteLogs.push(l) })
+  assert.equal(noteLogs.filter(l => l.includes('重开一次对话即可生效')).length, 0)
 }))

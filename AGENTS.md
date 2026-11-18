@@ -7,13 +7,20 @@
 - 完成前明确核对“实现变化 → 权威正文 → 关联资料 → 验证证据”。未同步或检查失败时不得宣称全部完成；确无知识影响的变更说明判断依据，不为凑记录新建文档。
 - 发现漏记、错误规则或重复失败时，在授权范围内修正事实、提炼可复用规则，并为适合机器核对的事实补检查；不把聊天全文、一次性操作或未验证猜测写成长期规范。
 
+## 加入已有空间：按当前任务开始
+
+- 目标明确就直接做；只说“刚拉下来，怎么开始 / 帮我初始化这个空间”且目标不明时，只问“想先看项目资料、打开本地知识站，还是处理某个业务工程？”不重新建空间。
+- **查资料**：直接查知识目录、读 Markdown、给出文档位置；无需装依赖、建本机配置、选角色或拉代码。
+- **开知识站**：缺依赖才运行 `npm ci`，再运行 `npm run workspace:init`（不带 `--clone`）和 `npm run dev`；验证实际访问地址后交付链接。不以角色或 MCP 鉴权为前置条件。
+- **处理业务代码**：先按工程 ID 查本机配置（worktree 可继承主树配置），没有就读共享清单。已有匹配仓直接复用；位置不明用 `npm run workspace:discover` 只读探查，确认后只保存本机路径。确需目标仓且本机没有，才运行 `npm run workspace:clone -- --projects <工程ID>`；不因缺个人配置而全量克隆。
+
 ## 定位与边界
 
 - 一个项目一个空间，统一管理产品设计、视觉设计、测试资料、项目引用和协作记录。
 - 本仓库是 Ai Workspace 模板：复制后替换品牌与项目资料、将目录重命名为 `<项目标识>-workspace`，作为项目级 AI 研发知识管理空间；`src/` 中的 Vue 代码仅服务于空间展示与编辑。
-- 业务源码留在独立工程，下方受管速览块自 `code/projects.example.json` 自动同步供首屏速查（新增共享工程可在网页「空间配置」点“保存并同步到团队共享清单”，或写 `code/projects.example.json` 后跑 `npm run workspace:clone`；未指定路径时可先跑 `npm run workspace:discover` 只读探查周边候选 Git 仓，接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢；改共享备注/远端跑 `npm run workspace:init` 即可同步进本机配置与受管块，勿直接手改受管块）；具体任务先读 `code/projects.local.json`（若本机尚未初始化、该文件不存在，直接先读共享清单 `code/projects.example.json`）中的稳定 ID、名称、本机覆盖路径与可选 `note` 备注提示定位；发现本机未初始化或目标业务仓目录缺失时，直接执行 `npm run workspace:clone`（支持 `-- --projects <工程id>` 按需单拉）。
+- 业务源码留在独立工程。下方速览来自 `code/projects.example.json`；变更共享清单后用 `npm run workspace:init` 同步，不手改受管块。纳管含历史文档或规则的老仓时见 [repo-onboard 技能](.agents/skills/repo-onboard/SKILL.md)。
 <!-- BEGIN ai-workspace managed projects -->
-- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程可在网页「空间配置」同步共享清单，或写该文件后跑 `npm run workspace:clone`，改共享备注/远端跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
+- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程可在网页「空间配置」同步共享清单，或写该文件后跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
 <!-- END ai-workspace managed projects -->
 - 本地配置不提交、不写入可发布资料、不导入前端；公共结构参考 `code/projects.example.json`。团队共享的外部工具 / MCP 连接器（如代码托管、文档库、监控只读查询）统一登记在根 `.mcp.json`（项目自留，Claude / Cursor 原生读取，`workspace:init` 自动桥接进本机 `.codex/config.toml`），鉴权字段严禁硬编码明文凭据，一律使用同名 `${ENV_VAR}` 占位符并在 `.env.example` 说明变量名。
 - 涉及数据、接口、存储、日志或材料的任务同时读取[数据敏感性与安全设计强制约束](harness/rules/data-security.md)。业务工程保留源码、可执行配置、最小运行说明，以及顶部链接本文件的 `AGENTS.md`（下方可保留仅属该仓的目录说明、启动/测试命令与单仓专属规范，不复制跨仓通用规范或完整技术设计副本）。
@@ -32,7 +39,7 @@
 - 团队目录职责以 `harness/roles.json` 为准，个人角色保存在 `code/projects.local.json` 的 `roles` 数组，可同时选择多个。默认可修改范围为所选角色目录的并集；用户显式指定某个角色时采用该角色范围。
 - 角色确定后分别读取 `.agents/skills/workspace-<小写角色>/SKILL.md`，只修改该角色目录下的资源，可按需读取其他资料。所有角色还可维护 `harness/tasks/` 中与本次任务有关的计划和交接，不改其他任务记录。
 - 跨角色成果通过交接关联，不覆盖其他角色资料；明确授权的跨角色或 workspace 管理任务可以修改相关共享配置和模板。
-- 没有角色也可以阅读资料；角色无法从请求判断时先询问。此规则是协作约定，不是操作系统文件权限。
+- 没有角色也可以阅读资料；需要按角色写入且角色无法从请求判断时才询问。此规则是协作约定，不是操作系统文件权限。
 
 ## 资料组织
 

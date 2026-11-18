@@ -753,23 +753,25 @@ export async function startCommand(workspaceRoot = root, io = console, options =
     exampleConfig = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
     for (const item of exampleConfig.projects) exampleById.set(item.id, item)
   } catch { /* 无有效共享示例配置时忽略 */ }
+  const localConfigFile = 'code/projects.local.json'
+  let configPath = path.join(workspaceRoot, localConfigFile)
   try {
-    let config = null
-    try { config = JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8')) }
+    let config
+    try { config = validateConfig(JSON.parse(await readFile(configPath, 'utf8'))) }
     catch (error) {
-      if (error.code === 'ENOENT') config = (await loadInheritedConfig(workspaceRoot))?.config ?? null
-      else throw error
+      if (error.code !== 'ENOENT') throw error
+      if (mainWorktree) {
+        configPath = path.join(mainWorktree, localConfigFile)
+        config = (await loadInheritedConfig(workspaceRoot))?.config
+      }
     }
-    if (config) {
-      name = config.workspace?.name || name
-      const selected = Array.isArray(config.roles) ? config.roles : (config.role ? [config.role] : [])
-      selectedRoles = selected.length ? selected.join('、') : selectedRoles
-      if (Array.isArray(config.projects)) projectsToInspect = config.projects
-    } else if (exampleConfig) {
-      name = exampleConfig.workspace?.name || name
-      projectsToInspect = exampleConfig.projects
-    }
-  } catch { /* 未初始化时保留默认提示 */ }
+    if (!config) io.log('本机尚未配置。只读资料可直接继续；要配置本机，可运行 npm run workspace:init，或告诉 Agent「帮我初始化这个空间」。')
+    name = config?.workspace.name ?? exampleConfig?.workspace.name ?? name
+    if (config?.roles.length) selectedRoles = config.roles.join('、')
+    projectsToInspect = config?.projects ?? exampleConfig?.projects ?? []
+  } catch {
+    io.log(`提示：无法读取或解析配置，请检查 ${configPath} 的权限、JSON 格式和字段。不会覆盖原文件。`)
+  }
 
   if (projectsToInspect.length) {
     const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
@@ -795,7 +797,7 @@ export async function startCommand(workspaceRoot = root, io = console, options =
       if (item.branchMismatch || item.behind || item.stale) hasOutdatedOrBranch = true
     }
     const hints = []
-    if (hasMissing) hints.push('缺失业务仓可按需运行 npm run workspace:clone 拉取')
+    if (hasMissing) hints.push('需要某个缺失业务仓时运行 npm run workspace:clone -- --projects <工程ID>')
     if (hasDirty) hints.push('目标子仓已有未提交改动时并发任务请用 npm run workspace:worktree 隔离勿混改')
     if (hasOutdatedOrBranch) {
       hints.push(`跨仓分析或改码前请核对子仓分支并在子仓拉取最新提交${context.fetch ? '' : '（或运行 npm run task:start -- --fetch 刷新远端计数）'}`)
@@ -1059,7 +1061,7 @@ async function main(command) {
     return
   }
   if (command === 'init') {
-    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
+    console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
   if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|discover [--dir <目录>] [--json]|start [--fetch]|check|check-template|role <角色...>')

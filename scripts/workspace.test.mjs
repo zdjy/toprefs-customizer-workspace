@@ -97,6 +97,21 @@ test('start reports pull failure, pending changes and selected roles', async () 
   assert.match(joined, /空间：Test；角色：PM、QA/)
 }))
 
+test('start distinguishes an unselected role from a broken local configuration', async () => fixture(async (_temp, root) => {
+  const file = path.join(root, 'code/projects.local.json')
+  const noRole = JSON.stringify({ ...config([]), role: undefined, roles: [] })
+  for (const content of [noRole, '{', 'null']) {
+    await writeFile(file, content)
+    const logs = []
+    await startCommand(root, { log: line => logs.push(line) })
+    const out = logs.join('\n')
+    assert.doesNotMatch(out, /本机尚未配置/)
+    if (content === noRole) assert.match(out, /空间：Test；角色：未选择/)
+    else assert.ok(out.includes(`请检查 ${file}`))
+    assert.equal(await readFile(file, 'utf8'), content)
+  }
+}))
+
 test('accept optional repo and defaultBranch, reject credentials and flag injection', () => {
   const valid = validateConfig(config([
     { id: 'web', name: 'Web', path: '../web', repo: 'https://gitee.com/panda-ai/web.git', defaultBranch: 'develop' },
@@ -144,6 +159,7 @@ test('secondary git worktree inherits main worktree config with resolved absolut
   assert.equal(inherited.config.projects[0].path, await realpath(path.resolve(root, '../business')))
   const logs = []
   await startCommand(wt, { log: line => logs.push(line) })
+  assert.doesNotMatch(logs.join('\n'), /本机尚未配置/)
   assert.match(logs.join('\n'), /独立 Git Worktree/)
   assert.match(logs.join('\n'), /空间：MainSpace；角色：RD/)
   assert.equal(await initConfig(wt), true)
@@ -655,6 +671,8 @@ test('startCommand inspects child repos read-only: clean, missing, dirty/branch-
   const cleanLogs = []
   await startCommand(root, { log: line => cleanLogs.push(line) })
   const cleanOut = cleanLogs.join('\n')
+  assert.match(cleanOut, /本机尚未配置。只读资料可直接继续.*workspace:init/)
+  await assert.rejects(readFile(path.join(root, 'code/projects.local.json')), { code: 'ENOENT' })
   assert.match(cleanOut, /关联业务仓状态（只读）：/)
   assert.match(cleanOut, /- web \[master\]：干净｜今日已同步/)
   assert.match(cleanOut, /- api \[master\]：干净｜今日已同步/)

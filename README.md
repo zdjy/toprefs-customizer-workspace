@@ -6,22 +6,21 @@
 
 业务源码保留在独立工程，本仓库中的前端代码用于展示和编辑 workspace 资料。`code/` 维护业务工程引用，每个人通过本地配置关联自己的工程路径和角色。共享配置示例与个人配置分开维护。
 
+**刚加入？** 直接打开[项目介绍](src/content/00-开始阅读/01-项目介绍.md)，不必安装软件。也可以在仓库根目录打开 Agent，说「我刚加入，带我开始」，或直接交代具体任务。
+
 ## 空间目录与配置说明
 
 详细的目录树、各知识空间职责、Harness 文件用途、关键配置及验证入口，见 [Workspace 目录与配置指南](src/content/00-开始阅读/02-Workspace-AI新范式介绍.md#目录怎么分工)。新成员先区分权威正文、团队规则、个人配置和派生产物，再按角色维护对应目录。
 
-## Workspace 初始化
+## 需要打开本地知识站时
 
 ```sh
-npm ci
+npm ci                  # 仅在依赖尚未安装时
 npm run workspace:init
-# 若周边已有现成业务 Git 仓，可只读探查候选清单：npm run workspace:discover
-# 若 code/projects.example.json 已登记业务仓 repo 地址，可一键克隆缺失仓库并同步本地配置：
-# npm run workspace:clone   # 支持 -- --projects <id> 按需挑仓拉取
-# 或手动在 code/projects.local.json 中填写空间名称和本地业务工程路径
-npm run workspace:check
-npm run check
+npm run dev
 ```
+
+打开终端显示的地址。只查资料不需要运行以上命令。处理业务代码时才按工程 ID 定位：优先复用本机仓，位置不明用 `npm run workspace:discover` 查找；确实缺仓时运行 `npm run workspace:clone -- --projects <工程ID>`。
 
 一个空间可以引用多个业务工程，未关联时可保留空列表。初始化不会覆盖已有配置，也不会修改业务仓库。详见 [代码引用配置](code/README.md)。
 

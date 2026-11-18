@@ -589,3 +589,85 @@ test('discoverProjects scans sibling and nested git repos read-only, strips URL 
   assert.match(logs.join('\n'), /\[推荐接入\] Legacy_Order_API[\s\S]*repo-onboard/)
   assert.match(logs.join('\n'), /\[已关联: biz-core\]/)
 }))
+
+test('startCommand inspects child repos read-only: clean, missing, dirty/branch-mismatch/stale and --fetch', async () => fixture(async (temp, root) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], root)
+  await writeFile(path.join(root, '.gitignore'), '/code/projects.local.json\n')
+  await writeFile(path.join(root, 'README.md'), '# Space\n')
+
+  const upstreamSrc = path.join(temp, 'upstream-src')
+  const upstreamBare = path.join(temp, 'upstream-bare.git')
+  await mkdir(upstreamSrc, { recursive: true })
+  git(['init', '-q', '-b', 'master'], upstreamSrc)
+  await writeFile(path.join(upstreamSrc, 'index.js'), 'export const v = 1\n')
+  git(['add', '.'], upstreamSrc)
+  git(['commit', '-qm', 'v1'], upstreamSrc)
+  execFileSync('git', ['clone', '--quiet', '--bare', upstreamSrc, upstreamBare])
+
+  const cleanClone = path.join(temp, 'web-clean')
+  const dirtyClone = path.join(temp, 'api-dirty')
+  execFileSync('git', ['clone', '--quiet', upstreamBare, cleanClone])
+  execFileSync('git', ['clone', '--quiet', upstreamBare, dirtyClone])
+
+  // 1) All existing clones clean & fresh -> zero nag hint
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: [],
+    projects: [
+      { id: 'web', name: 'Web', path: '../web-clean' },
+      { id: 'api', name: 'API', path: '../api-dirty' },
+    ],
+  }))
+  git(['add', '.'], root)
+  git(['commit', '-qm', 'init'], root)
+
+  // Uninitialized workspace falls back to projects.example.json cleanly
+  const cleanLogs = []
+  await startCommand(root, { log: line => cleanLogs.push(line) })
+  const cleanOut = cleanLogs.join('\n')
+  assert.match(cleanOut, /关联业务仓状态（只读）：/)
+  assert.match(cleanOut, /- web \[master\]：干净｜今日已同步/)
+  assert.match(cleanOut, /- api \[master\]：干净｜今日已同步/)
+  assert.doesNotMatch(cleanOut, /  提示：/)
+
+  // 2) Switch api to feature branch, leave uncommitted files, add uncloned project, simulate 10 days elapsed
+  git(['checkout', '-q', '-b', 'feat/tts'], dirtyClone)
+  await writeFile(path.join(dirtyClone, 'draft.py'), 'x = 1\n')
+  await writeFile(path.join(dirtyClone, 'index.js'), 'export const v = 99\n')
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: ['RD'],
+    projects: [
+      { id: 'web', name: 'Web', path: '../web-clean' },
+      { id: 'api', name: 'API', path: '../api-dirty' },
+      { id: 'ops', name: 'Ops', path: '../ops-missing' },
+    ],
+  }))
+
+  const staleLogs = []
+  const tenDaysLater = Date.now() + 10 * 86_400_000
+  await startCommand(root, { log: line => staleLogs.push(line) }, { nowMs: tenDaysLater })
+  const staleOut = staleLogs.join('\n')
+  assert.match(staleOut, /- web \[master\]：干净｜⏳ 已 10 天未同步远端/)
+  assert.match(staleOut, /- api \[feat\/tts ≠ master\]：⚠️ 2 处未提交改动｜⏳ 已 10 天未同步远端/)
+  assert.match(staleOut, /- ops：未克隆（按需运行 npm run workspace:clone -- --projects ops）/)
+  assert.match(staleOut, /提示：.*workspace:clone.*workspace:worktree.*--fetch/)
+
+  // 3) Push a new commit to upstreamBare; --fetch reports exact behind count without mutating child working tree or HEAD
+  const beforeHead = git(['rev-parse', 'HEAD'], cleanClone).trim()
+  await writeFile(path.join(upstreamSrc, 'index.js'), 'export const v = 2\n')
+  git(['add', '.'], upstreamSrc)
+  git(['commit', '-qm', 'v2'], upstreamSrc)
+  git(['push', '-q', upstreamBare, 'master'], upstreamSrc)
+
+  const fetchLogs = []
+  await startCommand(root, { log: line => fetchLogs.push(line) }, { fetch: true, nowMs: tenDaysLater })
+  const fetchOut = fetchLogs.join('\n')
+  assert.match(fetchOut, /关联业务仓状态（只读，已尝试 fetch 远端）：/)
+  assert.match(fetchOut, /- web \[master\]：干净｜⬇️ 落后远端 1 个提交｜刚刚已 fetch/)
+  assert.equal(git(['rev-parse', 'HEAD'], cleanClone).trim(), beforeHead)
+  assert.equal(await readFile(path.join(cleanClone, 'index.js'), 'utf8'), 'export const v = 1\n')
+}))

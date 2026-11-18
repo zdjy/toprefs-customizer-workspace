@@ -590,7 +590,144 @@ export async function selectRole(value, workspaceRoot = root) {
   return selected
 }
 
-export async function startCommand(workspaceRoot = root, io = console) {
+function readPrimaryGitRemote(repoDir) {
+  const res = spawnSync('git', ['remote'], { cwd: repoDir, encoding: 'utf8' })
+  if (res.status !== 0) return null
+  const remotes = (res.stdout || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  if (!remotes.length) return null
+  return remotes.includes('origin') ? 'origin' : remotes[0]
+}
+
+async function inspectChildProjectStatus(project, exampleProject, context) {
+  const target = resolveProjectPath(project.path, context.workspaceRoot)
+  const canonicalTarget = await canonicalizeTarget(target)
+  if (!isOutsideWorkspace(context.canonicalRoot, canonicalTarget)) {
+    return { line: `  - ${project.id}：配置路径异常（指向 workspace 内部）`, configInvalid: true }
+  }
+  const targetStat = await stat(target).catch(() => null)
+  if (!targetStat || !targetStat.isDirectory()) {
+    return { line: `  - ${project.id}：未克隆（按需运行 npm run workspace:clone -- --projects ${project.id}）`, missing: true }
+  }
+  const gitMarker = await lstat(path.join(target, '.git')).catch(() => null)
+  if (!gitMarker) {
+    return { line: `  - ${project.id}：目录存在但非 Git 仓库（${target}）`, nonGit: true }
+  }
+
+  const remoteName = readPrimaryGitRemote(target)
+  const hasRemote = Boolean(remoteName)
+  let fetchStatus = null
+  if (context.fetch && hasRemote) {
+    const fetchRes = spawnSync('git', ['fetch', '--quiet', remoteName], {
+      cwd: target,
+      encoding: 'utf8',
+      timeout: context.fetchTimeoutMs,
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        ...(process.env.GIT_SSH_COMMAND ? {} : { GIT_SSH_COMMAND: 'ssh -oBatchMode=yes -oConnectTimeout=5' }),
+      },
+    })
+    if (fetchRes.error?.code === 'ETIMEDOUT' || fetchRes.signal === 'SIGTERM') fetchStatus = 'timeout'
+    else if (fetchRes.status !== 0) fetchStatus = 'failed'
+    else fetchStatus = 'ok'
+  }
+
+  const branch = readGitBranch(target)
+  let expectedBranch = project.defaultBranch ?? exampleProject?.defaultBranch ?? null
+  if (!expectedBranch && remoteName) {
+    const symHead = spawnSync('git', ['symbolic-ref', '--quiet', '--short', `refs/remotes/${remoteName}/HEAD`], { cwd: target, encoding: 'utf8' })
+    if (symHead.status === 0) {
+      const rawHead = (symHead.stdout || '').trim()
+      const prefix = `${remoteName}/`
+      if (rawHead.startsWith(prefix) && rawHead.length > prefix.length) {
+        expectedBranch = rawHead.slice(prefix.length)
+      }
+    }
+  }
+
+  const alignedWorktree = Boolean(context.isWorktree && context.workspaceBranch && branch === context.workspaceBranch)
+  let branchMismatch = false
+  let branchLabel
+  if (!branch) {
+    branchMismatch = true
+    branchLabel = expectedBranch ? `HEAD 游离 ≠ ${expectedBranch}` : 'HEAD 游离'
+  } else if (expectedBranch && branch !== expectedBranch && !alignedWorktree) {
+    branchMismatch = true
+    branchLabel = `${branch} ≠ ${expectedBranch}`
+  } else {
+    branchLabel = branch
+  }
+
+  const statusRes = spawnSync('git', ['status', '--porcelain'], { cwd: target, encoding: 'utf8' })
+  const dirtyCount = statusRes.status === 0 ? (statusRes.stdout || '').trim().split('\n').filter(Boolean).length : 0
+  const parts = [dirtyCount > 0 ? `⚠️ ${dirtyCount} 处未提交改动` : '干净']
+
+  let ahead = 0, behind = 0
+  let revRes = spawnSync('git', ['rev-list', '--left-right', '--count', 'HEAD...@{upstream}'], { cwd: target, encoding: 'utf8' })
+  if (revRes.status !== 0 && remoteName && branch) {
+    revRes = spawnSync('git', ['rev-list', '--left-right', '--count', `HEAD...refs/remotes/${remoteName}/${branch}`], { cwd: target, encoding: 'utf8' })
+  }
+  if (revRes.status === 0) {
+    const [aheadRaw, behindRaw] = (revRes.stdout || '').trim().split(/\s+/)
+    ahead = Number.parseInt(aheadRaw, 10) || 0
+    behind = Number.parseInt(behindRaw, 10) || 0
+    if (behind > 0) parts.push(`⬇️ 落后远端 ${behind} 个提交`)
+    if (ahead > 0) parts.push(`⬆️ 领先远端 ${ahead} 个提交`)
+  }
+
+  let isStale = false
+  if (!hasRemote) {
+    parts.push('未配置远端')
+  } else if (fetchStatus === 'ok') {
+    parts.push('刚刚已 fetch')
+  } else {
+    const dirsRes = spawnSync('git', ['rev-parse', '--git-dir', '--git-common-dir'], { cwd: target, encoding: 'utf8' })
+    const [gitDirRaw = '.git', commonDirRaw = gitDirRaw] = (dirsRes.status === 0 ? (dirsRes.stdout || '').trim().split(/\r?\n/) : [])
+    const gitDir = path.resolve(target, gitDirRaw)
+    const commonDir = path.resolve(target, commonDirRaw)
+    const candidates = [
+      path.join(gitDir, 'FETCH_HEAD'),
+      path.join(commonDir, 'FETCH_HEAD'),
+      ...(branch ? [path.join(commonDir, 'refs/remotes', remoteName, branch)] : []),
+      ...(expectedBranch ? [path.join(commonDir, 'refs/remotes', remoteName, expectedBranch)] : []),
+      path.join(commonDir, 'refs/remotes', remoteName, 'HEAD'),
+      path.join(commonDir, 'packed-refs'),
+    ]
+    let lastSyncMs = null
+    for (const candidate of candidates) {
+      const fileStat = await stat(candidate).catch(() => null)
+      if (fileStat?.isFile()) {
+        lastSyncMs = lastSyncMs === null ? fileStat.mtimeMs : Math.max(lastSyncMs, fileStat.mtimeMs)
+      }
+    }
+    if (lastSyncMs === null) {
+      isStale = true
+      parts.push('⏳ 尚未同步过远端')
+    } else {
+      const ageDays = Math.floor(Math.max(0, context.nowMs - lastSyncMs) / 86_400_000)
+      if (ageDays >= context.staleDays) {
+        isStale = true
+        parts.push(`⏳ 已 ${ageDays} 天未同步远端`)
+      } else if (ageDays === 0) {
+        parts.push('今日已同步')
+      } else {
+        parts.push(`${ageDays} 天前已同步`)
+      }
+    }
+    if (fetchStatus === 'timeout') parts.push('本次 fetch 超时')
+    else if (fetchStatus === 'failed') parts.push('本次 fetch 未完成')
+  }
+
+  return {
+    line: `  - ${project.id} [${branchLabel}]：${parts.join('｜')}`,
+    dirty: dirtyCount > 0,
+    branchMismatch,
+    behind: behind > 0,
+    stale: isStale,
+  }
+}
+
+export async function startCommand(workspaceRoot = root, io = console, options = {}) {
   const mainWorktree = await findMainWorktree(workspaceRoot)
   if (mainWorktree) {
     io.log(`当前为独立 Git Worktree（主工作树：${mainWorktree}），跳过 git pull --ff-only。`)
@@ -606,20 +743,65 @@ export async function startCommand(workspaceRoot = root, io = console) {
     io.log(`本地有 ${pending.length} 个未提交改动，先按主题提交或处理再开工（并发任务请使用独立 git worktree）：`)
     for (const line of pending) io.log(`  ${line}`)
   } else io.log('工作区干净，可以开工。')
+
   let name = '未配置', selectedRoles = '未选择'
+  let projectsToInspect = []
+  let exampleConfig = null
+  const exampleById = new Map()
   try {
-    let config
+    exampleConfig = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
+    for (const item of exampleConfig.projects) exampleById.set(item.id, item)
+  } catch { /* 无有效共享示例配置时忽略 */ }
+  try {
+    let config = null
     try { config = JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8')) }
     catch (error) {
-      if (error.code === 'ENOENT') config = (await loadInheritedConfig(workspaceRoot))?.config
+      if (error.code === 'ENOENT') config = (await loadInheritedConfig(workspaceRoot))?.config ?? null
       else throw error
     }
     if (config) {
       name = config.workspace?.name || name
       const selected = Array.isArray(config.roles) ? config.roles : (config.role ? [config.role] : [])
       selectedRoles = selected.length ? selected.join('、') : selectedRoles
+      if (Array.isArray(config.projects)) projectsToInspect = config.projects
+    } else if (exampleConfig) {
+      name = exampleConfig.workspace?.name || name
+      projectsToInspect = exampleConfig.projects
     }
   } catch { /* 未初始化时保留默认提示 */ }
+
+  if (projectsToInspect.length) {
+    const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
+    const workspaceBranch = readGitBranch(workspaceRoot)
+    const context = {
+      workspaceRoot,
+      canonicalRoot,
+      isWorktree: Boolean(mainWorktree),
+      workspaceBranch,
+      fetch: Boolean(options.fetch),
+      fetchTimeoutMs: Number.isInteger(options.fetchTimeoutMs) && options.fetchTimeoutMs > 0 ? options.fetchTimeoutMs : 5000,
+      staleDays: Number.isInteger(options.staleDays) && options.staleDays > 0 ? options.staleDays : 7,
+      nowMs: Number.isFinite(options.nowMs) ? options.nowMs : Date.now(),
+    }
+    io.log(`关联业务仓状态（只读${context.fetch ? '，已尝试 fetch 远端' : ''}）：`)
+    let hasMissing = false, hasDirty = false, hasOutdatedOrBranch = false
+    for (const project of projectsToInspect) {
+      if (!project || typeof project.id !== 'string' || typeof project.path !== 'string') continue
+      const item = await inspectChildProjectStatus(project, exampleById.get(project.id) ?? null, context)
+      io.log(item.line)
+      if (item.missing) hasMissing = true
+      if (item.dirty) hasDirty = true
+      if (item.branchMismatch || item.behind || item.stale) hasOutdatedOrBranch = true
+    }
+    const hints = []
+    if (hasMissing) hints.push('缺失业务仓可按需运行 npm run workspace:clone 拉取')
+    if (hasDirty) hints.push('目标子仓已有未提交改动时并发任务请用 npm run workspace:worktree 隔离勿混改')
+    if (hasOutdatedOrBranch) {
+      hints.push(`跨仓分析或改码前请核对子仓分支并在子仓拉取最新提交${context.fetch ? '' : '（或运行 npm run task:start -- --fetch 刷新远端计数）'}`)
+    }
+    if (hints.length) io.log(`  提示：${hints.join('；')}。`)
+  }
+
   io.log(`空间：${name}；角色：${selectedRoles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
 }
 
@@ -858,7 +1040,7 @@ function parseCliArgs(argv) {
 async function main(command) {
   const { flags, projects, dirs } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
-    await startCommand()
+    await startCommand(root, console, { fetch: flags.has('--fetch') })
     return
   }
   if (command === 'discover') {
@@ -879,7 +1061,7 @@ async function main(command) {
     console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|discover [--dir <目录>] [--json]|start|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|discover [--dir <目录>] [--json]|start [--fetch]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

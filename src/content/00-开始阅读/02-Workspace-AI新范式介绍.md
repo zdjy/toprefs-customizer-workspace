@@ -63,7 +63,7 @@ npm run workspace:check
 npm run dev
 ```
 
-`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖；周边已有现成 Git 仓库时可先运行 `npm run workspace:discover` 只读探查候选清单，中途纳管含历史文档或规则的存量老仓时按内置 `.agents/skills/repo-onboard/SKILL.md` 做 4 桶盘点收拢），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml`（含跨仓 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace` 打通多端跨仓与外部业务工具体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖；周边已有现成 Git 仓库时可先运行 `npm run workspace:discover` 只读探查候选清单，中途纳管含历史文档或规则的存量老仓时按内置 `.agents/skills/repo-onboard/SKILL.md` 做 4 桶盘点收拢），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml`（含跨仓 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace` 打通多端跨仓与外部业务工具体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话，开工先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检关联业务仓分支、脏改动与远端时效；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
 ## 代码仓库怎么配置
 

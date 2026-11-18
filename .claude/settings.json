@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run task:start)",
+      "Bash(npm run task:start*)",
       "Bash(npm run workspace:init*)",
       "Bash(npm run workspace:clone*)",
       "Bash(npm run workspace:discover*)",

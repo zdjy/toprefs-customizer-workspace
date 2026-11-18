@@ -5,6 +5,7 @@ export interface WorkspaceProject {
   repo?: string
   defaultBranch?: string
   note?: string
+  group?: string
 }
 export interface WorkspaceConfig {
   $schema?: string
@@ -15,6 +16,7 @@ export interface WorkspaceConfig {
 }
 export const AGENTS_PROJECTS_BEGIN: string
 export const AGENTS_PROJECTS_END: string
+export const PROJECTS_GROUP_THRESHOLD: number
 export const roleDefinitions: Record<string, { name: string; skill: string; directories: string[]; outputs: string }>
 export function validateConfig(config: unknown): WorkspaceConfig
 export function normalizePortableExamplePath(rawPath: unknown): string | null
@@ -27,7 +29,9 @@ export function mergeSharedMetadataIntoLocal(
   exampleConfig: unknown,
   selectedIds?: Set<string> | null,
 ): { changed: boolean; updatedIds: string[]; config: WorkspaceConfig }
+export function toGroupFileSlug(groupLabel: string, usedSlugs?: Set<string>): string
 export function renderAgentsProjectsBlock(exampleConfig: unknown): string
+export function buildAgentsProjectsGroupFiles(exampleConfig: unknown): Record<string, string>
 export function replaceAgentsProjectsBlock(agentsRaw: string, exampleConfig: unknown): string | null
 export interface McpServerSpec {
   type?: "stdio" | "http" | "sse"

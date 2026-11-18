@@ -4,7 +4,7 @@
 
 ## 本地配置
 
-1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path`，以及可选的 `repo`（不含个人凭据的 Git 远端地址）、`defaultBranch`（仅开发基线非远端默认 HEAD 时填写）与 `note`（一句话职责或改前必读提示）；若周边已有现成业务 Git 仓，可先运行 `npm run workspace:discover`（支持 `-- --dir <目录>`）只读探查脱敏远端与存量线索。
+1. **一键新增关联仓库**：直接运行 `npm run workspace:add -- <本地路径或Git远端地址> [--group <分组>] [--note "<一句话职责或必读提示>"]`（自动写入共享清单与本机配置、按需克隆、刷新 `AGENTS.md` 受管块及三端跨仓权限，无需手改 JSON）。也可在 `code/projects.example.json` 中维护标准工程 `id`、`name`、`path` 及可选 `repo`、`defaultBranch`、`group`（关联仓库超过 15 个时自动按 `group` 折叠生成 `code/groups/<分组>.md` 二级索引，15 个以内保持平铺）、`note`；周边候选 Git 仓可跑 `npm run workspace:discover`（加 `-- --skills` 可只读盘点本机 `~/.agents/skills`、`~/.claude/skills` 中可迁入共享的自建技能）。
 2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块、将同 ID 工程的最新共享元信息 `name`/`repo`/`defaultBranch`/`note` 同步进本机配置，并将关联工程真实路径与根 `.mcp.json` 外部连接器同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有个人路径与角色绝不覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
 3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
@@ -46,3 +46,5 @@
 ## 工程边界
 
 `workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），不静默触发 clone、安装依赖、执行脚本或修改业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过），并在目标仓库缺少根 `AGENTS.md` 时自动补建指向本空间的最小 `AGENTS.md` 与 `CLAUDE.md` 回指入口（已有文件绝不覆盖；纳管含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。
+
+如需在本机 `git push` 前自动校验配置同步与文档断链，可运行 `npm run workspace:hooks` 启用轻量 `pre-push` 门禁（卸载运行 `npm run workspace:hooks -- --remove`）；远端仓库亦自带 `.github/workflows/workspace-check.yml` CI 检查。

@@ -167,6 +167,7 @@ watch(() => [connected.value, target.value, connectionId.value] as const, ([isCo
 }, { immediate: true })
 function setProjectRepo(project: WorkspaceProject, value: string) { const trimmed = value.trim(); if (trimmed) project.repo = trimmed; else delete project.repo }
 function setProjectNote(project: WorkspaceProject, value: string) { if (value.trim()) project.note = value; else delete project.note }
+function setProjectGroup(project: WorkspaceProject, value: string) { const trimmed = value.trim(); if (trimmed) project.group = trimmed; else delete project.group }
 function beforeUnload(event: BeforeUnloadEvent) { if (dirty.value) event.preventDefault() }
 window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload); emit('dirty', false) })
@@ -214,6 +215,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
           <label>工程名称<input v-model="project.name" placeholder="例如项目前端" /></label>
           <label class="settings-project-path">本地工程路径<input v-model="project.path" placeholder="例如 ~/projects/example-web" spellcheck="false" /></label>
           <label class="settings-project-path">Git 仓库地址（可选）<input :value="project.repo ?? ''" placeholder="例如 https://example.com/org/example-web.git（勿填个人凭据）" spellcheck="false" @input="setProjectRepo(project, ($event.target as HTMLInputElement).value)" /></label>
+          <label class="settings-project-path">所属分组（可选，仓库超 15 个时自动按组折叠）<input :value="project.group ?? ''" placeholder="例如：前端 / 后端 / AI服务" @input="setProjectGroup(project, ($event.target as HTMLInputElement).value)" /></label>
           <label class="settings-project-path">工程备注（可选）<input :value="project.note ?? ''" placeholder="例如：独立 Python 服务，修改前必读其根 AGENTS.md" @input="setProjectNote(project, ($event.target as HTMLInputElement).value)" /></label>
           <button class="settings-remove" :aria-label="`移除工程 ${project.name || index + 1}`" @click="config.projects.splice(index, 1)"><Trash2 :size="16" />移除</button>
         </div>

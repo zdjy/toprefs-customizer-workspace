@@ -4,6 +4,7 @@
       "Bash(npm run task:start*)",
       "Bash(npm run workspace:init*)",
       "Bash(npm run workspace:clone*)",
+      "Bash(npm run workspace:add*)",
       "Bash(npm run workspace:discover*)",
       "Bash(npm run workspace:check)",
       "Bash(npm run workspace:worktree -- list)",

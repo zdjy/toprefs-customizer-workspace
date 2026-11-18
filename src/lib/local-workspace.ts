@@ -1,6 +1,6 @@
 import { reactive, shallowRef } from 'vue'
 import { assertKnowledgeChange } from '../../scripts/knowledge-schema.mjs'
-import { validateConfig as validateWorkspaceConfig, buildSharedExampleConfig, replaceAgentsProjectsBlock, roleDefinitions } from '../../harness/config.mjs'
+import { validateConfig as validateWorkspaceConfig, buildSharedExampleConfig, buildAgentsProjectsGroupFiles, replaceAgentsProjectsBlock, roleDefinitions } from '../../harness/config.mjs'
 import { harnessFile, validateHarnessFile, validateRoles } from './harness-files'
 import { buildKnowledge, isSupportedContentPath, mediaSources, parseDocument, replaceKnowledge } from './content'
 import { authorizeContentService, revokeContentService, readServiceContent, writeServiceDocument, createServiceFolder, writeServiceNavigation, encodeContentAssets, ContentServiceError, type ContentSession, type ContentSnapshot, type DeletionPreview, previewServiceDeletion, deleteServiceContent } from './content-service'
@@ -494,6 +494,34 @@ export async function writeWorkspaceSettings(
         ensureSameProject()
         await writeFile(await selected!.getFileHandle('AGENTS.md', { create: false }), nextAgents)
       }
+    }
+    const groupFiles = buildAgentsProjectsGroupFiles(sharedConfig)
+    const groupEntries = Object.entries(groupFiles)
+    if (groupEntries.length) {
+      const groupsDir = await dirAt(selected!, 'code/groups', true)
+      const keepNames = new Set<string>()
+      for (const [relPath, content] of groupEntries) {
+        const filename = relPath.split('/').pop()!
+        keepNames.add(filename)
+        ensureSameProject()
+        await writeFile(await groupsDir.getFileHandle(filename, { create: true }), content)
+      }
+      if ('removeEntry' in groupsDir && typeof groupsDir.removeEntry === 'function') {
+        for await (const entry of groupsDir.values()) {
+          if (entry.kind === 'file' && entry.name.endsWith('.md') && !keepNames.has(entry.name)) {
+            await groupsDir.removeEntry(entry.name)
+          }
+        }
+      }
+    } else {
+      try {
+        const groupsDir = await dirAt(selected!, 'code/groups', false)
+        if ('removeEntry' in groupsDir && typeof groupsDir.removeEntry === 'function') {
+          for await (const entry of groupsDir.values()) {
+            if (entry.kind === 'file' && entry.name.endsWith('.md')) await groupsDir.removeEntry(entry.name)
+          }
+        }
+      } catch (error) { if ((error as DOMException).name !== 'NotFoundError') throw error }
     }
   }
   return serialized

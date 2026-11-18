@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects } from './workspace.mjs'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -746,3 +746,154 @@ test('every JSON snippet in harness/templates/mcp-recipes.md passes zero-secret 
     },
   }), /严禁硬编码|占位符/)
 })
+
+test('group field validation and progressive disclosure folding past 15 repos', async () => fixture(async (_temp, root) => {
+  // Invalid group values rejected
+  for (const bad of ['', '   ', '../escape', 'fe/web', 'a\nb', '.hidden', 'x'.repeat(65)]) {
+    assert.throws(() => validateConfig(config([{ id: 'web', name: 'Web', path: '../web', group: bad }])), /group/)
+  }
+  // <= 15 repos stays flat in AGENTS.md and writes no code/groups/*.md
+  const agentsSeed = '# Test\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n'
+  await writeFile(path.join(root, 'AGENTS.md'), agentsSeed)
+  const twoProjects = {
+    version: 1,
+    workspace: { name: 'SmallHub' },
+    roles: [],
+    projects: [
+      { id: 'web', name: 'Web', path: '../web', group: '前端' },
+      { id: 'api', name: 'API', path: '../api', group: '后端' },
+    ],
+  }
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(twoProjects, null, 2))
+  await syncAgentsProjectsBlock(root)
+  const flatAgents = await readFile(path.join(root, 'AGENTS.md'), 'utf8')
+  assert.match(flatAgents, /`web`（Web，分组 `前端`）：默认路径 `\.\.\/web`/)
+  assert.deepEqual(buildAgentsProjectsGroupFiles(twoProjects), {})
+  await checkAgentsProjectsBlock(root)
+
+  // > 15 repos folds AGENTS.md into group pointers and generates code/groups/<slug>.md
+  const manyProjects = {
+    version: 1,
+    workspace: { name: 'MegaHub' },
+    roles: [],
+    projects: Array.from({ length: PROJECTS_GROUP_THRESHOLD + 2 }, (_, idx) => ({
+      id: `svc-${idx + 1}`,
+      name: `服务 ${idx + 1}`,
+      path: `../svc-${idx + 1}`,
+      group: idx < 6 ? '前端应用' : '后端服务',
+      note: `备注 ${idx + 1}`,
+    })),
+  }
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(manyProjects, null, 2))
+  await syncAgentsProjectsBlock(root)
+  const foldedAgents = await readFile(path.join(root, 'AGENTS.md'), 'utf8')
+  assert.match(foldedAgents, /已超 15 个自动按组折叠/)
+  assert.match(foldedAgents, /\*\*前端应用\*\*（6 个：`svc-1`、`svc-2`、`svc-3` 等）：见 \[code\/groups\/前端应用\.md\]\(code\/groups\/前端应用\.md\)/)
+  assert.match(foldedAgents, /\*\*后端服务\*\*（11 个：`svc-7`、`svc-8`、`svc-9` 等）：见 \[code\/groups\/后端服务\.md\]\(code\/groups\/后端服务\.md\)/)
+  const feGroup = await readFile(path.join(root, 'code/groups/前端应用.md'), 'utf8')
+  assert.match(feGroup, /# 前端应用 — 共享业务工程清单/)
+  assert.match(feGroup, /`svc-6`（服务 6）：默认路径 `\.\.\/svc-6` — 备注 6/)
+  await checkAgentsProjectsBlock(root)
+
+  // Tampering a generated group file fails checkAgentsProjectsBlock until resynced
+  await writeFile(path.join(root, 'code/groups/前端应用.md'), 'tampered\n')
+  await assert.rejects(() => checkAgentsProjectsBlock(root), /不一致/)
+
+  // Shrinking back <= 15 cleans up stale code/groups/*.md files
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(twoProjects, null, 2))
+  await syncAgentsProjectsBlock(root)
+  await checkAgentsProjectsBlock(root)
+  await assert.rejects(() => readFile(path.join(root, 'code/groups/前端应用.md'), 'utf8'))
+}))
+
+test('addProject (workspace:add) registers local and remote repos in one step and syncs all surfaces', async () => fixture(async (temp, root) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], root)
+  await writeFile(path.join(root, 'AGENTS.md'), '# Hub\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n')
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1, workspace: { name: 'Hub' }, roles: [], projects: [],
+  }, null, 2))
+
+  // Local git repo with embedded token in origin URL -> stripped automatically
+  const orderDir = path.join(temp, 'order-api')
+  await mkdir(path.join(orderDir, 'docs'), { recursive: true })
+  git(['init', '-q'], orderDir)
+  git(['remote', 'add', 'origin', 'https://alice:secret@gitee.com/acme/order-api.git'], orderDir)
+  await writeFile(path.join(orderDir, 'docs/guide.md'), '# legacy doc\n')
+
+  const logs = []
+  const added = await addProject(root, '../order-api', { group: '后端', note: '订单接口，改后跑 npm test' }, { log: l => logs.push(l) })
+  assert.equal(added.id, 'order-api')
+  assert.ok(added.legacyAssets.includes('docs/'))
+  assert.match(logs.join('\n'), /repo-onboard/)
+
+  const exampleCfg = JSON.parse(await readFile(path.join(root, 'code/projects.example.json'), 'utf8'))
+  assert.equal(exampleCfg.projects[0].repo, 'https://gitee.com/acme/order-api.git')
+  assert.equal(exampleCfg.projects[0].path, '../order-api')
+  assert.equal(exampleCfg.projects[0].group, '后端')
+  assert.match(await readFile(path.join(root, 'AGENTS.md'), 'utf8'), /`order-api`（order-api，分组 `后端`）.*订单接口/)
+  assert.match(await readFile(path.join(orderDir, 'AGENTS.md'), 'utf8'), /workspace 工作规则/)
+  const claudeLocal = JSON.parse(await readFile(path.join(root, '.claude/settings.local.json'), 'utf8'))
+  assert.equal(claudeLocal.permissions.additionalDirectories.length, 1)
+
+  // Re-running addProject updates note idempotently without duplicating project entry
+  await addProject(root, '../order-api', { note: '更新后的备注' }, { log: () => {} })
+  const updatedExample = JSON.parse(await readFile(path.join(root, 'code/projects.example.json'), 'utf8'))
+  assert.equal(updatedExample.projects.length, 1)
+  assert.equal(updatedExample.projects[0].note, '更新后的备注')
+
+  // Remote URL with --no-clone registers without cloning
+  await addProject(root, 'https://gitee.com/acme/pay-web.git', { group: '前端', noClone: true }, { log: () => {} })
+  const afterRemote = JSON.parse(await readFile(path.join(root, 'code/projects.example.json'), 'utf8'))
+  assert.equal(afterRemote.projects.length, 2)
+  assert.equal(afterRemote.projects[1].id, 'pay-web')
+  assert.equal(afterRemote.projects[1].path, '../pay-web')
+}))
+
+test('discoverPersonalSkills audits personal skills vs workspace and installed symlinks', async () => fixture(async (temp, root) => {
+  await mkdir(path.join(root, '.agents/skills/workspace-pm'), { recursive: true })
+  await writeFile(path.join(root, '.agents/skills/workspace-pm/SKILL.md'), '---\nname: workspace-pm\ndescription: PM role\n---\nbody\n')
+
+  const fakeHome = path.join(temp, 'home')
+  const personalDir = path.join(fakeHome, '.agents/skills')
+  const externalRepoSkill = path.join(temp, 'external-skill-repo/install-tool')
+  await mkdir(path.join(personalDir, 'my-sql-helper'), { recursive: true })
+  await mkdir(path.join(personalDir, 'workspace-pm'), { recursive: true })
+  await mkdir(path.join(personalDir, '.system/hidden'), { recursive: true })
+  await mkdir(externalRepoSkill, { recursive: true })
+
+  await writeFile(path.join(personalDir, 'my-sql-helper/SKILL.md'), '---\nname: my-sql-helper\ndescription: SQL review helper\n---\nbody\n')
+  await writeFile(path.join(personalDir, 'workspace-pm/SKILL.md'), '---\nname: workspace-pm\ndescription: duplicate\n---\nbody\n')
+  await writeFile(path.join(personalDir, '.system/hidden/SKILL.md'), '---\nname: hidden\ndescription: sys\n---\nbody\n')
+  await writeFile(path.join(externalRepoSkill, 'SKILL.md'), '---\nname: install-tool\ndescription: External installer\n---\nbody\n')
+  await symlink(externalRepoSkill, path.join(personalDir, 'install-tool'), 'dir')
+
+  const res = await discoverPersonalSkills(root, { userHome: fakeHome, silent: true })
+  assert.equal(res.total, 3)
+  assert.equal(res.promotable, 1)
+  const byName = Object.fromEntries(res.skills.map(s => [s.name, s.status]))
+  assert.deepEqual(byName, {
+    'my-sql-helper': 'personal-candidate',
+    'install-tool': 'installed-link',
+    'workspace-pm': 'in-workspace',
+  })
+}))
+
+test('installGitHooks manages pre-push gate safely without clobbering custom hooks', async () => fixture(async (_temp, root) => {
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const installed = await installGitHooks(root, {}, { log: () => {} })
+  assert.equal(installed.installed, true)
+  const hookRaw = await readFile(installed.hookPath, 'utf8')
+  assert.match(hookRaw, /npm run check:workspace/)
+  assert.match(hookRaw, /npm run check:content/)
+
+  const removed = await installGitHooks(root, { remove: true }, { log: () => {} })
+  assert.equal(removed.removed, true)
+
+  // Custom hook must not be overwritten or deleted unless --force
+  await writeFile(installed.hookPath, '#!/bin/sh\necho custom\n')
+  await assert.rejects(() => installGitHooks(root, {}, { log: () => {} }), /自定义 pre-push/)
+  await assert.rejects(() => installGitHooks(root, { remove: true }, { log: () => {} }), /并非由 ai-workspace 创建/)
+  await installGitHooks(root, { force: true }, { log: () => {} })
+  assert.match(await readFile(installed.hookPath, 'utf8'), /Managed by ai-workspace/)
+}))

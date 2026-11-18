@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,8 +10,12 @@ import {
   roleDefinitions as roles,
   AGENTS_PROJECTS_BEGIN,
   AGENTS_PROJECTS_END,
+  PROJECTS_GROUP_THRESHOLD,
   validateConfig,
+  isPortableExamplePath,
+  normalizePortableExamplePath,
   toPortableExamplePath,
+  buildAgentsProjectsGroupFiles,
   validateSharedExampleConfig,
   buildSharedExampleConfig,
   mergeSharedMetadataIntoLocal,
@@ -26,7 +30,9 @@ import {
 export {
   CODEX_MCP_BEGIN,
   CODEX_MCP_END,
+  PROJECTS_GROUP_THRESHOLD,
   validateConfig,
+  buildAgentsProjectsGroupFiles,
   validateSharedExampleConfig,
   buildSharedExampleConfig,
   mergeSharedMetadataIntoLocal,
@@ -428,19 +434,92 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
   return true
 }
 
+async function syncAgentsGroupFiles(workspaceRoot, validatedExample) {
+  const expected = buildAgentsProjectsGroupFiles(validatedExample)
+  const expectedEntries = Object.entries(expected)
+  const groupsDir = path.join(workspaceRoot, 'code/groups')
+  const dirInfo = await lstat(groupsDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (dirInfo && (dirInfo.isSymbolicLink() || !dirInfo.isDirectory())) {
+    throw new Error('code/groups 必须为普通目录，不能使用符号链接')
+  }
+  let changed = false
+  if (expectedEntries.length) {
+    await mkdir(groupsDir, { recursive: true })
+    for (const [relPath, content] of expectedEntries) {
+      const target = path.join(workspaceRoot, relPath)
+      const info = await lstat(target).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+      if (info && (info.isSymbolicLink() || !info.isFile())) {
+        throw new Error(`${relPath} 必须为普通文件，不能使用符号链接`)
+      }
+      const prev = info ? await readFile(target, 'utf8') : null
+      if (prev !== content) {
+        await writeFile(target, content)
+        changed = true
+      }
+    }
+  }
+  const afterDirInfo = expectedEntries.length ? { isDirectory: () => true } : dirInfo
+  if (afterDirInfo) {
+    const entries = await readdir(groupsDir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      const rel = `code/groups/${entry.name}`
+      if (entry.name.endsWith('.md') && !Object.hasOwn(expected, rel)) {
+        await unlink(path.join(groupsDir, entry.name)).catch(err => { if (err.code !== 'ENOENT') throw err })
+        changed = true
+      }
+    }
+    if (!expectedEntries.length) {
+      await rmdir(groupsDir).catch(() => {})
+    }
+  }
+  return changed
+}
+
+async function checkAgentsGroupFiles(workspaceRoot, validatedExample) {
+  const expected = buildAgentsProjectsGroupFiles(validatedExample)
+  const groupsDir = path.join(workspaceRoot, 'code/groups')
+  const dirInfo = await lstat(groupsDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (dirInfo && (dirInfo.isSymbolicLink() || !dirInfo.isDirectory())) {
+    throw new Error('code/groups 必须为普通目录，不能使用符号链接')
+  }
+  for (const [relPath, content] of Object.entries(expected)) {
+    const target = path.join(workspaceRoot, relPath)
+    const info = await lstat(target).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+    if (!info || info.isSymbolicLink() || !info.isFile()) {
+      throw new Error(`缺少工程分组索引文件 ${relPath}，请运行 npm run workspace:init 同步`)
+    }
+    const actual = await readFile(target, 'utf8')
+    if (actual !== content) {
+      throw new Error(`工程分组索引 ${relPath} 与 code/projects.example.json 不一致，请运行 npm run workspace:init 同步`)
+    }
+  }
+  if (dirInfo) {
+    const entries = await readdir(groupsDir, { withFileTypes: true })
+    for (const entry of entries) {
+      if (entry.name.endsWith('.md') && !Object.hasOwn(expected, `code/groups/${entry.name}`)) {
+        throw new Error(`存在过期的工程分组文件 code/groups/${entry.name}，请运行 npm run workspace:init 同步清理`)
+      }
+    }
+  }
+}
+
 export async function syncAgentsProjectsBlock(workspaceRoot = root) {
   const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
   const agentsPath = path.join(workspaceRoot, 'AGENTS.md')
   let exampleRaw
   try { exampleRaw = await readFile(examplePath, 'utf8') }
   catch (error) { if (error.code === 'ENOENT') return false; throw error }
+  const validatedExample = validateConfig(JSON.parse(exampleRaw))
+  let changed = await syncAgentsGroupFiles(workspaceRoot, validatedExample)
   const agentsInfo = await lstat(agentsPath).catch(error => { if (error.code === 'ENOENT') return null; throw error })
-  if (!agentsInfo || !agentsInfo.isFile() || agentsInfo.isSymbolicLink()) return false
+  if (!agentsInfo || !agentsInfo.isFile() || agentsInfo.isSymbolicLink()) return changed
   const raw = await readFile(agentsPath, 'utf8')
-  const nextRaw = replaceAgentsProjectsBlock(raw, validateConfig(JSON.parse(exampleRaw)))
-  if (nextRaw === null || nextRaw === raw) return false
-  await writeFile(agentsPath, nextRaw)
-  return true
+  const nextRaw = replaceAgentsProjectsBlock(raw, validatedExample)
+  if (nextRaw !== null && nextRaw !== raw) {
+    await writeFile(agentsPath, nextRaw)
+    changed = true
+  }
+  return changed
 }
 
 export async function syncLocalMetadataFromExample(workspaceRoot = root, selectedIds = null) {
@@ -478,6 +557,7 @@ export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedCo
   if (actual !== expected) {
     throw new Error('AGENTS.md 中的共享业务工程速览与 code/projects.example.json 不一致，请运行 npm run workspace:init 同步')
   }
+  await checkAgentsGroupFiles(workspaceRoot, exampleConfig)
   return true
 }
 
@@ -1025,29 +1105,429 @@ export async function discoverProjects(workspaceRoot = root, options = {}, io = 
   return result
 }
 
+function looksLikeGitRemote(raw) {
+  if (typeof raw !== 'string') return false
+  const trimmed = raw.trim()
+  if (!trimmed || /[\s\0]/.test(trimmed) || trimmed.startsWith('-')) return false
+  if (/^(?:https?|ssh|git):\/\//i.test(trimmed)) return true
+  return /^[^@/:]+@[A-Za-z0-9._-]+:[A-Za-z0-9._/-]+$/.test(trimmed)
+}
+
+function uniqueDerivedId(baseId, takenIds) {
+  if (!takenIds.has(baseId)) return baseId
+  let n = 2
+  while (takenIds.has(`${baseId}-${n}`)) n++
+  return `${baseId}-${n}`
+}
+
+function uniquePortablePath(basePortable, id, takenPaths) {
+  if (!takenPaths.has(basePortable)) return basePortable
+  const fallback = `../${id}`
+  if (!takenPaths.has(fallback)) return fallback
+  let n = 2
+  while (takenPaths.has(`../${id}-${n}`)) n++
+  return `../${id}-${n}`
+}
+
+export async function addProject(workspaceRoot = root, targetInput = '', options = {}, io = console) {
+  const target = String(targetInput || '').trim()
+  if (!target) {
+    throw new Error('用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--branch <分支>] [--no-clone]')
+  }
+  await initConfig(workspaceRoot)
+  const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
+  const localPath = path.join(workspaceRoot, 'code/projects.local.json')
+  const exampleConfig = validateConfig(JSON.parse(await readFile(examplePath, 'utf8')))
+  const localConfig = validateConfig(JSON.parse(await readFile(localPath, 'utf8')))
+  const canonicalRoot = await realpath(workspaceRoot)
+
+  const candidateLocalPath = resolveProjectPath(target, workspaceRoot)
+  const localStat = await stat(candidateLocalPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (localStat && !localStat.isDirectory()) {
+    throw new Error(`目标路径不是目录：${target}`)
+  }
+
+  if (localStat) {
+    const canonicalTarget = await realpath(candidateLocalPath)
+    assertOutsideWorkspace(canonicalRoot, canonicalTarget, options.id || path.basename(canonicalTarget))
+    if (await isAnotherAiWorkspace(canonicalTarget)) {
+      throw new Error('目标目录是另一个知识空间，请关联独立的业务代码仓库')
+    }
+
+    let existingLocalIdx = -1
+    for (let i = 0; i < localConfig.projects.length; i++) {
+      const existingCanonical = await canonicalizeTarget(resolveProjectPath(localConfig.projects[i].path, workspaceRoot))
+      if (existingCanonical === canonicalTarget || (options.id && localConfig.projects[i].id === options.id.trim())) {
+        existingLocalIdx = i
+        break
+      }
+    }
+    const existingLocal = existingLocalIdx >= 0 ? localConfig.projects[existingLocalIdx] : null
+    const detectedRepo = options.repo !== undefined ? options.repo.trim() : (existingLocal?.repo ?? readGitRemoteOrigin(canonicalTarget))
+    const takenIds = new Set(
+      [...exampleConfig.projects, ...localConfig.projects]
+        .map(p => p.id)
+        .filter(existingId => existingId !== existingLocal?.id),
+    )
+    const dirName = path.basename(canonicalTarget)
+    const id = options.id?.trim() || existingLocal?.id || uniqueDerivedId(deriveProjectId(dirName, detectedRepo), takenIds)
+    const existingExampleIdx = exampleConfig.projects.findIndex(p => p.id === id)
+    const existingExample = existingExampleIdx >= 0 ? exampleConfig.projects[existingExampleIdx] : null
+
+    const name = options.name?.trim() || existingExample?.name || existingLocal?.name || dirName
+    const relFromWs = path.relative(canonicalRoot, canonicalTarget).split(path.sep).join('/')
+    const takenSharedPaths = new Set(
+      exampleConfig.projects.filter((_, idx) => idx !== existingExampleIdx).map(p => p.path),
+    )
+    const desiredShared = options.path
+      ? (normalizePortableExamplePath(options.path) || toPortableExamplePath(options.path, id))
+      : (existingExample?.path || toPortableExamplePath(relFromWs, id))
+    const sharedPath = uniquePortablePath(desiredShared, id, takenSharedPaths)
+    const localStoredPath = isPortableExamplePath(relFromWs) ? relFromWs : canonicalTarget
+
+    const repo = options.repo !== undefined ? (options.repo.trim() || undefined) : (detectedRepo || existingExample?.repo || undefined)
+    const defaultBranch = options.branch !== undefined ? (options.branch.trim() || undefined) : (existingExample?.defaultBranch ?? existingLocal?.defaultBranch)
+    const note = options.note !== undefined ? (options.note.trim() || undefined) : (existingExample?.note ?? existingLocal?.note)
+    const group = options.group !== undefined ? (options.group.trim() || undefined) : (existingExample?.group ?? existingLocal?.group)
+
+    const sharedEntry = {
+      id,
+      name,
+      path: sharedPath,
+      ...(repo ? { repo } : {}),
+      ...(defaultBranch ? { defaultBranch } : {}),
+      ...(note ? { note } : {}),
+      ...(group ? { group } : {}),
+    }
+    const localEntry = {
+      id,
+      name,
+      path: localStoredPath,
+      ...(repo ? { repo } : {}),
+      ...(defaultBranch ? { defaultBranch } : {}),
+      ...(note ? { note } : {}),
+      ...(group ? { group } : {}),
+    }
+
+    const nextExampleProjects = [...exampleConfig.projects]
+    if (existingExampleIdx >= 0) nextExampleProjects[existingExampleIdx] = sharedEntry
+    else nextExampleProjects.push(sharedEntry)
+
+    const nextLocalProjects = [...localConfig.projects]
+    if (existingLocalIdx >= 0) nextLocalProjects[existingLocalIdx] = localEntry
+    else nextLocalProjects.push(localEntry)
+
+    const validatedExample = validateSharedExampleConfig({ ...exampleConfig, roles: [], projects: nextExampleProjects })
+    const validatedLocal = validateConfig({ ...localConfig, projects: nextLocalProjects })
+
+    const legacyAssets = await detectRepoLegacyAssets(canonicalTarget)
+    await writeFile(examplePath, JSON.stringify(validatedExample, null, 2) + '\n')
+    await writeFile(localPath, JSON.stringify(validatedLocal, null, 2) + '\n')
+    await ensureChildAgentEntry(canonicalTarget, workspaceRoot, localEntry, sharedEntry, io)
+    await syncAgentsProjectsBlock(workspaceRoot)
+    await syncLocalWorkspaceFiles(workspaceRoot)
+
+    io.log(`已关联业务工程 ${id}（${name}）：共享路径 ${sharedPath}｜本机路径 ${localStoredPath}${repo ? `｜远端 ${repo}` : ''}`)
+    if (existingLocalIdx === -1 && legacyAssets.length) {
+      io.log(`提示：检测到存量资产线索（${legacyAssets.join(', ')}），如需收拢跨仓规范可让 Agent 按 repo-onboard 技能做 4 桶盘点。`)
+    }
+    return { id, mode: 'local', updated: existingLocalIdx >= 0, sharedEntry, localEntry, legacyAssets }
+  }
+
+  if (!looksLikeGitRemote(target)) {
+    throw new Error(`未找到本地目录且不是有效的 Git 远端地址：${target}`)
+  }
+
+  const repo = target
+  const repoLeaf = repo.replace(/[/\\]+$/, '').replace(/\.git$/i, '').split(/[/:]/).filter(Boolean).pop() || 'repo'
+  const existingExampleByRepo = exampleConfig.projects.find(
+    p => p.repo && normalizeRepoComparisonKey(p.repo) === normalizeRepoComparisonKey(repo),
+  )
+  const takenIds = new Set(
+    [...exampleConfig.projects, ...localConfig.projects]
+      .map(p => p.id)
+      .filter(existingId => existingId !== existingExampleByRepo?.id),
+  )
+  const id = options.id?.trim() || existingExampleByRepo?.id || uniqueDerivedId(deriveProjectId(repoLeaf, repo), takenIds)
+  const existingExampleIdx = exampleConfig.projects.findIndex(p => p.id === id)
+  const existingExample = existingExampleIdx >= 0 ? exampleConfig.projects[existingExampleIdx] : null
+  const existingLocalIdx = localConfig.projects.findIndex(p => p.id === id)
+  const existingLocal = existingLocalIdx >= 0 ? localConfig.projects[existingLocalIdx] : null
+
+  const name = options.name?.trim() || existingExample?.name || existingLocal?.name || repoLeaf || id
+  const takenSharedPaths = new Set(
+    exampleConfig.projects.filter((_, idx) => idx !== existingExampleIdx).map(p => p.path),
+  )
+  const desiredShared = options.path
+    ? (normalizePortableExamplePath(options.path) || toPortableExamplePath(options.path, id))
+    : (existingExample?.path || toPortableExamplePath(`../${repoLeaf}`, id))
+  const sharedPath = uniquePortablePath(desiredShared, id, takenSharedPaths)
+  const localStoredPath = options.path?.trim() || existingLocal?.path || sharedPath
+
+  const defaultBranch = options.branch !== undefined ? (options.branch.trim() || undefined) : (existingExample?.defaultBranch ?? existingLocal?.defaultBranch)
+  const note = options.note !== undefined ? (options.note.trim() || undefined) : (existingExample?.note ?? existingLocal?.note)
+  const group = options.group !== undefined ? (options.group.trim() || undefined) : (existingExample?.group ?? existingLocal?.group)
+
+  const sharedEntry = {
+    id,
+    name,
+    path: sharedPath,
+    repo,
+    ...(defaultBranch ? { defaultBranch } : {}),
+    ...(note ? { note } : {}),
+    ...(group ? { group } : {}),
+  }
+  const localEntry = {
+    id,
+    name,
+    path: localStoredPath,
+    repo,
+    ...(defaultBranch ? { defaultBranch } : {}),
+    ...(note ? { note } : {}),
+    ...(group ? { group } : {}),
+  }
+
+  const nextExampleProjects = [...exampleConfig.projects]
+  if (existingExampleIdx >= 0) nextExampleProjects[existingExampleIdx] = sharedEntry
+  else nextExampleProjects.push(sharedEntry)
+
+  const nextLocalProjects = [...localConfig.projects]
+  if (existingLocalIdx >= 0) nextLocalProjects[existingLocalIdx] = localEntry
+  else nextLocalProjects.push(localEntry)
+
+  const validatedExample = validateSharedExampleConfig({ ...exampleConfig, roles: [], projects: nextExampleProjects })
+  const validatedLocal = validateConfig({ ...localConfig, projects: nextLocalProjects })
+
+  await writeFile(examplePath, JSON.stringify(validatedExample, null, 2) + '\n')
+  await writeFile(localPath, JSON.stringify(validatedLocal, null, 2) + '\n')
+  await syncAgentsProjectsBlock(workspaceRoot)
+
+  if (!options.noClone) {
+    await cloneProjects(workspaceRoot, io, { projects: id })
+  } else {
+    await syncLocalWorkspaceFiles(workspaceRoot)
+    io.log(`已登记业务工程 ${id}（${name}）：共享路径 ${sharedPath}｜远端 ${repo}（已跳过克隆，需要时运行 npm run workspace:clone -- --projects ${id}）。`)
+  }
+  return { id, mode: 'remote', cloned: !options.noClone, sharedEntry, localEntry }
+}
+
+function parseSkillFrontmatterSummary(raw, fallbackName) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+  if (!match) return { name: fallbackName, description: '' }
+  const lines = match[1].split(/\r?\n/)
+  let name = fallbackName
+  let description = ''
+  for (let i = 0; i < lines.length; i++) {
+    const nm = lines[i].match(/^name:\s*['"]?([^'"\r\n]+)['"]?\s*$/)
+    if (nm) { name = nm[1].trim(); continue }
+    const dm = lines[i].match(/^description:\s*(.*)$/)
+    if (dm) {
+      const rest = dm[1].trim()
+      if (/^[>|][-+]?$/.test(rest)) {
+        const folded = []
+        for (let j = i + 1; j < lines.length && /^\s+\S/.test(lines[j]); j++) {
+          folded.push(lines[j].trim())
+        }
+        description = folded.join(' ').trim()
+      } else {
+        description = rest.replace(/^['"]|['"]$/g, '').trim()
+      }
+    }
+  }
+  return { name: name || fallbackName, description }
+}
+
+export async function discoverPersonalSkills(workspaceRoot = root, options = {}, io = console) {
+  const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
+  const wsSkillsDir = path.join(canonicalRoot, '.agents/skills')
+  const workspaceSkillNames = new Set()
+  for (const entry of await readdir(wsSkillsDir, { withFileTypes: true }).catch(() => [])) {
+    if (entry.isDirectory() && !entry.name.startsWith('.')) workspaceSkillNames.add(entry.name)
+  }
+
+  const userHome = options.userHome || homedir()
+  const rawSkillDirs = Array.isArray(options.skillDirs) && options.skillDirs.length
+    ? options.skillDirs
+    : [
+        path.join(userHome, '.agents/skills'),
+        path.join(userHome, '.claude/skills'),
+        path.join(userHome, '.codex/skills'),
+      ]
+
+  const scannedDirs = []
+  const seenTargets = new Set()
+  const seenNames = new Set()
+  const skills = []
+
+  for (const rawDir of rawSkillDirs) {
+    const resolvedRoot = path.resolve(rawDir)
+    const rootInfo = await stat(resolvedRoot).catch(() => null)
+    if (!rootInfo?.isDirectory()) continue
+    scannedDirs.push(resolvedRoot)
+
+    const entries = await readdir(resolvedRoot, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue
+      const entryPath = path.join(resolvedRoot, entry.name)
+      const entryStat = await lstat(entryPath).catch(() => null)
+      if (!entryStat || (!entryStat.isDirectory() && !entryStat.isSymbolicLink())) continue
+      const isSymlink = entryStat.isSymbolicLink()
+      const canonicalSkillDir = await realpath(entryPath).catch(() => null)
+      if (!canonicalSkillDir || !isOutsideWorkspace(canonicalRoot, canonicalSkillDir)) continue
+      if (seenTargets.has(canonicalSkillDir)) continue
+
+      const skillFile = path.join(canonicalSkillDir, 'SKILL.md')
+      const fileInfo = await lstat(skillFile).catch(() => null)
+      if (!fileInfo || !fileInfo.isFile() || fileInfo.isSymbolicLink() || fileInfo.size > 262_144) continue
+      seenTargets.add(canonicalSkillDir)
+
+      const raw = await readFile(skillFile, 'utf8').catch(() => '')
+      const meta = parseSkillFrontmatterSummary(raw, entry.name)
+      if (seenNames.has(meta.name)) continue
+      seenNames.add(meta.name)
+      const inWorkspace = workspaceSkillNames.has(meta.name) || workspaceSkillNames.has(entry.name)
+      const status = inWorkspace
+        ? 'in-workspace'
+        : (isSymlink ? 'installed-link' : 'personal-candidate')
+
+      skills.push({
+        name: meta.name,
+        dirName: entry.name,
+        description: meta.description,
+        sourceDir: entryPath,
+        canonicalPath: canonicalSkillDir,
+        isSymlink,
+        status,
+      })
+    }
+  }
+
+  const orderRank = { 'personal-candidate': 0, 'installed-link': 1, 'in-workspace': 2 }
+  skills.sort((a, b) => (orderRank[a.status] - orderRank[b.status]) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  const promotableCount = skills.filter(item => item.status === 'personal-candidate').length
+  const result = { scannedDirs, total: skills.length, promotable: promotableCount, skills }
+
+  if (options.json) {
+    io.log(JSON.stringify(result, null, 2))
+  } else if (!options.silent) {
+    io.log(`本机技能目录盘点：${scannedDirs.join('、') || '（未发现个人技能目录）'}（共 ${skills.length} 个技能，可迁入团队空间共享 ${promotableCount} 个）`)
+    for (const item of skills) {
+      const badge = item.status === 'personal-candidate'
+        ? '[个人自建·可迁入共享]'
+        : (item.status === 'installed-link' ? '[外部链接·保持全局]' : '[已在空间]')
+      const desc = item.description ? ` — ${item.description.slice(0, 80)}${item.description.length > 80 ? '…' : ''}` : ''
+      io.log(`- ${badge} ${item.name}（${item.sourceDir}）${desc}`)
+    }
+  }
+  return result
+}
+
+const PRE_PUSH_MARKER = '# Managed by ai-workspace: pre-push gate'
+
+export async function installGitHooks(workspaceRoot = root, options = {}, io = console) {
+  const res = spawnSync('git', ['rev-parse', '--git-path', 'hooks'], { cwd: workspaceRoot, encoding: 'utf8' })
+  if (res.status !== 0 || !(res.stdout || '').trim()) {
+    throw new Error('当前目录不是有效的 Git 仓库，无法配置 Git 钩子')
+  }
+  const hooksDir = path.resolve(workspaceRoot, res.stdout.trim())
+  const hookPath = path.join(hooksDir, 'pre-push')
+  const existingInfo = await lstat(hookPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (existingInfo?.isSymbolicLink()) {
+    throw new Error('检测到 .git/hooks/pre-push 为符号链接，出于安全考虑未修改')
+  }
+  const existingRaw = existingInfo ? await readFile(hookPath, 'utf8') : null
+  const isManaged = existingRaw !== null && existingRaw.includes(PRE_PUSH_MARKER)
+
+  if (options.remove) {
+    if (!existingInfo) {
+      io.log('当前未安装 pre-push 自动检查钩子，无需移除。')
+      return { removed: false }
+    }
+    if (!isManaged) {
+      throw new Error('当前 pre-push 钩子并非由 ai-workspace 创建，为防误删已保留原文件')
+    }
+    await unlink(hookPath)
+    io.log('已移除 ai-workspace 推送前自动检查钩子。')
+    return { removed: true, hookPath }
+  }
+
+  if (existingInfo && !isManaged && !options.force) {
+    throw new Error('已存在自定义 pre-push 钩子；如需覆盖请传入 --force，或手动将 npm run check:workspace && npm run check:content 合入现有钩子')
+  }
+
+  await mkdir(hooksDir, { recursive: true })
+  const script = [
+    '#!/bin/sh',
+    PRE_PUSH_MARKER,
+    'set -e',
+    'echo "[ai-workspace] 推送前自动校验空间配置与文档链接..."',
+    'npm run check:workspace',
+    'npm run check:content',
+    '',
+  ].join('\n')
+  await writeFile(hookPath, script, { mode: 0o755 })
+  await chmod(hookPath, 0o755)
+  io.log('已启用 Git pre-push 自动门禁（推送前自动跑 check:workspace 与 check:content；卸载运行 npm run workspace:hooks -- --remove）。')
+  return { installed: true, hookPath }
+}
+
 function parseCliArgs(argv) {
   const flags = new Set()
+  const positionals = []
   let projects = null
   const dirs = []
+  const named = {}
+  const valueFlags = new Set(['id', 'name', 'path', 'repo', 'branch', 'note', 'group'])
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--projects' || arg === '-p') { projects = argv[++i] ?? ''; continue }
     if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
     if (arg === '--dir' || arg === '-d') { if (argv[i + 1]) dirs.push(argv[++i]); continue }
     if (arg.startsWith('--dir=')) { const val = arg.slice('--dir='.length); if (val) dirs.push(val); continue }
-    flags.add(arg)
+    if (arg.startsWith('--')) {
+      const eqIdx = arg.indexOf('=')
+      if (eqIdx !== -1) {
+        const key = arg.slice(2, eqIdx)
+        if (valueFlags.has(key)) { named[key] = arg.slice(eqIdx + 1); continue }
+      } else {
+        const key = arg.slice(2)
+        if (valueFlags.has(key)) { named[key] = argv[++i] ?? ''; continue }
+      }
+      flags.add(arg)
+      continue
+    }
+    if (arg.startsWith('-')) { flags.add(arg); continue }
+    positionals.push(arg)
   }
-  return { flags, projects, dirs }
+  return { flags, positionals, projects, dirs, named }
 }
 
 async function main(command) {
-  const { flags, projects, dirs } = parseCliArgs(process.argv.slice(3))
+  const { flags, positionals, projects, dirs, named } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
     await startCommand(root, console, { fetch: flags.has('--fetch') })
     return
   }
+  if (command === 'add') {
+    await addProject(root, positionals[0] || '', {
+      ...named,
+      noClone: flags.has('--no-clone'),
+    }, console)
+    return
+  }
+  if (command === 'hooks') {
+    await installGitHooks(root, {
+      remove: flags.has('--remove'),
+      force: flags.has('--force'),
+    }, console)
+    return
+  }
   if (command === 'discover') {
-    await discoverProjects(root, { dirs, json: flags.has('--json') }, console)
+    if (flags.has('--skills')) {
+      await discoverPersonalSkills(root, { skillDirs: dirs, json: flags.has('--json') }, console)
+    } else {
+      await discoverProjects(root, { dirs, json: flags.has('--json') }, console)
+    }
     return
   }
   if (command === 'role') {
@@ -1064,7 +1544,7 @@ async function main(command) {
     console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|discover [--dir <目录>] [--json]|start [--fetch]|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--remove]|start [--fetch]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

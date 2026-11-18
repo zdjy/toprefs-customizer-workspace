@@ -2,6 +2,7 @@ import registry from './roles.json' with { type: 'json' }
 export const roleDefinitions = registry.roles
 export const AGENTS_PROJECTS_BEGIN = '<!-- BEGIN ai-workspace managed projects -->'
 export const AGENTS_PROJECTS_END = '<!-- END ai-workspace managed projects -->'
+export const PROJECTS_GROUP_THRESHOLD = 15
 
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
 function fields(value, allowed, label) {
@@ -18,6 +19,12 @@ function validateBranch(branch, id) {
 function validateNote(note, id) {
   if (!nonempty(note) || /[\r\n\0]/.test(note) || note.length > 500) throw new Error(`项目 ${id} 的 note 备注无效（须为 500 字以内的单行非空文本）`)
 }
+function validateGroup(group, id) {
+  const trimmed = typeof group === 'string' ? group.trim() : ''
+  if (!trimmed || /[\r\n\0/\\]|\.\.|^\./.test(trimmed) || trimmed.length > 64) {
+    throw new Error(`项目 ${id} 的 group 分组名无效（须为 64 字以内的单行非空文本，且不含路径分隔符）`)
+  }
+}
 export function validateConfig(config) {
   fields(config, ['$schema', 'version', 'workspace', 'projects', 'roles', 'role'], '配置')
   if (config.$schema !== undefined && typeof config.$schema !== 'string') throw new Error('$schema 必须为字符串')
@@ -30,7 +37,7 @@ export function validateConfig(config) {
   if (!Array.isArray(roles) || roles.some(role => typeof role !== 'string' || !Object.hasOwn(roleDefinitions, role)) || new Set(roles).size !== roles.length) throw new Error('roles 必须为不重复的有效角色数组')
   const ids = new Set(), paths = new Set()
   for (const project of config.projects) {
-    fields(project, ['id', 'name', 'path', 'repo', 'defaultBranch', 'note'], 'project')
+    fields(project, ['id', 'name', 'path', 'repo', 'defaultBranch', 'note', 'group'], 'project')
     if (typeof project.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.id)) throw new Error('项目 id 必须为小写字母、数字和连字符')
     if (ids.has(project.id)) throw new Error(`项目 id 重复：${project.id}`)
     ids.add(project.id)
@@ -38,10 +45,11 @@ export function validateConfig(config) {
     if (project.repo !== undefined) validateRepo(project.repo, project.id)
     if (project.defaultBranch !== undefined) validateBranch(project.defaultBranch, project.id)
     if (project.note !== undefined) validateNote(project.note, project.id)
+    if (project.group !== undefined) validateGroup(project.group, project.id)
     if (paths.has(project.path)) throw new Error(`项目 ${project.id} 与其他项目路径重复`)
     paths.add(project.path)
   }
-  return { ...(config.$schema ? { $schema: config.$schema } : {}), version: 1, workspace: { ...config.workspace }, roles: [...roles], projects: config.projects.map(project => ({ ...project })) }
+  return { ...(config.$schema ? { $schema: config.$schema } : {}), version: 1, workspace: { ...config.workspace }, roles: [...roles], projects: config.projects.map(project => ({ ...project, ...(project.group !== undefined ? { group: project.group.trim() } : {}) })) }
 }
 
 export function normalizePortableExamplePath(rawPath) {
@@ -114,6 +122,7 @@ export function buildSharedExampleConfig(localConfig, existingExampleConfig = nu
       ...(project.repo ? { repo: project.repo } : {}),
       ...(project.defaultBranch ? { defaultBranch: project.defaultBranch } : {}),
       ...(project.note ? { note: project.note } : {}),
+      ...(project.group ? { group: project.group } : {}),
     }
   })
   return validateSharedExampleConfig({
@@ -144,6 +153,7 @@ export function mergeSharedMetadataIntoLocal(localConfig, exampleConfig, selecte
       && sameOptionalField(project.repo, shared.repo)
       && sameOptionalField(project.defaultBranch, shared.defaultBranch)
       && sameOptionalField(project.note, shared.note)
+      && sameOptionalField(project.group, shared.group)
     ) {
       return project
     }
@@ -156,6 +166,7 @@ export function mergeSharedMetadataIntoLocal(localConfig, exampleConfig, selecte
       ...(shared.repo ? { repo: shared.repo } : {}),
       ...(shared.defaultBranch ? { defaultBranch: shared.defaultBranch } : {}),
       ...(shared.note ? { note: shared.note } : {}),
+      ...(shared.group ? { group: shared.group } : {}),
     }
   })
   return {
@@ -165,13 +176,63 @@ export function mergeSharedMetadataIntoLocal(localConfig, exampleConfig, selecte
   }
 }
 
-function formatManagedProjectLine(project) {
+export function toGroupFileSlug(groupLabel, usedSlugs = new Set()) {
+  const raw = String(groupLabel || '未分组').trim()
+  const base = raw
+    .toLowerCase()
+    .replace(/[:*?"<>|/\\\s.#%?\[\]()]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'group'
+  let slug = base
+  let n = 2
+  while (usedSlugs.has(slug)) slug = `${base}-${n++}`
+  usedSlugs.add(slug)
+  return slug
+}
+
+function groupProjectsForAgents(projects) {
   const clean = value => String(value).replace(/[\r\n]+/g, ' ').trim()
-  const parts = [`\`${project.id}\`（${clean(project.name)}）：默认路径 \`${clean(project.path)}\``]
+  const byLabel = new Map()
+  for (const project of projects) {
+    const label = project.group ? clean(project.group) : '未分组'
+    if (!byLabel.has(label)) byLabel.set(label, [])
+    byLabel.get(label).push(project)
+  }
+  const usedSlugs = new Set()
+  const out = []
+  for (const [label, items] of byLabel.entries()) {
+    const slug = toGroupFileSlug(label, usedSlugs)
+    out.push({ label, slug, filePath: `code/groups/${slug}.md`, projects: items })
+  }
+  return out
+}
+
+function formatManagedProjectLine(project, { showGroup = false } = {}) {
+  const clean = value => String(value).replace(/[\r\n]+/g, ' ').trim()
+  const title = showGroup && project.group ? `${clean(project.name)}，分组 \`${clean(project.group)}\`` : clean(project.name)
+  const parts = [`\`${project.id}\`（${title}）：默认路径 \`${clean(project.path)}\``]
   if (project.repo) parts.push(`远端 \`${project.repo}\`${project.defaultBranch ? `（分支 \`${project.defaultBranch}\`）` : ''}`)
   else if (project.defaultBranch) parts.push(`分支 \`${project.defaultBranch}\``)
   const head = parts.join('｜')
   return `  - ${project.note ? `${head} — ${clean(project.note)}` : head}`
+}
+
+export function buildAgentsProjectsGroupFiles(exampleConfig) {
+  const validated = validateConfig(exampleConfig)
+  if (validated.projects.length <= PROJECTS_GROUP_THRESHOLD) return {}
+  const groups = groupProjectsForAgents(validated.projects)
+  const files = {}
+  for (const group of groups) {
+    files[group.filePath] = [
+      `# ${group.label} — 共享业务工程清单`,
+      '',
+      '> 本文件由 `npm run workspace:init`（或 `workspace:add`）根据 `code/projects.example.json` 自动生成，请勿手改；本机路径覆盖见 `code/projects.local.json`。',
+      '',
+      `- 关联工程（共 ${group.projects.length} 个）：`,
+      ...group.projects.map(project => formatManagedProjectLine(project, { showGroup: false })),
+      '',
+    ].join('\n')
+  }
+  return files
 }
 
 export function renderAgentsProjectsBlock(exampleConfig) {
@@ -179,14 +240,27 @@ export function renderAgentsProjectsBlock(exampleConfig) {
   if (!validated.projects.length) {
     return [
       AGENTS_PROJECTS_BEGIN,
-      '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程可在网页「空间配置」同步共享清单，或写该文件后跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
+      '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程跑 `npm run workspace:add -- <路径或Git地址>` 或在网页「空间配置」同步共享清单；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。',
+      AGENTS_PROJECTS_END,
+    ].join('\n')
+  }
+  if (validated.projects.length > PROJECTS_GROUP_THRESHOLD) {
+    const groups = groupProjectsForAgents(validated.projects)
+    return [
+      AGENTS_PROJECTS_BEGIN,
+      `- 共享业务工程速览（共 ${validated.projects.length} 个仓库，已超 ${PROJECTS_GROUP_THRESHOLD} 个自动按组折叠；真源为 \`code/projects.example.json\`，勿手改本块与 \`code/groups/\`；按需读取对应分组清单，缺仓跑 \`npm run workspace:clone -- --projects <工程ID>\`；本机覆盖见 \`code/projects.local.json\`）：`,
+      ...groups.map(group => {
+        const preview = group.projects.slice(0, 3).map(project => `\`${project.id}\``).join('、')
+        const suffix = group.projects.length > 3 ? ' 等' : ''
+        return `  - **${group.label}**（${group.projects.length} 个：${preview}${suffix}）：见 [${group.filePath}](${group.filePath})`
+      }),
       AGENTS_PROJECTS_END,
     ].join('\n')
   }
   return [
     AGENTS_PROJECTS_BEGIN,
-    '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；只在任务需要且本机没有目标仓时跑 `npm run workspace:clone -- --projects <工程ID>`，共享清单变更后跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：',
-    ...validated.projects.map(formatManagedProjectLine),
+    '- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；只在任务需要且本机没有目标仓时跑 `npm run workspace:clone -- --projects <工程ID>`，新增工程跑 `npm run workspace:add -- <路径或Git地址>`；本机覆盖见 `code/projects.local.json`）：',
+    ...validated.projects.map(project => formatManagedProjectLine(project, { showGroup: true })),
     AGENTS_PROJECTS_END,
   ].join('\n')
 }

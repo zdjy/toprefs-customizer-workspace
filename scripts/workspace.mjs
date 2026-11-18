@@ -351,7 +351,7 @@ export async function ensureChildAgentEntry(targetDir, workspaceRoot = root, pro
     if (existingInfo.isFile() && !existingInfo.isSymbolicLink()) {
       const content = await readFile(agentsPath, 'utf8').catch(() => '')
       if (!/AGENTS\.md/.test(content)) {
-        io.log(`提示：业务工程 ${project.id || path.basename(targetDir)} 已有根 AGENTS.md（未覆盖），请确认顶部包含指向 ${entryLink} 的回指链接。`)
+        io.log(`提示：业务工程 ${project.id || path.basename(targetDir)} 已有根 AGENTS.md（未覆盖），请确认顶部包含指向 ${entryLink} 的回指链接；若为首次纳管存量老仓，可按 .agents/skills/repo-onboard/SKILL.md 做 4 桶资产盘点去重。`)
       }
     }
     return false

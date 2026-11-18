@@ -285,7 +285,7 @@ test('cloneProjects auto-scaffolds minimal AGENTS.md/CLAUDE.md when missing, pre
   // 2. Existing AGENTS.md & CLAUDE.md are never overwritten, only hinted
   assert.equal(await readFile(path.join(temp, 'business/AGENTS.md'), 'utf8'), '# 独立素材规范\n严禁覆盖本文件。\n')
   assert.equal(await readFile(path.join(temp, 'business/CLAUDE.md'), 'utf8'), '# Custom Claude\n')
-  assert.match(logs.join('\n'), /已有根 AGENTS\.md（未覆盖）/)
+  assert.match(logs.join('\n'), /已有根 AGENTS\.md（未覆盖）[\s\S]*\.agents\/skills\/repo-onboard\/SKILL\.md/)
 
   // 3. .codex/config.toml preserves user keys and appends writable_roots idempotently
   const codexToml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')

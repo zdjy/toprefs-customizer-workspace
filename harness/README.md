@@ -41,7 +41,7 @@ npm run dev
 
 复制 `code/projects.example.json` 的 `workspace:init` 创建本地配置、建立 `.claude/skills` 跨平台技能链接，并将共享工程速览同步进 `AGENTS.md` 受管块，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可运行 `npm run workspace:clone`（或 `-- --projects <id>` 按需挑仓）克隆缺失工程、按 `id` 增量同步到 `projects.local.json`、为缺少根 `AGENTS.md` 的工程自动补建回指入口（已有文件不覆盖），并同步生成本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`。没有关联工程时，空列表合法。
 
-首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`，再运行 `workspace:check`。日常跨仓研发推荐优先从本 workspace（大本营）启动会话，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（支持任意工具已切好的空间 Worktree `isolate` 就地补切业务仓，或 `create` 一键成套创建空间+业务仓分身）隔离执行。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
+首次关联业务工程时按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`（接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢），再运行 `workspace:check`。日常跨仓研发推荐优先从本 workspace（大本营）启动会话，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（支持任意工具已切好的空间 Worktree `isolate` 就地补切业务仓，或 `create` 一键成套创建空间+业务仓分身）隔离执行。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
 
 ## 任务闭环
 

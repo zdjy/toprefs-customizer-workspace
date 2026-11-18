@@ -909,7 +909,7 @@
         ],
         "title": "Workspace AI 新范式介绍",
         "topic": "空间方法论",
-        "updated": "2026-11-17"
+        "updated": "2026-11-18"
       },
       "headings": [
         "为什么需要 workspace",
@@ -923,7 +923,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "97c36acf8aea67f2a3c3caffb769ead07b0490099d46adcf94f9ada2f9a3bc1a"
+      "content_hash": "a0e6f36cc0510936d11442ad8bb9fcbf58c0e28dd295e3abee7f5e7ae092eeeb"
     },
     {
       "slug": "workspace-harness",

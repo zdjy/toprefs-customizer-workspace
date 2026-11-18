@@ -41,6 +41,8 @@
 
 授权只在当前页面会话有效，可点击“解除绑定”撤销；刷新页面或重启服务后重新授权。需要配置其他 workspace 时，从该空间启动开发服务并打开其地址。此服务仅接受本机、同源请求，不接收任意文件路径；生产静态站点继续使用文件夹授权或导入、下载方式。
 
+接入外部工具前，参阅[使用指南的「首次接入外部工具（MCP）」](../src/content/00-开始阅读/02-Workspace-AI新范式介绍.md)，确认凭据加载、桥接限制和只读验收步骤。
+
 ## 工程边界
 
 `workspace:check` 与常规读写仅校验配置和目录（并同步本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），不静默触发 clone、安装依赖、执行脚本或修改业务仓库；仅在运行 `npm run workspace:clone`（含 Agent 执行跨仓任务发现目标工程缺失时按需调用）时克隆已声明 `repo` 的缺失工程（已存在目录自动跳过），并在目标仓库缺少根 `AGENTS.md` 时自动补建指向本空间的最小 `AGENTS.md` 与 `CLAUDE.md` 回指入口（已有文件绝不覆盖；纳管含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢）。开始业务任务时先读取目标仓库自己的 Agent 约定，具体实现、构建、测试和提交均在目标仓库完成。

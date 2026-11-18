@@ -48,6 +48,6 @@ export const CODEX_MCP_END: string
 export function validateMcpConfig(config: unknown): McpConfig
 export function renderCodexMcpBlock(
   mcpConfig: unknown,
-  options?: { skipNames?: Set<string>; resolveCwd?: (cwd: string) => string },
+  options?: { skipNames?: Set<string>; resolveCwd?: (cwd: string) => string; warn?: (message: string) => void },
 ): string
 export function sanitizeGitRemoteUrl(rawUrl: unknown): string | null

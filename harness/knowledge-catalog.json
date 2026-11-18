@@ -916,6 +916,7 @@
         "目录怎么分工",
         "页面配置入口",
         "第一次使用",
+        "首次接入外部工具（MCP）",
         "代码仓库怎么配置",
         "不同角色如何进入",
         "harness 怎么配置",
@@ -923,7 +924,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "a96c3dfbe2639e4745e25dbdb7c97ba90db5bab5eaff43fda86ced399e0d1211"
+      "content_hash": "fe57c6d6f1046a4faadb3fd31ab4ec53f7395d3f4fbbd5989df45a3fe02dc980"
     },
     {
       "slug": "workspace-harness",

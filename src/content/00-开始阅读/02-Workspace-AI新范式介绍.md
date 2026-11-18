@@ -65,6 +65,14 @@ npm run dev
 
 `workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，运行 `npm run workspace:clone`（支持 `-- --projects <id>` 按需挑仓）可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖；周边已有现成 Git 仓库时可先运行 `npm run workspace:discover` 只读探查候选清单，中途纳管含历史文档或规则的存量老仓时按内置 `.agents/skills/repo-onboard/SKILL.md` 做 4 桶盘点收拢），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml`（含跨仓 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace` 打通多端跨仓与外部业务工具体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话，开工先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检关联业务仓分支、脏改动与远端时效；多窗口并发改代码时使用 `npm run workspace:worktree`（工具已切空间分身时跑 `isolate --projects <id>` 就地补切业务仓，尚未切分身时跑 `create <标识> --projects <id>` 成套创建，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
+## 首次接入外部工具（MCP）
+
+没有外部工具需求时，保持 `.mcp.json` 为空配置即可。需要接入时：
+
+1. 共享配置只写占位符，`.env.example` 只列变量名。复制为 `.env` 不代表已加载；确认**启动 Agent 的进程**能读取变量，尤其是从桌面图标启动时。不要打印密钥来验证。
+2. 按连接器文档选择传密钥的方式：本地 stdio 优先用 `env` 的同名 `${ENV_VAR}`，HTTP 优先用认证请求头。运行 `npm run workspace:init` 同步，再用 `npm run workspace:check` 检查。留意终端提示：Codex 桥接会原样写入 `args` 占位符，不负责展开；旧式 `sse` 服务不会同步到 Codex。
+3. 凭据只授予本次任务所需的最小权限，首次接入优先只读；如果连接器支持工具筛选，只启用需要的读操作。用 Agent 读取一条已知 Issue 或一篇指定文档来验收。生成配置不等于已连通，创建 PR 等写操作需要单独授权。
+
 ## 代码仓库怎么配置
 
 修改 `code/projects.local.json`。以下是完整 JSON 示例，路径需要换成本机的真实工程位置：

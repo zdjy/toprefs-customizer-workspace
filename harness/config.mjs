@@ -218,13 +218,13 @@ function hasEmbeddedUrlCredentials(value) {
   return /^[a-z][a-z0-9+.-]*:\/\/[^/\s]*@/i.test(value)
 }
 
-function assertSafeMcpString(value, context) {
+function assertSafeMcpString(value, context, hint = "请使用纯 ${ENV_VAR} 占位符并在本机配置凭据") {
   if (/[\0\r\n]/.test(value)) throw new Error(`${context} 不得包含换行或空字符`)
   if (ENV_FALLBACK_SYNTAX.test(value)) {
-    throw new Error(`${context} 不得在环境变量占位符中内联默认值（请改为纯 \${ENV_VAR} 并在本机配置凭据）`)
+    throw new Error(`${context} 不得在环境变量占位符中内联默认值；${hint}`)
   }
   if (RAW_SECRET_VALUE_RE.test(value.trim()) || /^Bearer\s+(?!\$\{[A-Za-z_][A-Za-z0-9_]*\}$)\S+/i.test(value.trim())) {
-    throw new Error(`${context} 疑似硬编码明文凭据，请改用 \${ENV_VAR} 环境变量占位符`)
+    throw new Error(`${context} 疑似硬编码明文凭据；${hint}`)
   }
   if (hasEmbeddedUrlCredentials(value.trim())) {
     throw new Error(`${context} 的 URL 不得内嵌用户名或凭据`)
@@ -260,22 +260,23 @@ function validateMcpArgs(args, name) {
   if (!Array.isArray(args) || args.some(item => typeof item !== "string")) {
     throw new Error(`MCP 服务 ${name} 的 args 必须为字符串数组`)
   }
+  const hint = "请通过连接器支持的 env 传入凭据，不要使用 args 传密钥"
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
-    assertSafeMcpString(arg, `MCP 服务 ${name} 的 args[${i}]`)
+    assertSafeMcpString(arg, `MCP 服务 ${name} 的 args[${i}]`, hint)
     const eqMatch = arg.match(/^--([A-Za-z0-9_-]+)=(.*)$/)
     if (eqMatch && isSensitiveFieldName(eqMatch[1]) && !ENV_PLACEHOLDER_EXACT.test(eqMatch[2])) {
-      throw new Error(`MCP 服务 ${name} 的参数 --${eqMatch[1]} 不得硬编码凭据，请改用 \${ENV_VAR}`)
+      throw new Error(`MCP 服务 ${name} 的参数 --${eqMatch[1]} 不得硬编码凭据；${hint}`)
     }
     if ((arg === "-e" || arg === "--env") && typeof args[i + 1] === "string") {
       const envPair = args[i + 1].match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
       if (envPair && isSensitiveFieldName(envPair[1]) && !ENV_PLACEHOLDER_EXACT.test(envPair[2])) {
-        throw new Error(`MCP 服务 ${name} 的环境变量参数 ${envPair[1]} 不得硬编码凭据，请改用 \${${envPair[1]}}`)
+        throw new Error(`MCP 服务 ${name} 的环境变量参数 ${envPair[1]} 不得硬编码凭据；${hint}`)
       }
     }
     const flagMatch = arg.match(/^--([A-Za-z0-9_-]+)$/)
     if (flagMatch && isSensitiveFieldName(flagMatch[1]) && typeof args[i + 1] === "string" && !args[i + 1].startsWith("-") && !ENV_PLACEHOLDER_EXACT.test(args[i + 1])) {
-      throw new Error(`MCP 服务 ${name} 的参数 ${arg} 不得硬编码凭据，请改用 \${ENV_VAR}`)
+      throw new Error(`MCP 服务 ${name} 的参数 ${arg} 不得硬编码凭据；${hint}`)
     }
   }
   return [...args]
@@ -395,11 +396,18 @@ export function renderCodexMcpBlock(mcpConfig, options = {}) {
   const sections = []
 
   for (const [name, spec] of Object.entries(validated.mcpServers)) {
-    if (spec.disabled || spec.type === "sse" || skipNames.has(name)) continue
+    if (spec.disabled || skipNames.has(name)) continue
+    if (spec.type === "sse") {
+      options.warn?.(`MCP 服务 ${name} 使用 SSE，未同步到 Codex；如需同步，请选择连接器支持的 HTTP 或 stdio 配置。`)
+      continue
+    }
     const lines = [`[mcp_servers.${name}]`]
     if (spec.command !== undefined) {
       lines.push(`command = ${JSON.stringify(spec.command)}`)
       if (spec.args?.length) {
+        if (spec.args.some(arg => /\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(arg))) {
+          options.warn?.(`MCP 服务 ${name} 的 args 含环境变量占位符，桥接会原样写入，不负责展开；请通过连接器支持的 env 传入凭据。`)
+        }
         lines.push(`args = [${spec.args.map(arg => JSON.stringify(arg)).join(", ")}]`)
       }
       if (spec.cwd) {

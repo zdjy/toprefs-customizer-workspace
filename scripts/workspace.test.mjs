@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { execFileSync } from 'node:child_process'
-import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects } from './workspace.mjs'
@@ -451,6 +451,34 @@ test('validateSharedExampleConfig and buildSharedExampleConfig sanitize personal
   })
 })
 
+test('init and check warn about Codex MCP compatibility without logging argument values', async () => fixture(async (_temp, root) => {
+  for (const dir of ['scripts', 'harness']) await mkdir(path.join(root, dir))
+  for (const file of ['scripts/workspace.mjs', 'harness/config.mjs', 'harness/roles.json']) {
+    await copyFile(new URL(`../${file}`, import.meta.url), path.join(root, file))
+  }
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([])))
+  const servers = {
+    local: { command: 'example', args: ['--option=${PRIVATE_ARG}', 'not-for-logs'] },
+    legacy: { type: 'sse', url: 'https://example.org/events' },
+    off: { type: 'sse', url: 'https://example.org/off', disabled: true },
+  }
+  for (const mcpServers of [{}, servers]) {
+    await writeFile(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers }))
+    for (const cmd of ['init', 'check']) {
+      const { status, stderr } = spawnSync(process.execPath, ['scripts/workspace.mjs', cmd], { cwd: root, encoding: 'utf8' })
+      assert.equal(status, 0, stderr)
+      if (mcpServers === servers) {
+        assert.match(stderr, /local.*args.*原样写入/)
+        assert.match(stderr, /legacy.*SSE.*未同步到 Codex/)
+        assert.doesNotMatch(stderr, /PRIVATE_ARG|not-for-logs|example\.org|off/)
+        const toml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')
+        assert.ok(toml.includes('--option=${PRIVATE_ARG}'))
+        assert.doesNotMatch(toml, /legacy|off/)
+      } else assert.equal(stderr.trim(), '')
+    }
+  }
+}))
+
 test('validateMcpConfig and syncCodexLocalConfig enforce secret-free .mcp.json and bridge Codex MCP servers', async () => fixture(async (_temp, root) => {
   assert.deepEqual(validateMcpConfig({ mcpServers: {} }), { mcpServers: {} })
 
@@ -485,7 +513,7 @@ test('validateMcpConfig and syncCodexLocalConfig enforce secret-free .mcp.json a
     [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: 'plaintext-token' } } } }, /严禁硬编码明文/],
     [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: '${OTHER_TOKEN}' } } } }, /同名环境变量占位符/],
     [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: '${GITEE_ACCESS_TOKEN:-fallback}' } } } }, /内联默认值/],
-    [{ mcpServers: { bad: { command: 'npx', args: ['--token=abc123'] } } }, /不得硬编码凭据/],
+    [{ mcpServers: { bad: { command: 'npx', args: ['--token=abc123'] } } }, /不得硬编码凭据.*env.*不要使用 args/],
     [{ mcpServers: { bad: { command: 'npx', env: { CUSTOM_FIELD: 'ghp_1234567890abcdefghijklmnop' } } } }, /明文凭据/],
     [{ mcpServers: { bad: { url: 'https://user:pass@mcp.example.com/mcp' } } }, /凭据/],
     [{ mcpServers: { bad: { url: 'https://mcp.example.com/mcp?api_key=secret123' } } }, /查询参数/],

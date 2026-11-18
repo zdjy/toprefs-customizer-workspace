@@ -305,6 +305,7 @@ export async function syncCodexLocalConfig(workspaceRoot = root) {
     nextMcpBlock = renderCodexMcpBlock(mcpState.config, {
       skipNames,
       resolveCwd: cwd => resolveProjectPath(cwd, workspaceRoot),
+      warn: console.warn,
     })
   }
 

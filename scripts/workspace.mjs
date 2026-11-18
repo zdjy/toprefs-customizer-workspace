@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,19 +11,30 @@ import {
   AGENTS_PROJECTS_BEGIN,
   AGENTS_PROJECTS_END,
   validateConfig,
+  toPortableExamplePath,
   validateSharedExampleConfig,
   buildSharedExampleConfig,
   mergeSharedMetadataIntoLocal,
+  CODEX_MCP_BEGIN,
+  CODEX_MCP_END,
   renderAgentsProjectsBlock,
   replaceAgentsProjectsBlock,
+  validateMcpConfig,
+  renderCodexMcpBlock,
+  sanitizeGitRemoteUrl,
 } from '../harness/config.mjs'
 export {
+  CODEX_MCP_BEGIN,
+  CODEX_MCP_END,
   validateConfig,
   validateSharedExampleConfig,
   buildSharedExampleConfig,
   mergeSharedMetadataIntoLocal,
   renderAgentsProjectsBlock,
   replaceAgentsProjectsBlock,
+  validateMcpConfig,
+  renderCodexMcpBlock,
+  sanitizeGitRemoteUrl,
 } from '../harness/config.mjs'
 
 const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
@@ -209,10 +220,56 @@ export async function syncClaudeLocalSettings(workspaceRoot = root) {
   return true
 }
 
+export async function checkMcpConfig(workspaceRoot = root) {
+  const mcpPath = path.join(workspaceRoot, '.mcp.json')
+  const info = await lstat(mcpPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+  if (!info) return null
+  if (info.isSymbolicLink() || !info.isFile()) {
+    throw new Error('.mcp.json 必须为普通文件，不能使用符号链接')
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(await readFile(mcpPath, 'utf8'))
+  } catch {
+    throw new Error('.mcp.json 无法读取或 JSON 格式无效')
+  }
+  return validateMcpConfig(parsed)
+}
+
+function extractManagedTomlBlock(raw, beginMarker, endMarker) {
+  const startIdx = raw.indexOf(beginMarker)
+  const endIdx = startIdx === -1 ? -1 : raw.indexOf(endMarker, startIdx + beginMarker.length)
+  if (startIdx === -1 || endIdx === -1) {
+    return { found: false, block: '', rest: raw }
+  }
+  const block = raw.slice(startIdx, endIdx + endMarker.length)
+  const prefix = raw.slice(0, startIdx).replace(/\s+$/, '')
+  const suffix = raw.slice(endIdx + endMarker.length).replace(/^\s+/, '')
+  const rest = [prefix, suffix].filter(Boolean).join('\n\n')
+  return { found: true, block, rest }
+}
+
+function findManualCodexMcpNames(unmanagedToml) {
+  const names = new Set()
+  const re = /^\s*\[mcp_servers\.(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([A-Za-z0-9_-]+))(?:\.|\])/gm
+  let match
+  while ((match = re.exec(unmanagedToml)) !== null) {
+    const name = match[1] || match[2] || match[3]
+    if (name) names.add(name)
+  }
+  return names
+}
+
 export async function syncCodexLocalConfig(workspaceRoot = root) {
   const loaded = await loadEffectiveExternalProjects(workspaceRoot)
-  if (!loaded) return false
-  const { dirs } = loaded
+  let mcpState = { valid: true, config: null }
+  try {
+    mcpState = { valid: true, config: await checkMcpConfig(workspaceRoot) }
+  } catch {
+    mcpState = { valid: false, config: null }
+  }
+  if (!loaded && !mcpState.config) return false
+
   const codexDir = path.join(workspaceRoot, '.codex')
   const configPath = path.join(codexDir, 'config.toml')
   const dirInfo = await lstat(codexDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
@@ -220,8 +277,17 @@ export async function syncCodexLocalConfig(workspaceRoot = root) {
   const fileInfo = await lstat(configPath).catch(err => { if (err.code === 'ENOENT') return null; throw err })
   if (fileInfo?.isSymbolicLink()) return false
 
-  const block = dirs.length
-    ? [
+  const existingRaw = fileInfo ? await readFile(configPath, 'utf8') : ''
+  const rootsExtracted = extractManagedTomlBlock(existingRaw, CODEX_MANAGED_BEGIN, CODEX_MANAGED_END)
+  const mcpExtracted = extractManagedTomlBlock(rootsExtracted.rest, CODEX_MCP_BEGIN, CODEX_MCP_END)
+  const unmanaged = mcpExtracted.rest.trim()
+
+  const dirs = loaded ? loaded.dirs : []
+  let nextRootsBlock = ''
+  if (!loaded) {
+    nextRootsBlock = rootsExtracted.block
+  } else if (dirs.length && !/^\s*\[sandbox_workspace_write(?:\.|\])/m.test(unmanaged)) {
+    nextRootsBlock = [
       CODEX_MANAGED_BEGIN,
       '[sandbox_workspace_write]',
       'writable_roots = [',
@@ -229,44 +295,30 @@ export async function syncCodexLocalConfig(workspaceRoot = root) {
       ']',
       CODEX_MANAGED_END,
     ].join('\n')
-    : ''
-
-  if (!fileInfo) {
-    if (!dirs.length) return false
-    await mkdir(codexDir, { recursive: true })
-    await ensureGitLocalExclude(workspaceRoot, '/.codex/config.toml')
-    await writeFile(configPath, block + '\n')
-    return true
   }
 
-  const existingRaw = await readFile(configPath, 'utf8')
-  const startIdx = existingRaw.indexOf(CODEX_MANAGED_BEGIN)
-  const endIdx = startIdx === -1 ? -1 : existingRaw.indexOf(CODEX_MANAGED_END, startIdx + CODEX_MANAGED_BEGIN.length)
+  let nextMcpBlock = ''
+  if (!mcpState.valid) {
+    nextMcpBlock = mcpExtracted.block
+  } else if (mcpState.config) {
+    const skipNames = findManualCodexMcpNames(unmanaged)
+    nextMcpBlock = renderCodexMcpBlock(mcpState.config, {
+      skipNames,
+      resolveCwd: cwd => resolveProjectPath(cwd, workspaceRoot),
+    })
+  }
 
-  let nextRaw
-  if (startIdx !== -1 && endIdx !== -1) {
-    const prefix = existingRaw.slice(0, startIdx)
-    const suffix = existingRaw.slice(endIdx + CODEX_MANAGED_END.length)
-    if (dirs.length) {
-      nextRaw = prefix + block + (suffix || '\n')
-      if (!nextRaw.endsWith('\n')) nextRaw += '\n'
-    } else {
-      const combined = [prefix.replace(/\s+$/, ''), suffix.replace(/^\s+/, '')].filter(Boolean).join('\n\n')
-      if (!combined) {
-        await unlink(configPath).catch(err => { if (err.code !== 'ENOENT') throw err })
-        await rmdir(codexDir).catch(() => {})
-        return false
-      }
-      nextRaw = combined + '\n'
+  const parts = [unmanaged, nextRootsBlock, nextMcpBlock].filter(Boolean)
+  if (!parts.length) {
+    if (fileInfo) {
+      await unlink(configPath).catch(err => { if (err.code !== 'ENOENT') throw err })
+      await rmdir(codexDir).catch(() => {})
     }
-  } else {
-    if (/^\s*\[sandbox_workspace_write(?:\.|\])/m.test(existingRaw)) return false
-    if (!dirs.length) return false
-    const trimmed = existingRaw.replace(/\s+$/, '')
-    nextRaw = (trimmed ? trimmed + '\n\n' : '') + block + '\n'
+    return false
   }
 
-  if (nextRaw === existingRaw) return false
+  const nextRaw = parts.join('\n\n') + '\n'
+  if (fileInfo && nextRaw === existingRaw) return false
   await mkdir(codexDir, { recursive: true })
   await ensureGitLocalExclude(workspaceRoot, '/.codex/config.toml')
   await writeFile(configPath, nextRaw)
@@ -571,22 +623,246 @@ export async function startCommand(workspaceRoot = root, io = console) {
   io.log(`空间：${name}；角色：${selectedRoles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
 }
 
+const IGNORED_DISCOVER_DIRS = new Set([
+  'node_modules', 'dist', 'dist-ssr', 'build', 'target', 'vendor',
+  'coverage', 'deliverables', 'tmp', 'temp', 'logs', 'out', 'artifacts',
+])
+
+function extractRepoSlug(repoUrl) {
+  if (typeof repoUrl !== 'string' || !repoUrl) return ''
+  const tail = repoUrl.replace(/\.git$/i, '').split(/[/:]/).filter(Boolean).pop() || ''
+  return tail.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+function deriveProjectId(dirName, repoUrl = null) {
+  const fromDir = String(dirName)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  if (/^[A-Za-z0-9._-]+$/.test(String(dirName)) && fromDir) return fromDir
+  const fromRepo = extractRepoSlug(repoUrl)
+  return fromRepo || fromDir || 'repo'
+}
+
+function normalizeRepoComparisonKey(rawUrl) {
+  const clean = sanitizeGitRemoteUrl(rawUrl)
+  if (!clean) return null
+  const scp = clean.match(/^[^@]+@([^:]+):(.+)$/)
+  if (scp) return `${scp[1].toLowerCase()}/${scp[2].replace(/\.git$/i, '').replace(/^\/+/, '')}`
+  try {
+    const parsed = new URL(clean)
+    return `${parsed.host.toLowerCase()}${parsed.pathname.replace(/\.git$/i, '').replace(/\/+$/, '')}`
+  } catch {
+    return clean.replace(/\.git$/i, '')
+  }
+}
+
+async function isAnotherAiWorkspace(repoDir) {
+  const base = path.basename(repoDir)
+  if (base === 'ai-workspace-v2' || /-workspace$/i.test(base)) return true
+  const hasTplVer = await lstat(path.join(repoDir, '.template-version.json')).catch(() => null)
+  if (hasTplVer) return true
+  const [hasRoles, hasSchema] = await Promise.all([
+    lstat(path.join(repoDir, 'harness/roles.json')).catch(() => null),
+    lstat(path.join(repoDir, 'code/projects.schema.json')).catch(() => null),
+  ])
+  return Boolean(hasRoles && hasSchema)
+}
+
+function readGitRemoteOrigin(repoDir) {
+  const origin = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: repoDir, encoding: 'utf8' })
+  if (origin.status === 0 && (origin.stdout || '').trim()) {
+    return sanitizeGitRemoteUrl(origin.stdout.trim())
+  }
+  const remotes = spawnSync('git', ['remote'], { cwd: repoDir, encoding: 'utf8' })
+  const first = (remotes.stdout || '').split(/\r?\n/).map(s => s.trim()).find(Boolean)
+  if (!first) return null
+  const fallback = spawnSync('git', ['remote', 'get-url', first], { cwd: repoDir, encoding: 'utf8' })
+  return fallback.status === 0 ? sanitizeGitRemoteUrl((fallback.stdout || '').trim()) : null
+}
+
+function readGitLastCommit(repoDir) {
+  const log = spawnSync('git', ['log', '-1', '--format=%ct|%cs'], { cwd: repoDir, encoding: 'utf8' })
+  if (log.status !== 0) return { lastCommitTs: 0, lastCommitDate: null }
+  const [tsRaw, dateStr] = (log.stdout || '').trim().split('|')
+  const ts = Number.parseInt(tsRaw, 10)
+  return {
+    lastCommitTs: Number.isFinite(ts) ? ts : 0,
+    lastCommitDate: dateStr || null,
+  }
+}
+
+function readGitBranch(repoDir) {
+  const sym = spawnSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: repoDir, encoding: 'utf8' })
+  if (sym.status === 0 && (sym.stdout || '').trim()) return sym.stdout.trim()
+  const rev = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: repoDir, encoding: 'utf8' })
+  const out = (rev.stdout || '').trim()
+  return rev.status === 0 && out && out !== 'HEAD' ? out : null
+}
+
+async function detectRepoLegacyAssets(repoDir) {
+  const assets = []
+  const checks = [
+    ['AGENTS.md', 'file', 'AGENTS.md'],
+    ['CLAUDE.md', 'file', 'CLAUDE.md'],
+    ['docs', 'dir', 'docs/'],
+    ['.agents/skills', 'dir', '.agents/skills/'],
+    ['.claude/skills', 'dir', '.claude/skills/'],
+  ]
+  for (const [rel, kind, label] of checks) {
+    const info = await lstat(path.join(repoDir, rel)).catch(() => null)
+    if (!info || info.isSymbolicLink()) continue
+    if ((kind === 'file' && info.isFile()) || (kind === 'dir' && info.isDirectory())) {
+      assets.push(label)
+    }
+  }
+  return assets
+}
+
+export async function discoverProjects(workspaceRoot = root, options = {}, io = console) {
+  const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
+  const registeredPaths = new Map()
+  const registeredRepos = new Map()
+
+  for (const rel of ['code/projects.example.json', 'code/projects.local.json']) {
+    try {
+      const cfg = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, rel), 'utf8')))
+      for (const proj of cfg.projects) {
+        const target = await canonicalizeTarget(resolveProjectPath(proj.path, workspaceRoot))
+        if (!registeredPaths.has(target)) registeredPaths.set(target, proj.id)
+        const repoKey = proj.repo ? normalizeRepoComparisonKey(proj.repo) : null
+        if (repoKey && !registeredRepos.has(repoKey)) registeredRepos.set(repoKey, proj.id)
+      }
+    } catch { /* ignore missing or uninitialized config during read-only scan */ }
+  }
+
+  const rawDirs = Array.isArray(options.dirs) && options.dirs.length
+    ? options.dirs
+    : [path.dirname(canonicalRoot)]
+  const scanDirs = []
+  for (const rawDir of rawDirs) {
+    const resolved = await realpath(resolveProjectPath(rawDir, workspaceRoot)).catch(() => null)
+    if (resolved && !scanDirs.includes(resolved)) scanDirs.push(resolved)
+  }
+
+  const maxDepth = Number.isInteger(options.maxDepth) && options.maxDepth >= 1 ? options.maxDepth : 2
+  const seenRepos = new Set()
+  const usedIds = new Set([...registeredPaths.values(), ...registeredRepos.values()])
+  const candidates = []
+
+  async function walk(currentDir, depth) {
+    if (depth > maxDepth) return
+    const entries = await readdir(currentDir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) continue
+      if (entry.name.startsWith('.') || IGNORED_DISCOVER_DIRS.has(entry.name)) continue
+      const candidateDir = await realpath(path.join(currentDir, entry.name)).catch(() => null)
+      if (!candidateDir || candidateDir === canonicalRoot || !isOutsideWorkspace(canonicalRoot, candidateDir)) continue
+      const gitMarker = await lstat(path.join(candidateDir, '.git')).catch(() => null)
+      if (gitMarker) {
+        if (seenRepos.has(candidateDir)) continue
+        seenRepos.add(candidateDir)
+        if (await isAnotherAiWorkspace(candidateDir)) continue
+        const name = path.basename(candidateDir)
+        const repo = readGitRemoteOrigin(candidateDir)
+        let suggestedId = deriveProjectId(name, repo)
+        if (usedIds.has(suggestedId)) {
+          let n = 2
+          const baseId = deriveProjectId(`${path.basename(path.dirname(candidateDir))}-${suggestedId}`) || suggestedId
+          suggestedId = usedIds.has(baseId) ? `${suggestedId}-${n++}` : baseId
+          while (usedIds.has(suggestedId)) suggestedId = `${baseId}-${n++}`
+        }
+        const relFromWs = path.relative(canonicalRoot, candidateDir).split(path.sep).join('/')
+        const portablePath = toPortableExamplePath(relFromWs, suggestedId)
+        const repoKey = repo ? normalizeRepoComparisonKey(repo) : null
+        const { lastCommitTs, lastCommitDate } = readGitLastCommit(candidateDir)
+        const branch = readGitBranch(candidateDir)
+        const legacyAssets = await detectRepoLegacyAssets(candidateDir)
+        const registeredId = registeredPaths.get(candidateDir) || (repoKey ? registeredRepos.get(repoKey) : null) || null
+        const registered = Boolean(registeredId)
+        const finalId = registeredId || suggestedId
+        usedIds.add(finalId)
+        candidates.push({
+          id: finalId,
+          name,
+          path: portablePath,
+          localPath: candidateDir,
+          ...(repo ? { repo } : {}),
+          ...(branch ? { branch } : {}),
+          lastCommitDate,
+          lastCommitTs,
+          registered,
+          ...(registeredId ? { registeredId } : {}),
+          recommended: !registered && Boolean(lastCommitDate || repo),
+          legacyAssets,
+          needsOnboardAudit: !registered && legacyAssets.length > 0,
+        })
+      } else if (depth < maxDepth) {
+        await walk(candidateDir, depth + 1)
+      }
+    }
+  }
+
+  for (const dir of scanDirs) {
+    await walk(dir, 1)
+  }
+
+  candidates.sort((a, b) => {
+    if (a.registered !== b.registered) return a.registered ? 1 : -1
+    if (b.lastCommitTs !== a.lastCommitTs) return b.lastCommitTs - a.lastCommitTs
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+
+  const unregisteredCount = candidates.filter(item => !item.registered).length
+  const result = { scanDirs, total: candidates.length, unregistered: unregisteredCount, candidates }
+
+  if (options.json) {
+    io.log(JSON.stringify(result, null, 2))
+  } else if (!options.silent) {
+    io.log(`扫描目录：${scanDirs.join('、') || '（无有效目录）'}（共发现 ${candidates.length} 个业务 Git 仓库，未关联候选 ${unregisteredCount} 个）`)
+    for (const item of candidates) {
+      const badge = item.registered
+        ? `[已关联: ${item.registeredId}]`
+        : (item.recommended ? '[推荐接入]' : '[候选空仓]')
+      const meta = [
+        `建议 id: ${item.id}`,
+        `共享路径: ${item.path}`,
+        item.repo ? `远端: ${item.repo}` : '远端: 未配置',
+        `最近提交: ${item.lastCommitDate || '暂无提交'}`,
+      ]
+      if (item.legacyAssets.length) {
+        meta.push(`存量线索: ${item.legacyAssets.join(', ')}${item.needsOnboardAudit ? '（建议按 repo-onboard 4 桶盘点）' : ''}`)
+      }
+      io.log(`- ${badge} ${item.name}｜${meta.join('｜')}`)
+    }
+  }
+
+  return result
+}
+
 function parseCliArgs(argv) {
   const flags = new Set()
   let projects = null
+  const dirs = []
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--projects' || arg === '-p') { projects = argv[++i] ?? ''; continue }
     if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
+    if (arg === '--dir' || arg === '-d') { if (argv[i + 1]) dirs.push(argv[++i]); continue }
+    if (arg.startsWith('--dir=')) { const val = arg.slice('--dir='.length); if (val) dirs.push(val); continue }
     flags.add(arg)
   }
-  return { flags, projects }
+  return { flags, projects, dirs }
 }
 
 async function main(command) {
-  const { flags, projects } = parseCliArgs(process.argv.slice(3))
+  const { flags, projects, dirs } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
     await startCommand()
+    return
+  }
+  if (command === 'discover') {
+    await discoverProjects(root, { dirs, json: flags.has('--json') }, console)
     return
   }
   if (command === 'role') {
@@ -603,7 +879,7 @@ async function main(command) {
     console.log(await initConfig() ? '已创建 code/projects.local.json，请填写本地业务项目路径（或运行 npm run workspace:clone 拉取已登记工程）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|start|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|clone [--projects id1,id2]|discover [--dir <目录>] [--json]|start|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }
@@ -615,6 +891,7 @@ async function main(command) {
     } else throw new Error('配置文件无法读取或 JSON 格式无效')
   }
   validateConfig(config)
+  await checkMcpConfig(root)
   if (template) {
     validateSharedExampleConfig(config)
     await checkAgentsProjectsBlock(root, config)

@@ -29,3 +29,25 @@ export function mergeSharedMetadataIntoLocal(
 ): { changed: boolean; updatedIds: string[]; config: WorkspaceConfig }
 export function renderAgentsProjectsBlock(exampleConfig: unknown): string
 export function replaceAgentsProjectsBlock(agentsRaw: string, exampleConfig: unknown): string | null
+export interface McpServerSpec {
+  type?: "stdio" | "http" | "sse"
+  command?: string
+  args?: string[]
+  env?: Record<string, string>
+  cwd?: string
+  url?: string
+  headers?: Record<string, string>
+  disabled?: boolean
+}
+export interface McpConfig {
+  $schema?: string
+  mcpServers: Record<string, McpServerSpec>
+}
+export const CODEX_MCP_BEGIN: string
+export const CODEX_MCP_END: string
+export function validateMcpConfig(config: unknown): McpConfig
+export function renderCodexMcpBlock(
+  mcpConfig: unknown,
+  options?: { skipNames?: Set<string>; resolveCwd?: (cwd: string) => string },
+): string
+export function sanitizeGitRemoteUrl(rawUrl: unknown): string | null

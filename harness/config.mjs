@@ -200,3 +200,280 @@ export function replaceAgentsProjectsBlock(agentsRaw, exampleConfig) {
   const block = renderAgentsProjectsBlock(exampleConfig)
   return agentsRaw.slice(0, startIdx) + block + agentsRaw.slice(endIdx + AGENTS_PROJECTS_END.length)
 }
+
+export const CODEX_MCP_BEGIN = "# BEGIN ai-workspace managed mcp_servers"
+export const CODEX_MCP_END = "# END ai-workspace managed mcp_servers"
+
+const ENV_PLACEHOLDER_EXACT = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/
+const ENV_PLACEHOLDER_BEARER = /^Bearer\s+\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/i
+const ENV_FALLBACK_SYNTAX = /\$\{[A-Za-z_][A-Za-z0-9_]*:[-=?+]/
+const SENSITIVE_NAME_RE = /(?:^|[_-])(?:token|secret|password|passwd|pwd|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|credential|credentials|auth|authorization|cookie|session|bearer|pat)(?:$|[_-]|[0-9])/i
+const RAW_SECRET_VALUE_RE = /^(?:gh[pousr]_[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{16,}|xox[baprs]-[A-Za-z0-9-]{12,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})/
+
+function isSensitiveFieldName(name) {
+  return SENSITIVE_NAME_RE.test(name) || /^(?:ak|sk)$/i.test(name)
+}
+
+function hasEmbeddedUrlCredentials(value) {
+  return /^[a-z][a-z0-9+.-]*:\/\/[^/\s]*@/i.test(value)
+}
+
+function assertSafeMcpString(value, context) {
+  if (/[\0\r\n]/.test(value)) throw new Error(`${context} 不得包含换行或空字符`)
+  if (ENV_FALLBACK_SYNTAX.test(value)) {
+    throw new Error(`${context} 不得在环境变量占位符中内联默认值（请改为纯 \${ENV_VAR} 并在本机配置凭据）`)
+  }
+  if (RAW_SECRET_VALUE_RE.test(value.trim()) || /^Bearer\s+(?!\$\{[A-Za-z_][A-Za-z0-9_]*\}$)\S+/i.test(value.trim())) {
+    throw new Error(`${context} 疑似硬编码明文凭据，请改用 \${ENV_VAR} 环境变量占位符`)
+  }
+  if (hasEmbeddedUrlCredentials(value.trim())) {
+    throw new Error(`${context} 的 URL 不得内嵌用户名或凭据`)
+  }
+}
+
+function validateMcpUrl(rawUrl, name) {
+  const trimmed = typeof rawUrl === "string" ? rawUrl.trim() : ""
+  if (!trimmed || /\s/.test(trimmed)) throw new Error(`MCP 服务 ${name} 的 url 无效`)
+  assertSafeMcpString(trimmed, `MCP 服务 ${name} 的 url`)
+  if (ENV_PLACEHOLDER_EXACT.test(trimmed)) return trimmed
+  let parsed
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new Error(`MCP 服务 ${name} 的 url 必须为有效的 http(s) 地址或 \${ENV_VAR} 占位符`)
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`MCP 服务 ${name} 的 url 仅支持 http:// 或 https://`)
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error(`MCP 服务 ${name} 的 url 不得包含个人凭据`)
+  }
+  for (const [param, val] of parsed.searchParams.entries()) {
+    if (isSensitiveFieldName(param) && !ENV_PLACEHOLDER_EXACT.test(val)) {
+      throw new Error(`MCP 服务 ${name} 的 url 查询参数 ${param} 不得硬编码凭据，请改用请求头或 \${ENV_VAR}`)
+    }
+  }
+  return trimmed
+}
+
+function validateMcpArgs(args, name) {
+  if (!Array.isArray(args) || args.some(item => typeof item !== "string")) {
+    throw new Error(`MCP 服务 ${name} 的 args 必须为字符串数组`)
+  }
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    assertSafeMcpString(arg, `MCP 服务 ${name} 的 args[${i}]`)
+    const eqMatch = arg.match(/^--([A-Za-z0-9_-]+)=(.*)$/)
+    if (eqMatch && isSensitiveFieldName(eqMatch[1]) && !ENV_PLACEHOLDER_EXACT.test(eqMatch[2])) {
+      throw new Error(`MCP 服务 ${name} 的参数 --${eqMatch[1]} 不得硬编码凭据，请改用 \${ENV_VAR}`)
+    }
+    if ((arg === "-e" || arg === "--env") && typeof args[i + 1] === "string") {
+      const envPair = args[i + 1].match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
+      if (envPair && isSensitiveFieldName(envPair[1]) && !ENV_PLACEHOLDER_EXACT.test(envPair[2])) {
+        throw new Error(`MCP 服务 ${name} 的环境变量参数 ${envPair[1]} 不得硬编码凭据，请改用 \${${envPair[1]}}`)
+      }
+    }
+    const flagMatch = arg.match(/^--([A-Za-z0-9_-]+)$/)
+    if (flagMatch && isSensitiveFieldName(flagMatch[1]) && typeof args[i + 1] === "string" && !args[i + 1].startsWith("-") && !ENV_PLACEHOLDER_EXACT.test(args[i + 1])) {
+      throw new Error(`MCP 服务 ${name} 的参数 ${arg} 不得硬编码凭据，请改用 \${ENV_VAR}`)
+    }
+  }
+  return [...args]
+}
+
+export function validateMcpConfig(config) {
+  fields(config, ["$schema", "mcpServers"], ".mcp.json")
+  if (config.$schema !== undefined && typeof config.$schema !== "string") {
+    throw new Error(".mcp.json 的 $schema 必须为字符串")
+  }
+  if (!config.mcpServers || typeof config.mcpServers !== "object" || Array.isArray(config.mcpServers)) {
+    throw new Error(".mcp.json 的 mcpServers 必须为对象")
+  }
+  const normalizedServers = {}
+  for (const [name, spec] of Object.entries(config.mcpServers)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
+      throw new Error(`MCP 服务名称 "${name}" 无效（仅允许字母、数字、下划线与连字符）`)
+    }
+    fields(spec, ["type", "command", "args", "env", "cwd", "url", "headers", "disabled"], `MCP 服务 ${name}`)
+    if (spec.type !== undefined && !["stdio", "http", "sse"].includes(spec.type)) {
+      throw new Error(`MCP 服务 ${name} 的 type 仅支持 stdio、http 或 sse`)
+    }
+    if (spec.disabled !== undefined && typeof spec.disabled !== "boolean") {
+      throw new Error(`MCP 服务 ${name} 的 disabled 必须为布尔值`)
+    }
+    const hasCommand = spec.command !== undefined
+    const hasUrl = spec.url !== undefined
+    if (hasCommand === hasUrl) {
+      throw new Error(`MCP 服务 ${name} 必须且只能配置 command（stdio）或 url（http/sse）之一`)
+    }
+    const out = {}
+    if (spec.type !== undefined) out.type = spec.type
+    if (hasCommand) {
+      if (spec.type && spec.type !== "stdio") throw new Error(`MCP 服务 ${name} 配置了 command，type 不能为 ${spec.type}`)
+      if (spec.headers !== undefined) throw new Error(`MCP 服务 ${name} 为 stdio 模式，不支持 headers 字段`)
+      if (!nonempty(spec.command)) throw new Error(`MCP 服务 ${name} 的 command 不能为空`)
+      assertSafeMcpString(spec.command, `MCP 服务 ${name} 的 command`)
+      out.command = spec.command.trim()
+      if (spec.args !== undefined) out.args = validateMcpArgs(spec.args, name)
+      if (spec.cwd !== undefined) {
+        if (!nonempty(spec.cwd)) throw new Error(`MCP 服务 ${name} 的 cwd 不能为空字符串`)
+        assertSafeMcpString(spec.cwd, `MCP 服务 ${name} 的 cwd`)
+        out.cwd = spec.cwd.trim()
+      }
+      if (spec.env !== undefined) {
+        if (!spec.env || typeof spec.env !== "object" || Array.isArray(spec.env)) {
+          throw new Error(`MCP 服务 ${name} 的 env 必须为键值对象`)
+        }
+        const envOut = {}
+        for (const [envKey, envVal] of Object.entries(spec.env)) {
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(envKey)) {
+            throw new Error(`MCP 服务 ${name} 的环境变量名 "${envKey}" 无效`)
+          }
+          if (typeof envVal !== "string") {
+            throw new Error(`MCP 服务 ${name} 的 env.${envKey} 必须为字符串`)
+          }
+          assertSafeMcpString(envVal, `MCP 服务 ${name} 的 env.${envKey}`)
+          const placeholder = envVal.match(ENV_PLACEHOLDER_EXACT)
+          if (placeholder) {
+            if (placeholder[1] !== envKey) {
+              throw new Error(`MCP 服务 ${name} 的 env.${envKey} 请使用同名环境变量占位符 "\${${envKey}}"，以便 Claude 与 Codex 多端零明文透传`)
+            }
+          } else if (isSensitiveFieldName(envKey) || /\$\{/.test(envVal)) {
+            throw new Error(`MCP 服务 ${name} 的敏感环境变量 env.${envKey} 严禁硬编码明文，必须写成 "\${${envKey}}"`)
+          }
+          envOut[envKey] = envVal
+        }
+        out.env = envOut
+      }
+    } else {
+      if (spec.type === "stdio") throw new Error(`MCP 服务 ${name} 配置了 url，type 不能为 stdio`)
+      if (spec.args !== undefined || spec.env !== undefined || spec.cwd !== undefined) {
+        throw new Error(`MCP 服务 ${name} 为远程 URL 模式，不支持 args / env / cwd 字段`)
+      }
+      out.url = validateMcpUrl(spec.url, name)
+      if (spec.headers !== undefined) {
+        if (!spec.headers || typeof spec.headers !== "object" || Array.isArray(spec.headers)) {
+          throw new Error(`MCP 服务 ${name} 的 headers 必须为键值对象`)
+        }
+        const headersOut = {}
+        for (const [hKey, hVal] of Object.entries(spec.headers)) {
+          if (!nonempty(hKey) || /[\s\0:]/.test(hKey)) {
+            throw new Error(`MCP 服务 ${name} 的请求头名称 "${hKey}" 无效`)
+          }
+          if (typeof hVal !== "string") {
+            throw new Error(`MCP 服务 ${name} 的 headers.${hKey} 必须为字符串`)
+          }
+          assertSafeMcpString(hVal, `MCP 服务 ${name} 的 headers.${hKey}`)
+          const trimmedVal = hVal.trim()
+          if (/^authorization$/i.test(hKey)) {
+            if (!ENV_PLACEHOLDER_BEARER.test(trimmedVal) && !ENV_PLACEHOLDER_EXACT.test(trimmedVal)) {
+              throw new Error(`MCP 服务 ${name} 的 headers.${hKey} 必须使用 "Bearer \${ENV_VAR}" 或 "\${ENV_VAR}" 占位符`)
+            }
+          } else if (isSensitiveFieldName(hKey) || /\$\{/.test(trimmedVal)) {
+            if (!ENV_PLACEHOLDER_EXACT.test(trimmedVal)) {
+              throw new Error(`MCP 服务 ${name} 的 headers.${hKey} 必须使用纯 "\${ENV_VAR}" 环境变量占位符`)
+            }
+          }
+          headersOut[hKey] = trimmedVal
+        }
+        out.headers = headersOut
+      }
+    }
+    if (spec.disabled !== undefined) out.disabled = spec.disabled
+    normalizedServers[name] = out
+  }
+  return {
+    ...(config.$schema ? { $schema: config.$schema } : {}),
+    mcpServers: normalizedServers,
+  }
+}
+
+export function renderCodexMcpBlock(mcpConfig, options = {}) {
+  const validated = validateMcpConfig(mcpConfig)
+  const skipNames = options.skipNames instanceof Set ? options.skipNames : new Set()
+  const resolveCwd = typeof options.resolveCwd === "function" ? options.resolveCwd : value => value
+  const sections = []
+
+  for (const [name, spec] of Object.entries(validated.mcpServers)) {
+    if (spec.disabled || spec.type === "sse" || skipNames.has(name)) continue
+    const lines = [`[mcp_servers.${name}]`]
+    if (spec.command !== undefined) {
+      lines.push(`command = ${JSON.stringify(spec.command)}`)
+      if (spec.args?.length) {
+        lines.push(`args = [${spec.args.map(arg => JSON.stringify(arg)).join(", ")}]`)
+      }
+      if (spec.cwd) {
+        const resolved = spec.cwd.includes("${") ? spec.cwd : resolveCwd(spec.cwd)
+        lines.push(`cwd = ${JSON.stringify(resolved)}`)
+      }
+      const passthroughVars = []
+      const staticEnv = []
+      for (const [envKey, envVal] of Object.entries(spec.env || {})) {
+        const placeholder = envVal.match(ENV_PLACEHOLDER_EXACT)
+        if (placeholder) passthroughVars.push(placeholder[1])
+        else staticEnv.push([envKey, envVal])
+      }
+      if (passthroughVars.length) {
+        lines.push(`env_vars = [${passthroughVars.map(v => JSON.stringify(v)).join(", ")}]`)
+      }
+      if (staticEnv.length) {
+        lines.push("")
+        lines.push(`[mcp_servers.${name}.env]`)
+        for (const [envKey, envVal] of staticEnv) {
+          lines.push(`${envKey} = ${JSON.stringify(envVal)}`)
+        }
+      }
+    } else if (spec.url !== undefined) {
+      if (ENV_PLACEHOLDER_EXACT.test(spec.url)) continue
+      lines.push(`url = ${JSON.stringify(spec.url)}`)
+      let bearerEnv = null
+      const envHeaders = []
+      const staticHeaders = []
+      for (const [hKey, hVal] of Object.entries(spec.headers || {})) {
+        const bearerMatch = /^authorization$/i.test(hKey) ? hVal.match(ENV_PLACEHOLDER_BEARER) : null
+        if (bearerMatch) {
+          bearerEnv = bearerMatch[1]
+          continue
+        }
+        const exactMatch = hVal.match(ENV_PLACEHOLDER_EXACT)
+        if (exactMatch) envHeaders.push([hKey, exactMatch[1]])
+        else staticHeaders.push([hKey, hVal])
+      }
+      if (bearerEnv) lines.push(`bearer_token_env_var = ${JSON.stringify(bearerEnv)}`)
+      if (staticHeaders.length) {
+        lines.push(`http_headers = { ${staticHeaders.map(([k, v]) => `${JSON.stringify(k)} = ${JSON.stringify(v)}`).join(", ")} }`)
+      }
+      if (envHeaders.length) {
+        lines.push(`env_http_headers = { ${envHeaders.map(([k, v]) => `${JSON.stringify(k)} = ${JSON.stringify(v)}`).join(", ")} }`)
+      }
+    }
+    sections.push(lines.join("\n"))
+  }
+
+  if (!sections.length) return ""
+  return [CODEX_MCP_BEGIN, sections.join("\n\n"), CODEX_MCP_END].join("\n")
+}
+
+export function sanitizeGitRemoteUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return null
+  const trimmed = rawUrl.trim()
+  if (!trimmed || /[\s\0]/.test(trimmed) || trimmed.startsWith("-")) return null
+  if (/^(?:https?|ssh|git):\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      parsed.username = ""
+      parsed.password = ""
+      for (const key of [...parsed.searchParams.keys()]) {
+        if (isSensitiveFieldName(key)) parsed.searchParams.delete(key)
+      }
+      return parsed.toString().replace(/\/+$/, "")
+    } catch {
+      return null
+    }
+  }
+  const scpMatch = trimmed.match(/^([^@/:]+)(?::[^@/]*)?@([A-Za-z0-9._-]+):([A-Za-z0-9._/-]+)$/)
+  if (scpMatch) {
+    return `${scpMatch[1]}@${scpMatch[2]}:${scpMatch[3].replace(/\/+$/, "")}`
+  }
+  return null
+}

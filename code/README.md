@@ -4,8 +4,8 @@
 
 ## 本地配置
 
-1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path`，以及可选的 `repo`（不含个人凭据的 Git 远端地址）、`defaultBranch`（仅开发基线非远端默认 HEAD 时填写）与 `note`（一句话职责或改前必读提示）。
-2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块、将同 ID 工程的最新共享元信息 `name`/`repo`/`defaultBranch`/`note` 同步进本机配置，并将关联工程真实路径同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有个人路径与角色绝不覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
+1. 项目维护者可在团队共享的 `code/projects.example.json` 中登记标准工程 `id`、`name`、推荐相对 `path`，以及可选的 `repo`（不含个人凭据的 Git 远端地址）、`defaultBranch`（仅开发基线非远端默认 HEAD 时填写）与 `note`（一句话职责或改前必读提示）；若周边已有现成业务 Git 仓，可先运行 `npm run workspace:discover`（支持 `-- --dir <目录>`）只读探查脱敏远端与存量线索。
+2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块、将同 ID 工程的最新共享元信息 `name`/`repo`/`defaultBranch`/`note` 同步进本机配置，并将关联工程真实路径与根 `.mcp.json` 外部连接器同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有个人路径与角色绝不覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
 3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
 ```json

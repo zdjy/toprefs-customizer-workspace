@@ -154,21 +154,23 @@ export async function initCommand(workspaceRoot, repo, base) {
   return `已创建 ${VERSION_FILE}（基于 ${base}）。此后用 npm run template:pull 升级、npm run template:check 检测本地漂移。`
 }
 
-export async function checkCommand(workspaceRoot) {
+export async function checkCommand(workspaceRoot, options = {}) {
   const config = await readVersionFile(workspaceRoot)
   if (!config) return { skipped: true }
-  const snapshot = await fetchSnapshot(config.repo, config.base)
+  const sourceRepo = options.repo || config.repo
+  const snapshot = await fetchSnapshot(sourceRepo, config.base)
   try {
     return { config, plan: await diffSnapshot(workspaceRoot, snapshot, config.exclude.map(normalize)) }
   } finally { rmSync(snapshot, { recursive: true, force: true }) }
 }
 
-export async function pullCommand(workspaceRoot, target) {
+export async function pullCommand(workspaceRoot, target, options = {}) {
   if (!target) throw new Error('缺少 --to <tag> 参数')
   const config = await readVersionFile(workspaceRoot)
   if (!config) throw new Error(`缺少 ${VERSION_FILE}，请先运行 template:init`)
   await ensureCleanMirror(workspaceRoot, config.exclude.map(normalize))
-  const snapshot = await fetchSnapshot(config.repo, target)
+  const sourceRepo = options.repo || config.repo
+  const snapshot = await fetchSnapshot(sourceRepo, target)
   try {
     const plan = await diffSnapshot(workspaceRoot, snapshot, config.exclude.map(normalize))
     const applied = await applySnapshot(workspaceRoot, snapshot, plan)
@@ -189,7 +191,8 @@ async function main(command) {
   }
 
   if (command === 'check') {
-    const result = await checkCommand(root)
+    const repoOverride = flag('repo') || process.env.AI_WORKSPACE_TEMPLATE_REPO
+    const result = await checkCommand(root, { repo: typeof repoOverride === 'string' ? repoOverride : undefined })
     if (result.skipped) { console.log(`未配置 ${VERSION_FILE}，跳过模板同步检查（模板仓库自身或未登记基础版本的空间）。`); return }
     const lines = report(result.plan)
     if (result.plan.modified.length || result.plan.missing.length) {
@@ -203,8 +206,9 @@ async function main(command) {
 
   if (command === 'pull') {
     const target = flag('to') || flag('version')
-    if (target === true || !target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag>')
-    const result = await pullCommand(root, target)
+    const repoOverride = flag('repo') || process.env.AI_WORKSPACE_TEMPLATE_REPO
+    if (target === true || !target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>]')
+    const result = await pullCommand(root, target, { repo: typeof repoOverride === 'string' ? repoOverride : undefined })
     console.log(`已从 ${target} 同步 ${result.applied} 个模板文件，${VERSION_FILE} 更新为 ${target}。`)
     const extra = report({ ...result.plan, modified: [], missing: [] })
     if (extra.length) console.log(extra.join('\n\n'))

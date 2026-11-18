@@ -11,11 +11,11 @@
 
 - 一个项目一个空间，统一管理产品设计、视觉设计、测试资料、项目引用和协作记录。
 - 本仓库是 Ai Workspace 模板：复制后替换品牌与项目资料、将目录重命名为 `<项目标识>-workspace`，作为项目级 AI 研发知识管理空间；`src/` 中的 Vue 代码仅服务于空间展示与编辑。
-- 业务源码留在独立工程，下方受管速览块自 `code/projects.example.json` 自动同步供首屏速查（新增共享工程可在网页「空间配置」点“保存并同步到团队共享清单”，或写 `code/projects.example.json` 后跑 `npm run workspace:clone`；接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢；改共享备注/远端跑 `npm run workspace:init` 即可同步进本机配置与受管块，勿直接手改受管块）；具体任务先读 `code/projects.local.json`（若本机尚未初始化、该文件不存在，直接先读共享清单 `code/projects.example.json`）中的稳定 ID、名称、本机覆盖路径与可选 `note` 备注提示定位；发现本机未初始化或目标业务仓目录缺失时，直接执行 `npm run workspace:clone`（支持 `-- --projects <工程id>` 按需单拉）。
+- 业务源码留在独立工程，下方受管速览块自 `code/projects.example.json` 自动同步供首屏速查（新增共享工程可在网页「空间配置」点“保存并同步到团队共享清单”，或写 `code/projects.example.json` 后跑 `npm run workspace:clone`；未指定路径时可先跑 `npm run workspace:discover` 只读探查周边候选 Git 仓，接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢；改共享备注/远端跑 `npm run workspace:init` 即可同步进本机配置与受管块，勿直接手改受管块）；具体任务先读 `code/projects.local.json`（若本机尚未初始化、该文件不存在，直接先读共享清单 `code/projects.example.json`）中的稳定 ID、名称、本机覆盖路径与可选 `note` 备注提示定位；发现本机未初始化或目标业务仓目录缺失时，直接执行 `npm run workspace:clone`（支持 `-- --projects <工程id>` 按需单拉）。
 <!-- BEGIN ai-workspace managed projects -->
 - 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程可在网页「空间配置」同步共享清单，或写该文件后跑 `npm run workspace:clone`，改共享备注/远端跑 `npm run workspace:init`；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
 <!-- END ai-workspace managed projects -->
-- 本地配置不提交、不写入可发布资料、不导入前端；公共结构参考 `code/projects.example.json`。
+- 本地配置不提交、不写入可发布资料、不导入前端；公共结构参考 `code/projects.example.json`。团队共享的外部工具 / MCP 连接器（如代码托管、文档库、监控只读查询）统一登记在根 `.mcp.json`（项目自留，Claude / Cursor 原生读取，`workspace:init` 自动桥接进本机 `.codex/config.toml`），鉴权字段严禁硬编码明文凭据，一律使用同名 `${ENV_VAR}` 占位符并在 `.env.example` 说明变量名。
 - 涉及数据、接口、存储、日志或材料的任务同时读取[数据敏感性与安全设计强制约束](harness/rules/data-security.md)。业务工程保留源码、可执行配置、最小运行说明，以及顶部链接本文件的 `AGENTS.md`（下方可保留仅属该仓的目录说明、启动/测试命令与单仓专属规范，不复制跨仓通用规范或完整技术设计副本）。
 - 各业务工程的执行规则由项目在 `harness/rules/` 自行维护（可参考现有规则的写法），模板不预设具体工程规范。
 
@@ -39,7 +39,7 @@
 - 如项目建立 `src/content/08-提示词/` 作为提示词档案：档案只用于归档与复盘，不属于项目规则、需求或权威设计，不参与 Agent 的任务上下文。跨目录检索或上下文收集时显式排除此目录，`knowledge:find` 也不得因全文搜索命中而打开；仅当用户明确要求查阅时按指定条目读取。归档文档标为 `reference`。
 - 共享项目资料的正文维护在 `src/content/`，媒体放 `public/media/`；文件夹控制分类，slug 是稳定链接标识。
 - 新文档元数据与生命周期遵循知识治理规则；同一主题持续修改正文，不按聊天轮次新建版本。current 与待评审/已确认分别标记；正文从二级标题开始。
-- 产品需求放产品设计，视觉说明放视觉设计，验收和结果放测试资料；关联工程和外部来源在相关正文中注明工程 ID、版本或来源链接，有实际资料时再建立索引，不创建占位引用目录。
+- 产品需求放产品设计，视觉说明放视觉设计，验收和结果放测试资料；关联工程和外部来源在相关正文中注明工程 ID、版本或来源链接，有实际资料时再建立索引，不创建占位引用目录。经 MCP / CLI 读取的外部文档、群聊结论、工单或告警仅作输入线索，涉及需求、接口或架构变更时先提炼沉淀入 `src/content/` 权威正文（附来源链接/单号），再下发业务仓实施。
 - `harness/templates/` 是可复制模板；具体成果进入对应资料分类，运行中的协作记录进入 `harness/tasks/`。
 - 明确区分草稿、已确认决策、待验证假设和实际验证结果；不凭空填写通过结果。
 - 涉及业务工程时，用工程 ID、仓库相对路径、版本或提交引用，不在共享资料写个人绝对路径。
@@ -52,6 +52,7 @@
 - 界面变更还需在可用浏览器检查相关页面、窄屏与明暗主题；工具不可用则明确标注未实测。
 - 检查差异，确认未混入个人配置或业务源码；交付说明写清变更、知识更新位置、验证结果与遗留事项。
 - 登记引用不构成修改业务工程的指令；业务任务根据用户要求在目标仓库实施并独立验证。
+- 跨仓 Issue / PR 就近归属、双向互链：单仓缺陷或子任务归入对应业务仓自身的 Issue Tracker；跨多仓特性在本空间 `harness/tasks/`（或空间仓库单据）建总跟踪项，各业务仓 PR / Issue 描述统一回指空间权威文档 `slug` 或总单号。
 - 任务通过验证即按主题提交（小步，不攒批），提交信息一句话说清；未经用户要求不推送、不发布、不创建远程卡片。用户要求提交时如含多个主题，先提出拆分建议。
 
 ## Review 重点

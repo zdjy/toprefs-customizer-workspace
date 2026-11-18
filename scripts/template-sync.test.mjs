@@ -65,7 +65,7 @@ test('template ownership follows spec, project layers excluded', () => {
   for (const owned of ['CLAUDE.md', '.claude/settings.json', 'code/projects.schema.json', 'harness/config.mjs', 'harness/config.d.mts', '.gitignore']) {
     assert.equal(isTemplateOwned(owned), true, owned)
   }
-  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace']) {
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace', '.mcp.json', '.env.example']) {
     assert.equal(isTemplateOwned(excluded), false)
   }
 })
@@ -145,4 +145,23 @@ test('init keeps existing version file', () => withFixture(async (template, spac
   const message = await initCommand(space, template, 'v2')
   assert.match(message, /已存在/)
   assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+}))
+
+test('pull and check support repo override without mutating recorded remote repo', () => withFixture(async (template, space) => {
+  await writeVersionFile({ version: 1, repo: 'https://invalid.example.invalid/tpl.git', base: 'v1', exclude: [] }, space)
+  await writeFile(path.join(space, '.mcp.json'), '{"mcpServers":{"gitee":{"command":"npx","env":{"GITEE_TOKEN":"${GITEE_TOKEN}"}}}}\n')
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+
+  const pulled = await pullCommand(space, 'v2', { repo: template })
+  assert.equal(pulled.applied, 1)
+  const savedVersion = JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8'))
+  assert.equal(savedVersion.repo, 'https://invalid.example.invalid/tpl.git')
+  assert.equal(savedVersion.base, 'v2')
+  assert.match(await readFile(path.join(space, '.mcp.json'), 'utf8'), /GITEE_TOKEN/)
+
+  const checked = await checkCommand(space, { repo: template })
+  assert.deepEqual(checked.plan, { modified: [], missing: [], extra: [] })
 }))

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock } from './workspace.mjs'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -450,3 +450,142 @@ test('validateSharedExampleConfig and buildSharedExampleConfig sanitize personal
     roles: [],
   })
 })
+
+test('validateMcpConfig and syncCodexLocalConfig enforce secret-free .mcp.json and bridge Codex MCP servers', async () => fixture(async (_temp, root) => {
+  assert.deepEqual(validateMcpConfig({ mcpServers: {} }), { mcpServers: {} })
+
+  const validMcp = {
+    mcpServers: {
+      gitee: {
+        command: 'npx',
+        args: ['-y', '@gitee/mcp-gitee'],
+        env: {
+          GITEE_ACCESS_TOKEN: '${GITEE_ACCESS_TOKEN}',
+          GITEE_API_BASE: 'https://gitee.com/api/v5',
+        },
+      },
+      feishu: {
+        type: 'http',
+        url: 'https://mcp.feishu.example.com/mcp',
+        headers: {
+          Authorization: 'Bearer ${FEISHU_MCP_TOKEN}',
+          'X-App-Secret': '${FEISHU_APP_SECRET}',
+          'X-Workspace': 'creative-hub',
+        },
+      },
+      legacy_sse: {
+        type: 'sse',
+        url: 'https://sse.example.com/events',
+      },
+    },
+  }
+  assert.ok(validateMcpConfig(validMcp))
+
+  for (const [bad, pattern] of [
+    [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: 'plaintext-token' } } } }, /严禁硬编码明文/],
+    [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: '${OTHER_TOKEN}' } } } }, /同名环境变量占位符/],
+    [{ mcpServers: { bad: { command: 'npx', env: { GITEE_ACCESS_TOKEN: '${GITEE_ACCESS_TOKEN:-fallback}' } } } }, /内联默认值/],
+    [{ mcpServers: { bad: { command: 'npx', args: ['--token=abc123'] } } }, /不得硬编码凭据/],
+    [{ mcpServers: { bad: { command: 'npx', env: { CUSTOM_FIELD: 'ghp_1234567890abcdefghijklmnop' } } } }, /明文凭据/],
+    [{ mcpServers: { bad: { url: 'https://user:pass@mcp.example.com/mcp' } } }, /凭据/],
+    [{ mcpServers: { bad: { url: 'https://mcp.example.com/mcp?api_key=secret123' } } }, /查询参数/],
+    [{ mcpServers: { bad: { url: 'https://mcp.example.com/mcp', headers: { Authorization: 'Bearer real-secret-token' } } } }, /占位符/],
+    [{ mcpServers: { bad: { url: 'https://mcp.example.com/mcp', headers: { 'X-Api-Key': 'hardcoded' } } } }, /占位符/],
+  ]) {
+    assert.throws(() => validateMcpConfig(bad), pattern)
+  }
+
+  // Bridges into .codex/config.toml even when workspace has 0 external code repos
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({ version: 1, workspace: { name: 'McpHub' }, roles: [], projects: [] }))
+  await writeFile(path.join(root, '.mcp.json'), JSON.stringify(validMcp, null, 2) + '\n')
+  assert.ok(await checkMcpConfig(root))
+  await initConfig(root)
+
+  const codexToml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')
+  assert.match(codexToml, /# BEGIN ai-workspace managed mcp_servers/)
+  assert.match(codexToml, /\[mcp_servers\.gitee\]/)
+  assert.match(codexToml, /env_vars = \["GITEE_ACCESS_TOKEN"\]/)
+  assert.match(codexToml, /GITEE_API_BASE = "https:\/\/gitee\.com\/api\/v5"/)
+  assert.match(codexToml, /\[mcp_servers\.feishu\]/)
+  assert.match(codexToml, /bearer_token_env_var = "FEISHU_MCP_TOKEN"/)
+  assert.match(codexToml, /env_http_headers = \{ "X-App-Secret" = "FEISHU_APP_SECRET" \}/)
+  assert.match(codexToml, /http_headers = \{ "X-Workspace" = "creative-hub" \}/)
+  assert.doesNotMatch(codexToml, /legacy_sse/)
+  assert.equal(await syncCodexLocalConfig(root), false)
+
+  // Manual [mcp_servers.gitee] in unmanaged section prevents duplicate table emission
+  await writeFile(path.join(root, '.codex/config.toml'), '[mcp_servers.gitee]\ncommand = "custom-gitee"\n')
+  assert.equal(await syncCodexLocalConfig(root), true)
+  const dedupedToml = await readFile(path.join(root, '.codex/config.toml'), 'utf8')
+  assert.equal((dedupedToml.match(/\[mcp_servers\.gitee\]/g) || []).length, 1)
+  assert.match(dedupedToml, /\[mcp_servers\.feishu\]/)
+
+  // Emptying .mcp.json cleans managed mcp_servers block while keeping manual TOML
+  await writeFile(path.join(root, '.mcp.json'), '{"mcpServers":{}}\n')
+  await syncCodexLocalConfig(root)
+  assert.equal(await readFile(path.join(root, '.codex/config.toml'), 'utf8'), '[mcp_servers.gitee]\ncommand = "custom-gitee"\n')
+}))
+
+test('discoverProjects scans sibling and nested git repos read-only, strips URL credentials and flags legacy assets', async () => fixture(async (temp, root) => {
+  assert.equal(sanitizeGitRemoteUrl('https://jieni:secret_pat_123@gitee.com/panda-ai/order-api.git?access_token=abc'), 'https://gitee.com/panda-ai/order-api.git')
+  assert.equal(sanitizeGitRemoteUrl('git:pass@github.com:acme/web.git/'), 'git@github.com:acme/web.git')
+
+  const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+  execFileSync('git', ['init', '-q'], { cwd: root })
+
+  // 1. Registered repo in ../business
+  execFileSync('git', ['init', '-q'], { cwd: path.join(temp, 'business') })
+  execFileSync('git', ['remote', 'add', 'origin', 'https://example.com/org/business.git'], { cwd: path.join(temp, 'business') })
+
+  // 2. Unregistered legacy repo with embedded credentials + AGENTS.md + docs/ + .env (must never read .env)
+  const cnDir = path.join(temp, '企业微信运营助手')
+  await mkdir(cnDir)
+  execFileSync('git', ['init', '-q'], { cwd: cnDir })
+  execFileSync('git', ['remote', 'add', 'origin', 'https://gitee.com/panda-ai/wecom-agent.git'], { cwd: cnDir })
+
+  const legacyDir = path.join(temp, 'Legacy_Order_API')
+  await mkdir(path.join(legacyDir, 'docs'), { recursive: true })
+  await writeFile(path.join(legacyDir, 'AGENTS.md'), '# Old rules\n')
+  await writeFile(path.join(legacyDir, '.env'), 'SUPER_SECRET=never_touch\n')
+  execFileSync('git', ['init', '-q'], { cwd: legacyDir })
+  execFileSync('git', ['remote', 'add', 'origin', 'https://dev:glpat-secret999@gitee.com/panda-ai/order-api.git'], { cwd: legacyDir })
+  execFileSync('git', ['-c', 'commit.gpgsign=false', 'add', 'AGENTS.md'], { cwd: legacyDir })
+  execFileSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-qm', 'init'], { cwd: legacyDir, env: gitEnv })
+
+  // 3. Another workspace instance & node_modules repo must be skipped
+  const otherWs = path.join(temp, 'other-workspace')
+  await mkdir(otherWs)
+  execFileSync('git', ['init', '-q'], { cwd: otherWs })
+  const nmRepo = path.join(temp, 'node_modules/pkg')
+  await mkdir(nmRepo, { recursive: true })
+  execFileSync('git', ['init', '-q'], { cwd: nmRepo })
+
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: [],
+    projects: [{ id: 'biz-core', name: '核心业务', path: '../business', repo: 'https://example.com/org/business.git' }],
+  }))
+
+  const logs = []
+  const discovered = await discoverProjects(root, {}, { log: line => logs.push(line) })
+  assert.equal(discovered.total, 3)
+  assert.equal(discovered.unregistered, 2)
+
+  const [first, cnCandidate, second] = discovered.candidates
+  assert.equal(cnCandidate.id, 'wecom-agent')
+  assert.equal(first.id, 'legacy-order-api')
+  assert.equal(first.path, '../Legacy_Order_API')
+  assert.equal(first.repo, 'https://gitee.com/panda-ai/order-api.git')
+  assert.doesNotMatch(JSON.stringify(discovered), /glpat-secret999|never_touch/)
+  assert.equal(first.registered, false)
+  assert.equal(first.recommended, true)
+  assert.equal(first.needsOnboardAudit, true)
+  assert.deepEqual(first.legacyAssets, ['AGENTS.md', 'docs/'])
+
+  assert.equal(second.id, 'biz-core')
+  assert.equal(second.registered, true)
+  assert.match(logs.join('\n'), /\[推荐接入\] Legacy_Order_API[\s\S]*repo-onboard/)
+  assert.match(logs.join('\n'), /\[已关联: biz-core\]/)
+}))

@@ -26,7 +26,8 @@
     "knowledge:query": "node scripts/knowledge.mjs query",
     "knowledge:find": "node scripts/knowledge.mjs query",
     "workspace:clone": "node scripts/workspace.mjs clone",
-    "workspace:worktree": "node scripts/worktree.mjs"
+    "workspace:worktree": "node scripts/worktree.mjs",
+    "workspace:discover": "node scripts/workspace.mjs discover"
   },
   "dependencies": {
     "@lucide/vue": "^1.46.0",

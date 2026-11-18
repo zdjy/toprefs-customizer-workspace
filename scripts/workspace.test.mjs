@@ -717,3 +717,32 @@ test('startCommand inspects child repos read-only: clean, missing, dirty/branch-
   assert.equal(git(['rev-parse', 'HEAD'], cleanClone).trim(), beforeHead)
   assert.equal(await readFile(path.join(cleanClone, 'index.js'), 'utf8'), 'export const v = 1\n')
 }))
+
+test('every JSON snippet in harness/templates/mcp-recipes.md passes zero-secret MCP validation and Codex bridging', async () => {
+  const { renderCodexMcpBlock } = await import('./workspace.mjs')
+  const { fileURLToPath } = await import('node:url')
+  const recipesPath = path.join(fileURLToPath(new URL('../', import.meta.url)), 'harness/templates/mcp-recipes.md')
+  const raw = await readFile(recipesPath, 'utf8')
+  const blocks = [...raw.matchAll(/```json\r?\n([\s\S]*?)```/g)].map(match => match[1])
+  assert(blocks.length >= 3, 'mcp-recipes.md 应至少包含 Gitee、GitHub 与飞书三组 JSON 配置示例')
+  const mergedServers = {}
+  for (const snippet of blocks) {
+    const parsed = JSON.parse(snippet)
+    const validated = validateMcpConfig(parsed)
+    const warnings = []
+    const toml = renderCodexMcpBlock(validated, { warn: msg => warnings.push(msg) })
+    assert.equal(warnings.length, 0, `模板片段不应触发桥接告警：${warnings.join('; ')}`)
+    assert.match(toml, /\[mcp_servers\./)
+    Object.assign(mergedServers, parsed.mcpServers)
+  }
+  // Combined multi-server config must also pass validation cleanly
+  const combined = validateMcpConfig({ mcpServers: mergedServers })
+  assert(Object.keys(combined.mcpServers).length >= 3)
+  // Reverse check: replacing a placeholder with a literal token must be rejected
+  assert.throws(() => validateMcpConfig({
+    mcpServers: {
+      ...mergedServers,
+      github: { ...mergedServers.github, env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_1234567890abcdef1234567890' } },
+    },
+  }), /严禁硬编码|占位符/)
+})

@@ -69,7 +69,7 @@ npm run dev
 
 ## 首次接入外部工具（MCP）
 
-没有外部工具需求时，保持 `.mcp.json` 为空配置即可。需要接入时：
+没有外部工具需求时，保持 `.mcp.json` 为空配置即可（本机已有 `gh` 等轻量 CLI 时优先按需调用 CLI；常用 Gitee / GitHub / 飞书 `.mcp.json` 填空片段见 `harness/templates/mcp-recipes.md`）。需要接入时：
 
 1. 共享配置只写占位符，`.env.example` 只列变量名。复制为 `.env` 不代表已加载；确认**启动 Agent 的进程**能读取变量，尤其是从桌面图标启动时。不要打印密钥来验证。
 2. 按连接器文档选择传密钥的方式：本地 stdio 优先用 `env` 的同名 `${ENV_VAR}`，HTTP 优先用认证请求头。运行 `npm run workspace:init` 同步，再用 `npm run workspace:check` 检查。留意终端提示：Codex 桥接会原样写入 `args` 占位符，不负责展开；旧式 `sse` 服务不会同步到 Codex。

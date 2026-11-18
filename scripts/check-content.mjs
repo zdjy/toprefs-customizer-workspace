@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
+import path from 'node:path'
 import { createServer } from 'vite'
 import { parseNavigationOrder, serializeNavigationOrder, MAX_NAVIGATION_BYTES } from './navigation-order.mjs'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } })
 try {
+  const { site } = await server.ssrLoadModule('/src/site.config.ts')
+  for (const field of ['logo', 'hero']) {
+    const url = new URL(site[field], 'https://workspace.invalid/')
+    assert.equal(url.origin, 'https://workspace.invalid', `site.${field} 必须引用本地品牌素材`)
+    const asset = path.join(server.config.publicDir, decodeURI(url.pathname))
+    assert(statSync(asset, { throwIfNoEntry: false })?.isFile(), `site.${field} 找不到品牌文件：${site[field]}`)
+  }
   const content = await server.ssrLoadModule('/src/lib/content.ts')
   const { docs, resolveMarkdownLink, parseDocument, parseContentFile, renderDocument, buildKnowledge, withManagementPages, collectContentPaths, isSortableNode, filterSortableNodes, documentsInScope, navigationInScope, searchKnowledge, adjacentDocuments, updateDocumentDate, isSupportedContentPath } = content
   const { sortableSiblingsAt, resolveNavigationMove, planNavigationOrder } = await server.ssrLoadModule('/src/lib/navigation-sort.ts')

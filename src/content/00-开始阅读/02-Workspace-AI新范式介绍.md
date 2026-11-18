@@ -214,7 +214,7 @@ npm run workspace:check
 ## 新项目如何快速创建空间
 
 1. 使用团队的 workspace 模板创建独立仓库；如果仓库平台没有模板功能，可复制模板目录，排除 `.git/`、`node_modules/`、`dist/`、`code/projects.local.json` 和已有任务执行记录，再初始化新仓库。
-2. 修改 `code/projects.example.json` 的 `workspace.name`。修改 README、`AGENTS.md` 标题、首页、`index.html` 和 `src/App.vue` 中的品牌名称。同时替换 `public/brand/ai-logo.png`、`public/brand/workspace-hero.png` 和 `index.html` 所引用的 favicon；如更换文件名，同步修改页面引用。当前版本不自动将本地配置映射为网页名称。
+2. 修改 `code/projects.example.json` 的 `workspace.name`。修改 README、`AGENTS.md` 标题、首页、`index.html` 和 `src/site.config.ts` 中的品牌信息。同时替换 `public/brand/` 内的项目图片和页面所用的 favicon；`logo`、`hero` 须指向实际存在的公开文件，`npm run check:content` 会校验。自 v0.2.13 起，品牌配置和 `index.html` 与品牌素材一样不再随模板覆盖；首次从旧版本升级见 README 的同步约定。当前版本不自动将本地配置映射为网页名称。
 3. 将模板介绍与示例资料替换为新项目的真实背景，保留需要的角色分类、模板和检查工具。历史搭建教程和开发记录不应作为新项目事实或验收结果沿用。
 4. 初始化依赖、本地配置和角色，关联已经存在的业务仓库。
 

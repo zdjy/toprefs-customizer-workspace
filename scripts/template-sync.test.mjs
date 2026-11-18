@@ -15,6 +15,8 @@ async function makeTemplate() {
     await mkdir(path.join(dir, dirPath), { recursive: true })
   }
   const files = {
+    'src/site.config.ts': 'template identity\n',
+    'index.html': '<title>template</title>',
     'src/main.ts': 'v1\n',
     'src/content/intro.md': '模板介绍\n',
     'scripts/run.mjs': 'v1\n',
@@ -99,7 +101,10 @@ test('pull updates template files, records version, keeps project layers', () =>
   git(['add', '.'], template)
   git(['commit', '-qm', 'v2'], template)
   git(['tag', 'v2'], template)
+  const branding = { 'index.html': '<title>项目</title>', 'src/site.config.ts': '项目品牌配置' }
+  for (const [file, value] of Object.entries(branding)) await writeFile(path.join(space, file), value)
   const result = await pullCommand(space, 'v2')
+  for (const [file, value] of Object.entries(branding)) assert.equal(await readFile(path.join(space, file), 'utf8'), value)
   assert.equal(result.applied, 2)
   assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v2\n')
   assert.equal(await readFile(path.join(space, 'src/extra.ts'), 'utf8'), '新增\n')

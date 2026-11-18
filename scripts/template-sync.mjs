@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 export const VERSION_FILE = '.template-version.json'
 
 // 模板拥有路径：镜像同步与漂移检测只作用于这些位置；项目空间自留层（src/content、
-// public/media、harness/tasks、code/、README/AGENTS 品牌入口、public/brand、favicon）不在此列。
+// public/media、harness/tasks、code/、README/AGENTS、site.config.ts、index.html、public/brand、favicon）不在此列。
 const TEMPLATE_SPEC = {
   include: [
     'src',
@@ -26,7 +26,6 @@ const TEMPLATE_SPEC = {
     'harness/rules/knowledge-governance.md',
     'harness/rules/spec-development.md',
     'public',
-    'index.html',
     'package.json',
     'package-lock.json',
     'tsconfig.json',
@@ -34,7 +33,7 @@ const TEMPLATE_SPEC = {
     'components.json',
     '.gitignore',
   ],
-  exclude: ['src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills', '.claude/worktrees', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace'],
+  exclude: ['index.html', 'src/site.config.ts', 'src/content', 'src/generated', 'public/media', 'public/brand', 'public/favicon.svg', '.claude/skills', '.claude/worktrees', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace'],
 }
 
 function normalize(relative) { return relative.split(path.sep).join('/') }

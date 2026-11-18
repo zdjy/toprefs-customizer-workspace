@@ -1,7 +1,7 @@
 {
   "name": "ai-workspace-template",
   "private": true,
-  "version": "0.2.17",
+  "version": "0.2.18",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -28,7 +28,9 @@
     "workspace:clone": "node scripts/workspace.mjs clone",
     "workspace:worktree": "node scripts/worktree.mjs",
     "workspace:discover": "node scripts/workspace.mjs discover",
-    "check:engine": "node scripts/check-content-engine.mjs"
+    "check:engine": "node scripts/check-content-engine.mjs",
+    "workspace:add": "node scripts/workspace.mjs add",
+    "workspace:hooks": "node scripts/workspace.mjs hooks"
   },
   "dependencies": {
     "@lucide/vue": "^1.46.0",

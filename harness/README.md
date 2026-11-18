@@ -14,6 +14,7 @@ Harness 在这个模板里指支撑 Agent 持续工作的约定、上下文入�
 | `.mcp.json` / `.env.example` | 项目共享外部工具 / MCP 连接器骨架（凭据仅存本机环境变量，`workspace:init` 同步 Codex） |
 | `harness/templates/` | 需求、决策、任务与验收模板 |
 | `harness/tasks/` | 复杂任务的进行状态、证据和交接 |
+| `harness/rules/coding-standards.md` | 跨仓通用代码底线：最小改动、术语与契约先行、边界错误处理与测试回归证据 |
 | `harness/rules/data-security.md` | 数据分类、服务端脱敏、最小字段、日志缓存、认证材料与生命周期的集中约束 |
 | `scripts/workspace.mjs` | 初始化配置、校验结构和本地路径 |
 | `scripts/check-content.mjs` | 检查内容、导航、链接与渲染 |
@@ -48,7 +49,7 @@ npm run dev
 
 1. **理解目标**：从需求和已有资料中定位任务，说明预期产物和验收方式。
 2. **准备上下文**：链接必要设计、约束、决策和工程 ID。复杂任务复制任务模板；简单文案改动无需建立计划文档。
-3. **执行**：资料与空间模板在本仓库修改。业务实现在配置指向的工程执行实际命令；不能假定切换目录会自动加载 workspace 规则。各工程的工作规则由项目按需在 `harness/rules/` 自行维护（参考[数据安全规则](rules/data-security.md)、[知识治理规则](rules/knowledge-governance.md)与[Spec 开发流程](rules/spec-development.md)的写法）。
+3. **执行**：资料与空间模板在本仓库修改。业务实现在配置指向的工程执行实际命令；不能假定切换目录会自动加载 workspace 规则。各工程的工作规则由项目按需在 `harness/rules/` 自行维护（内置[通用编码规范](rules/coding-standards.md)、[数据安全规则](rules/data-security.md)、[知识治理规则](rules/knowledge-governance.md)与[Spec 开发流程](rules/spec-development.md)）。
 4. **同步知识**：设计、架构、服务、依赖和组件/接口/数据/部署契约变更，在原任务内更新当前权威正文及相关图表。README 和任务记录不能替代知识沉淀。
 5. **验证**：运行业务检查及受影响的知识检查；有关联工程时执行 `workspace:check`。有实际浏览器或测试结果才记录“通过”，失败记录现象和下一步。
 6. **交接与改进**：列出知识更新位置、实际证据与未解决问题。漏记或重复失败应提炼为集中规则或可执行检查，让后续任务能发现同类问题。

@@ -41,7 +41,7 @@ try {
   assert.throws(() => validateHarnessFile('.agents/skills/workspace-pm/SKILL.md', '---\nname: wrong\ndescription: bad\n---\nbody'), /名称/)
   assert.equal(resolveHarnessLink('AGENTS.md', 'harness/rules/knowledge-governance.md'), 'harness/rules/knowledge-governance.md')
   assert.equal(harnessFiles.find(file => file.path === 'harness/rules/knowledge-governance.md')?.kind, 'markdown')
-  const engineeringPaths = ['harness/rules/data-security.md', 'harness/rules/spec-development.md']
+  const engineeringPaths = ['harness/rules/data-security.md', 'harness/rules/spec-development.md', 'harness/rules/coding-standards.md']
   for (const path of engineeringPaths) {
     const file = harnessFiles.find(file => file.path === path)
     assert(file, `${path} must have an explicit Harness entry`)
@@ -52,6 +52,8 @@ try {
   }
   assert.equal(resolveHarnessLink(engineeringPaths[0], 'spec-development.md'), engineeringPaths[1])
   assert.equal(resolveHarnessLink(engineeringPaths[1], 'data-security.md'), engineeringPaths[0])
+  assert.equal(resolveHarnessLink(engineeringPaths[2], 'data-security.md'), engineeringPaths[0])
+  assert.equal(resolveHarnessLink(engineeringPaths[2], 'knowledge-governance.md'), 'harness/rules/knowledge-governance.md')
   assert.equal(resolveHarnessLink(engineeringPaths[0], '../../../other-project/README.md'), null)
   assert.throws(() => validateHarnessFile('harness/rules/unknown-engineering.md', 'overwrite'), /只管理/)
   // Test the links in the actual rule text, not only hypothetical href resolution.

@@ -3,6 +3,7 @@ import registry from '../../harness/roles.json' with { type: 'json' }
 import agents from '../../AGENTS.md?raw'
 import guide from '../../harness/README.md?raw'
 import knowledgeRules from '../../harness/rules/knowledge-governance.md?raw'
+import codingStandardsRules from '../../harness/rules/coding-standards.md?raw'
 import dataSecurityRules from '../../harness/rules/data-security.md?raw'
 import specDevelopmentRules from '../../harness/rules/spec-development.md?raw'
 import productGraph from '../../.agents/skills/visual-explainer/SKILL.md?raw'
@@ -21,6 +22,7 @@ export const harnessFiles = [
   { path: 'harness/roles.json', label: '角色职责与目录约束', kind: 'roles', template: JSON.stringify(registry, null, 2) + '\n' },
   { path: 'harness/README.md', label: 'Harness 协作说明', kind: 'markdown', template: guide },
   { path: 'harness/rules/knowledge-governance.md', label: '知识治理 · 全角色通用规则', kind: 'markdown', template: knowledgeRules },
+  { path: 'harness/rules/coding-standards.md', label: '编码规范 · 全工程通用规则', kind: 'markdown', template: codingStandardsRules },
   { path: 'harness/rules/data-security.md', label: '数据安全 · 全工程通用规则', kind: 'markdown', template: dataSecurityRules },
   { path: 'harness/rules/spec-development.md', label: 'Spec 开发 · 分阶段确认流程', kind: 'markdown', template: specDevelopmentRules },
   ...Object.entries(roleDefinitions).map(([id, role]) => ({ path: `.agents/skills/${role.skill}/SKILL.md`, label: `${id} · ${role.name}技能`, kind: 'skill', template: skills[`../../.agents/skills/${role.skill}/SKILL.md`] || '' })),

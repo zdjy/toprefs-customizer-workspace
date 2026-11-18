@@ -64,10 +64,12 @@ test('template ownership follows spec, project layers excluded', () => {
   assert.equal(isTemplateOwned('public/fonts.txt'), true)
   assert.equal(isTemplateOwned('harness/roles.json'), true)
   assert.equal(isTemplateOwned('harness/rules/data-security.md'), true)
+  assert.equal(isTemplateOwned('harness/rules/coding-standards.md'), true)
+  assert.equal(isTemplateOwned('.github/workflows/workspace-check.yml'), true)
   for (const owned of ['CLAUDE.md', '.claude/settings.json', 'code/projects.schema.json', 'harness/config.mjs', 'harness/config.d.mts', '.gitignore']) {
     assert.equal(isTemplateOwned(owned), true, owned)
   }
-  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace', '.mcp.json', '.env.example']) {
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', 'code/groups/后端.md', 'src/content/00-开始阅读/05-项目术语表.md', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace', '.mcp.json', '.env.example']) {
     assert.equal(isTemplateOwned(excluded), false)
   }
 })

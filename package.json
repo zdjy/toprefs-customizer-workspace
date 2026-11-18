@@ -15,8 +15,8 @@
     "template:init": "node scripts/template-sync.mjs init",
     "template:pull": "node scripts/template-sync.mjs pull",
     "template:check": "node scripts/template-sync.mjs check",
-    "test:harness": "node --test scripts/workspace.test.mjs scripts/workspace-server.test.mjs scripts/workspace-content.test.mjs scripts/workspace-deploy.test.mjs scripts/template-sync.test.mjs scripts/knowledge.test.mjs scripts/worktree.test.mjs",
-    "check": "npm run check:workspace && npm run template:check && npm run test:harness && npm run check:harness && npm run check:media && npm run check:content && npm run build",
+    "test:harness": "node --test scripts/workspace.test.mjs scripts/workspace-server.test.mjs scripts/workspace-content.test.mjs scripts/workspace-deploy.test.mjs scripts/template-sync.test.mjs scripts/knowledge.test.mjs scripts/check-content.test.mjs scripts/worktree.test.mjs",
+    "check": "npm run check:workspace && npm run template:check && npm run test:harness && npm run check:harness && npm run check:engine && npm run check:media && npm run check:content && npm run build",
     "workspace:role": "node scripts/workspace.mjs role",
     "check:harness": "node scripts/check-harness.mjs",
     "media:manifest": "node scripts/media-dimensions.mjs",
@@ -27,7 +27,8 @@
     "knowledge:find": "node scripts/knowledge.mjs query",
     "workspace:clone": "node scripts/workspace.mjs clone",
     "workspace:worktree": "node scripts/worktree.mjs",
-    "workspace:discover": "node scripts/workspace.mjs discover"
+    "workspace:discover": "node scripts/workspace.mjs discover",
+    "check:engine": "node scripts/check-content-engine.mjs"
   },
   "dependencies": {
     "@lucide/vue": "^1.46.0",

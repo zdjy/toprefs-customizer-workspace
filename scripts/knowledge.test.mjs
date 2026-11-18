@@ -142,3 +142,29 @@ test('tech-space current overview/spec/guide must open with an impact summary', 
   assertKnowledge({ '01-产品空间/01-产品设计/prd.md': document('prd-home', { kind: 'spec' }, '## 需求\n正文。\n') })
   assertKnowledge({ '03-技术空间/01-架构设计/02-规划.md': document('arch-plan', { kind: 'guide', lifecycle: 'planned' }, '## 方案\n正文。\n') })
 })
+
+test('catalog fallback supports dependency-free query and fresh check while warning on unindexed files and rejecting drift', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'knowledge-fallback-'))
+  try {
+    await mkdir(path.join(root, 'src/content'), { recursive: true })
+    await writeFile(path.join(root, 'src/content/a.md'), document('a', { title: '结算契约', tags: ['支付'] }, '## 对账入口\n支持按单号回查。\n'))
+    await syncKnowledgeCatalog(root)
+
+    // Fresh catalog passes check and query under forceCatalogFallback
+    await syncKnowledgeCatalog(root, { check: true, forceCatalogFallback: true })
+    const logs = [], errs = [], io = { log: v => logs.push(v), error: v => errs.push(v) }
+    await runKnowledgeCli(['query', '按单号回查', '--root', root, '--json'], io, { forceCatalogFallback: true })
+    assert.equal(JSON.parse(logs[0]).documents[0].slug, 'a')
+    assert.equal(errs.length, 0)
+
+    // Adding an unindexed file warns during query and fails strict check
+    await writeFile(path.join(root, 'src/content/unindexed.md'), document('unindexed', { topic: 'other' }))
+    logs.length = 0
+    await runKnowledgeCli(['query', '对账入口', '--root', root, '--json'], io, { forceCatalogFallback: true })
+    assert.equal(JSON.parse(logs[0]).documents[0].slug, 'a')
+    assert(errs.some(msg => msg.includes('unindexed.md') && msg.includes('knowledge-catalog.json')))
+    await assert.rejects(syncKnowledgeCatalog(root, { check: true, forceCatalogFallback: true }), /知识目录缺失或已过期/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

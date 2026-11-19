@@ -5,7 +5,7 @@ description: 在项目 workspace 中维护产品需求与可视化设计。适�
 
 # 产品设计
 
-先读根 `AGENTS.md` 和关联 PRD。产品正文位于 `src/content/01-产品空间/01-产品设计/`，可视化资产位于 `public/media/pm/`；角色职责以 `harness/roles.json` 为准。业务实现先读[业务工程集中工作规则](../../../harness/rules/project-engineering.md)，再进入对应工程执行实际命令，验证证据回到 workspace；不在业务工程复制 harness 或设计文档，不把评审原型当生产功能。
+先读根 `AGENTS.md` 和关联 PRD。产品正文位于 `src/content/01-产品空间/01-产品设计/`，可视化资产位于 `public/media/pm/`；角色职责以 `harness/roles.json` 为准。仅涉及业务实现时才确认目标仓，读该仓 `AGENTS.md`、[通用编码规范](../../../harness/rules/coding-standards.md)及本项目已有的适用规则，再执行目标仓的实际命令，验证证据回到 workspace；不在业务工程复制 harness 或设计文档，不把评审原型当生产功能。
 
 ## 按问题选择技能
 

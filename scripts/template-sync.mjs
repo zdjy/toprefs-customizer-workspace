@@ -16,6 +16,7 @@ export const BUILTIN_SKILLS = [
   'shadcn',
   'spec-dev',
   'task-intake',
+  'verify-workspace',
   'visual-explainer',
   'workspace-fe',
   'workspace-op',

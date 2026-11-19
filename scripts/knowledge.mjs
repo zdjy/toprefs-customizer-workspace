@@ -435,6 +435,7 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     else {
       io.log(`找到 ${results.length} 篇文档（lifecycle=${options.lifecycle || 'current'}）`)
       for (const doc of results) io.log(`\n${doc.title} [${doc.lifecycle} · ${doc.status}]\n  ${doc.path}\n  slug=${doc.slug} · topic=${doc.topic} · kind=${doc.kind}\n  ${doc.description}${doc.superseded_by ? `\n  替代文档：${doc.superseded_by}` : ''}`)
+      io.log('检索结果不是结论；回答项目问题请读正文小节，按 harness/rules/knowledge-governance.md 的「带依据回答项目问题」说明依据与未知项。')
       if (!results.length && (!options.lifecycle || options.lifecycle === 'current')) io.log('需要历史、规划或参考资料时使用 --lifecycle all。')
     }
     return results

@@ -332,10 +332,11 @@
         ],
         "title": "知识管理指南",
         "topic": "knowledge-governance",
-        "updated": "2026-09-28"
+        "updated": "2026-11-19"
       },
       "headings": [
         "一份主题，一处当前依据",
+        "如何核对 Agent 的回答",
         "四种生命周期与独立评审状态",
         "命名与字段",
         "更新、拆分与归档",
@@ -354,9 +355,16 @@
           "type": "document",
           "slug": "workspace-ai-guide",
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
+        },
+        {
+          "href": "02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md#%E4%BF%9D%E5%AD%98%E4%B8%8E%E5%8F%91%E5%B8%83%E7%9A%84%E5%8C%BA%E5%88%AB",
+          "type": "document",
+          "slug": "local-editor",
+          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md",
+          "heading": "保存与发布的区别"
         }
       ],
-      "content_hash": "392d5611c2fa4136eb5b271ba89c23d703921d9525406a86a085916a93cf4024"
+      "content_hash": "b8d73456ddea6cf013c8bfe9d26c8e8058e265603f780983e54f4e2a117b7eca"
     },
     {
       "slug": "local-editor",
@@ -376,7 +384,7 @@
         ],
         "title": "本地编辑与媒体",
         "topic": "本地编辑",
-        "updated": "2026-11-12"
+        "updated": "2026-11-19"
       },
       "headings": [
         "连接项目文件夹",
@@ -389,7 +397,7 @@
         "保存与发布的区别"
       ],
       "links": [],
-      "content_hash": "f63c37c79a3d1714990be016f8f131441e5fa19fb1664694d6caedcdd9e2393a"
+      "content_hash": "417c03ec9a7cdb80944af5d6e05df201bad0c43de043dc8c7fc862e5dd393dfe"
     },
     {
       "slug": "mvp-scope",

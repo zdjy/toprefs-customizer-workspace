@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
+import { roleDefinitions } from '../harness/config.mjs'
 import { createServer } from 'vite'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -64,10 +66,13 @@ try {
     'AGENTS.md': ['harness/README.md', 'harness/rules/knowledge-governance.md', ...engineeringPaths],
     'harness/README.md': ['AGENTS.md', 'harness/rules/knowledge-governance.md', ...engineeringPaths],
   }
-  function assertRequiredLinks(source, raw, targets) {
-    const resolved = new Set(markdown.parse(raw, {}).flatMap(token => (token.children || [])
+  function markdownHrefs(raw) {
+    return markdown.parse(raw, {}).flatMap(token => (token.children || [])
       .filter(child => child.type === 'link_open')
-      .map(child => resolveHarnessLink(source, child.attrGet('href') || ''))))
+      .map(child => child.attrGet('href'))).filter(Boolean)
+  }
+  function assertRequiredLinks(source, raw, targets) {
+    const resolved = new Set(markdownHrefs(raw).map(href => resolveHarnessLink(source, href)))
     for (const target of targets) assert(resolved.has(target), `${source} 缺少指向 ${target} 的实际 Markdown 链接`)
   }
   for (const [source, targets] of Object.entries(requiredLinks)) {
@@ -78,6 +83,23 @@ try {
     assert.throws(() => assertRequiredLinks(source, raw.split('\n').map(line => `    ${line}`).join('\n'), targets), /实际 Markdown 链接/)
   }
   const pmPath = '.agents/skills/workspace-pm/SKILL.md'
+  // Project rules are optional. Actual Markdown links to local rule files are promises.
+  const root = new URL('../', import.meta.url)
+  const rules = new URL('harness/rules/', root)
+  function assertRoleRuleLinks(source, raw) {
+    for (const href of markdownHrefs(raw)) {
+      const target = new URL(href, new URL(source, root))
+      if (target.href.startsWith(rules.href)) {
+        assert(statSync(target, { throwIfNoEntry: false })?.isFile(), `${source} 引用了不存在的规则文件：${href}`)
+      }
+    }
+  }
+  for (const { skill } of Object.values(roleDefinitions)) {
+    const source = `.agents/skills/${skill}/SKILL.md`
+    assertRoleRuleLinks(source, harnessFiles.find(file => file.path === source).template)
+  }
+  assertRoleRuleLinks(pmPath, '[规范](../../../harness/rules/coding-standards.md#1)；可选：`harness/rules/project-*.md`')
+  assert.throws(() => assertRoleRuleLinks(pmPath, '[坏链](../../../harness/rules/missing-fixture.md#scope)'), /不存在的规则文件/)
   for (const name of ['visual-explainer', 'mermaid-diagrams', 'workspace-pm-prototype', 'shadcn', 'frontend-design']) {
     const path = `.agents/skills/${name}/SKILL.md`
     const file = harnessFiles.find(file => file.path === path)
@@ -89,6 +111,8 @@ try {
     assert.equal(resolveHarnessLink(pmPath, `../${name}/SKILL.md`), path)
     assert.equal(resolveHarnessLink(pmPath, `../${name}/SKILL.md#workflow`), path)
   }
+  const qaPath = '.agents/skills/workspace-qa/SKILL.md'
+  assertRequiredLinks(qaPath, harnessFiles.find(file => file.path === qaPath).template, ['.agents/skills/verify-workspace/SKILL.md'])
   const standardPath = '.agents/skills/workspace-pm/references/visual-standard.md'
   assert.equal(resolveHarnessLink(pmPath, 'references/visual-standard.md'), standardPath)
   assert.equal(resolveHarnessLink(standardPath, '../SKILL.md'), pmPath)

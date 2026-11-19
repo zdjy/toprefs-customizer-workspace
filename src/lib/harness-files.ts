@@ -6,6 +6,7 @@ import knowledgeRules from '../../harness/rules/knowledge-governance.md?raw'
 import codingStandardsRules from '../../harness/rules/coding-standards.md?raw'
 import dataSecurityRules from '../../harness/rules/data-security.md?raw'
 import specDevelopmentRules from '../../harness/rules/spec-development.md?raw'
+import verifyWorkspace from '../../.agents/skills/verify-workspace/SKILL.md?raw'
 import productGraph from '../../.agents/skills/visual-explainer/SKILL.md?raw'
 import pmPrototype from '../../.agents/skills/workspace-pm-prototype/SKILL.md?raw'
 import shadcnRules from '../../.agents/skills/shadcn/SKILL.md?raw'
@@ -26,6 +27,7 @@ export const harnessFiles = [
   { path: 'harness/rules/data-security.md', label: '数据安全 · 全工程通用规则', kind: 'markdown', template: dataSecurityRules },
   { path: 'harness/rules/spec-development.md', label: 'Spec 开发 · 分阶段确认流程', kind: 'markdown', template: specDevelopmentRules },
   ...Object.entries(roleDefinitions).map(([id, role]) => ({ path: `.agents/skills/${role.skill}/SKILL.md`, label: `${id} · ${role.name}技能`, kind: 'skill', template: skills[`../../.agents/skills/${role.skill}/SKILL.md`] || '' })),
+  { path: '.agents/skills/verify-workspace/SKILL.md', label: 'QA · 本地编辑保存冲突验收', kind: 'skill', template: verifyWorkspace },
   { path: '.agents/skills/visual-explainer/SKILL.md', label: 'PM · 图表构图（Visual Explainer）', kind: 'skill', template: productGraph },
   { path: '.agents/skills/mermaid-diagrams/SKILL.md', label: 'PM · 流程技能', kind: 'skill', template: productFlow },
   { path: '.agents/skills/workspace-pm-prototype/SKILL.md', label: 'PM · 手绘原型（shadcn + Tailwind）', kind: 'skill', template: pmPrototype },

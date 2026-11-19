@@ -20,17 +20,18 @@
         ],
         "title": "AI 协作工作流",
         "topic": "AI 协作",
-        "updated": "2026-11-12"
+        "updated": "2026-11-19"
       },
       "headings": [
         "影响摘要",
         "开始前：写清目标",
         "实施中：缩小改动范围",
+        "中途换窗口",
         "完成后：验证真实行为",
         "最后：写一份短复盘"
       ],
       "links": [],
-      "content_hash": "c28cc2d06983efa01d0aca232300233930b4c0a71f051e4b368bc86477b25ed5"
+      "content_hash": "f0254389d2b699430635c66c8bb787ac65c12ebd76578a7305c5ce8124c735b9"
     },
     {
       "slug": "backend-design-guide",

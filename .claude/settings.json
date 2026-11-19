@@ -12,7 +12,17 @@
       "Bash(npm run knowledge:query *)",
       "Bash(npm run knowledge:catalog)",
       "Bash(npm run check)",
-      "Bash(npm run check:*)"
+      "Bash(npm run check:*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch --show-current)",
+      "Bash(git worktree list*)",
+      "Bash(git -C * status*)",
+      "Bash(git -C * diff*)",
+      "Bash(git -C * log*)",
+      "Bash(git -C * branch --show-current)",
+      "Bash(git -C * worktree list*)"
     ]
   }
 }

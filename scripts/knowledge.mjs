@@ -12,6 +12,7 @@ try {
 
 export const KNOWLEDGE_LIFECYCLES = schema?.KNOWLEDGE_LIFECYCLES ?? ['current', 'planned', 'reference', 'archived']
 export const KNOWLEDGE_KINDS = schema?.KNOWLEDGE_KINDS ?? ['overview', 'spec', 'decision', 'guide', 'record', 'template']
+const text = value => typeof value === 'string' && value.trim().length > 0
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
 export const KNOWLEDGE_CATALOG_PATH = 'harness/knowledge-catalog.json'
 const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort(compare).map(key => [key, stable(value[key])])) : value
@@ -20,6 +21,242 @@ const stripFrontmatter = raw => {
   return match ? raw.slice(match[0].length) : raw
 }
 const sha256 = raw => createHash('sha256').update(raw).digest('hex')
+const normalizeHref = raw => raw.replace(/%[0-9A-Fa-f]{2}|[^A-Za-z0-9\-._~!$&'()*+,;=:@/?#]/g, m => m.startsWith('%') ? m : encodeURIComponent(m))
+
+function isKnowledgeDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+function unquoteYamlScalar(raw) {
+  const trimmed = raw.trim()
+  if (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/''/g, "'")
+  }
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    try { return JSON.parse(trimmed) } catch { return trimmed.slice(1, -1) }
+  }
+  const plain = trimmed.replace(/\s+#.*$/, '').trim()
+  return (plain === 'null' || plain === '~') ? null : plain
+}
+
+function parseInlineYamlArray(raw) {
+  const inner = raw.slice(1, -1).trim()
+  if (!inner) return []
+  const items = []
+  let cur = '', quote = null
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]
+    if (quote) {
+      cur += ch
+      if (ch === '\\' && quote === '"' && i + 1 < inner.length) cur += inner[++i]
+      else if (ch === quote) quote = null
+    } else if (ch === "'" || ch === '"') { quote = ch; cur += ch }
+    else if (ch === ',') { items.push(unquoteYamlScalar(cur)); cur = '' }
+    else cur += ch
+  }
+  items.push(unquoteYamlScalar(cur))
+  return items
+}
+
+// shortcut: headless fallback supports flat scalars and string arrays used by workspace frontmatter, install yaml/markdown-it via npm ci for nested YAML
+function parseHeadlessFrontmatter(block) {
+  const meta = Object.create(null)
+  const seen = new Set()
+  let listKey = null
+  for (const line of block.split(/\r?\n/)) {
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    if (listKey && /^\s*-\s*(.*)$/.test(line)) {
+      if (meta[listKey] === null) meta[listKey] = []
+      const itemRaw = line.replace(/^\s*-\s*/, '')
+      meta[listKey].push(itemRaw.trim() ? unquoteYamlScalar(itemRaw) : '')
+      continue
+    }
+    listKey = null
+    const kv = line.match(/^([A-Za-z0-9_-]+)\s*:(?:\s+(.*)|\s*)$/)
+    if (!kv) throw new Error('frontmatter 必须为 YAML 键值对')
+    const [, key, rest = ''] = kv
+    if (seen.has(key)) throw new Error(`YAML frontmatter 存在重复字段 ${key}`)
+    seen.add(key)
+    const trimmed = rest.replace(/\s+#.*$/, '').trim()
+    if (!rest.trim() || !trimmed) {
+      meta[key] = null
+      listKey = key
+    } else if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      meta[key] = parseInlineYamlArray(trimmed)
+    } else {
+      meta[key] = unquoteYamlScalar(rest)
+    }
+  }
+  return meta
+}
+
+function stripFencedCode(body) {
+  const lines = []
+  let fence = null
+  for (const line of body.split(/\r?\n/)) {
+    if (!fence) {
+      const open = line.match(/^\s{0,3}(`{3,}|~{3,})/)
+      if (open) { fence = { ch: open[1][0], len: open[1].length }; continue }
+      lines.push(line)
+    } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
+      fence = null
+    }
+  }
+  return lines.join('\n')
+}
+
+function parseHeadlessDocument(docPath, raw) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+  if (!match) throw new Error('需要完整的 YAML frontmatter（由两行 --- 包围）')
+  const meta = parseHeadlessFrontmatter(match[1])
+  const body = raw.slice(match[0].length)
+  const stripped = stripFencedCode(body)
+
+  const headings = []
+  for (const line of stripped.split(/\r?\n/)) {
+    const h = line.match(/^\s{0,3}#{1,6}(?:[^\S\n]+(.*?))?(?:[^\S\n]+#+)?[^\S\n]*$/)
+    if (h && (/^\s{0,3}#{1,6}$/.test(line.trimEnd()) || /^\s{0,3}#{1,6}\s/.test(line))) {
+      headings.push((h[1] || '').trim())
+    }
+  }
+
+  const refDefs = new Map()
+  const nonDefLines = []
+  for (const line of stripped.split(/\r?\n/)) {
+    const def = line.match(/^\s{0,3}\[([^\[\]]+)\]:\s*(?:<([^>\r\n]*)>|([^\s]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/)
+    if (def) refDefs.set(def[1].trim().replace(/\s+/g, ' ').toLowerCase(), normalizeHref((def[2] ?? def[3] ?? '').trim()))
+    else nonDefLines.push(line)
+  }
+
+  const noCode = nonDefLines.join('\n').replace(/(`+)[\s\S]*?\1/g, ' ')
+  const noImages = noCode
+    .replace(/!\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*(?:<[^>\r\n]*>|[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g, '')
+    .replace(/!\[[^\[\]]*\]\[[^\[\]]*\]/g, '')
+
+  const rawHrefs = []
+  const withoutInlineLinks = noImages.replace(
+    /\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*(?:<([^>\r\n]*)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g,
+    (_m, angleHref, bareHref) => {
+      rawHrefs.push(normalizeHref((angleHref ?? bareHref ?? '').trim()))
+      return ''
+    },
+  )
+  withoutInlineLinks.replace(/\[([^\[\]]+)\](?:\[([^\[\]]*)\])?/g, (_m, label, ref) => {
+    const key = (ref || label).trim().replace(/\s+/g, ' ').toLowerCase()
+    if (refDefs.has(key)) rawHrefs.push(refDefs.get(key))
+    return ''
+  })
+  withoutInlineLinks.replace(/<((?:[a-z][a-z0-9+.-]*:\/\/|mailto:)[^>\s]+)>/gi, (_m, url) => {
+    rawHrefs.push(normalizeHref(url))
+    return ''
+  })
+
+  return { path: docPath, raw, meta, body, headings, hrefs: [...new Set(rawHrefs)].sort(compare) }
+}
+
+function headlessKnowledgeLinks(doc, documents) {
+  const byPath = new Map(documents.map(item => [item.path, item]))
+  const bySlug = new Map(documents.map(item => [item.meta.slug, item]))
+  return doc.hrefs.map(href => {
+    let target, heading
+    try {
+      if (href.startsWith('#/')) {
+        const [slug, query] = href.slice(2).split('?')
+        target = bySlug.get(decodeURIComponent(slug))
+        heading = new URLSearchParams(query).get('heading') || undefined
+      } else if (href.startsWith('#')) {
+        target = doc
+        heading = decodeURIComponent(href.slice(1)) || undefined
+      } else if (!/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href) && /\.md(?:[?#]|$)/i.test(href)) {
+        const url = new URL(href, 'https://knowledge.invalid/' + doc.path)
+        target = byPath.get(decodeURIComponent(url.pathname.slice(1)))
+        heading = decodeURIComponent(url.hash.slice(1)) || undefined
+      } else return { href, type: /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href) ? 'external' : 'asset' }
+    } catch { /* Invalid encodings remain visible as unresolved links. */ }
+    return { href, type: 'document', ...(target ? { slug: target.meta.slug, path: 'src/content/' + target.path } : {}), ...(heading ? { heading } : {}) }
+  })
+}
+
+function inspectHeadlessKnowledge(files) {
+  const errors = [], warnings = [], documents = []
+  const issue = (list, p, code, message) => list.push({ path: p, code, message })
+  for (const [docPath, raw] of Object.entries(files).sort(([a], [b]) => compare(a, b))) {
+    if (!/\.md$/i.test(docPath)) continue
+    let doc
+    try { doc = parseHeadlessDocument(docPath, raw) }
+    catch (error) { issue(errors, docPath, 'frontmatter', error.message); continue }
+    documents.push(doc)
+    const { meta, headings, body } = doc
+    for (const field of ['title', 'slug', 'description', 'status', 'owner', 'topic']) {
+      if (!text(meta[field])) issue(errors, docPath, `required-${field}`, `${field} 必须为非空字符串`)
+    }
+    for (const field of ['date', 'updated']) {
+      if (!isKnowledgeDate(meta[field])) issue(errors, docPath, `invalid-${field}`, `${field} 必须是有效的 YYYY-MM-DD 字符串日期`)
+    }
+    if (isKnowledgeDate(meta.date) && isKnowledgeDate(meta.updated) && meta.updated < meta.date) issue(errors, docPath, 'updated-before-created', 'updated 不得早于首次创建日期 date')
+    if (!KNOWLEDGE_LIFECYCLES.includes(meta.lifecycle)) issue(errors, docPath, 'invalid-lifecycle', `lifecycle 必须为 ${KNOWLEDGE_LIFECYCLES.join(' / ')}`)
+    if (!KNOWLEDGE_KINDS.includes(meta.kind)) issue(errors, docPath, 'invalid-kind', `kind 必须为 ${KNOWLEDGE_KINDS.join(' / ')}`)
+    if (!Array.isArray(meta.tags) || meta.tags.some(tag => !text(tag))) issue(errors, docPath, 'invalid-tags', 'tags 必须为字符串数组，可为空数组')
+    if (meta.lifecycle === 'archived' && !text(meta.archived_reason)) issue(errors, docPath, 'missing-archive-reason', 'archived 文档必须填写 archived_reason，说明为何归档')
+    if (Object.hasOwn(meta, 'superseded_by') && !text(meta.superseded_by)) issue(errors, docPath, 'invalid-successor', 'superseded_by 如有填写，必须为替代文档的 slug')
+    if (meta.lifecycle === 'current') {
+      if (/\bV\d+(?:\.\d+)+\b|修订|最新|最终版/i.test(meta.title || '')) issue(errors, docPath, 'unstable-current-title', 'current 文档标题应使用稳定主题，不包含版本号、修订、最新或最终版')
+      const patchHeadings = headings.filter(heading => /\bV\d+(?:\.\d+)+[^\n]{0,16}(?:新增|增补)|(?:新增|增补)[^\n]{0,16}\bV\d+(?:\.\d+)+/i.test(heading))
+      if (patchHeadings.length || /以新规则覆盖旧规则/.test(body)) issue(warnings, docPath, 'possible-appended-patch', `可能仍有追加补丁，请确认已将规则整合到稳定章节${patchHeadings.length ? `：${patchHeadings.join('；')}` : ''}。合理版本说明不受限制`)
+      if (docPath.startsWith('03-技术空间/') && ['overview', 'spec', 'guide'].includes(meta.kind)) {
+        const firstHeading = body.match(/^##[^\S\n]+(.+)$/m)?.[1]?.trim()
+        if (firstHeading !== '影响摘要') issue(errors, docPath, 'missing-impact-summary', '技术空间 overview/spec/guide 类 current 正文第一个二级标题须为「影响摘要」，用业务语言说明改动、受影响流程与关键结论')
+      }
+    }
+  }
+
+  const bySlug = new Map(), authoritative = new Map()
+  for (const doc of documents) {
+    const { meta, path: docPath } = doc
+    if (text(meta.slug)) {
+      if (bySlug.has(meta.slug)) issue(errors, docPath, 'duplicate-slug', `slug ${meta.slug} 与 ${bySlug.get(meta.slug).path} 重复`)
+      else bySlug.set(meta.slug, doc)
+    }
+    if (meta.lifecycle === 'current' && text(meta.topic) && KNOWLEDGE_KINDS.includes(meta.kind)) {
+      const key = JSON.stringify([meta.topic, meta.kind])
+      if (authoritative.has(key)) issue(errors, docPath, 'duplicate-authority', `同一 topic + kind 只能有一篇 current 文档；${meta.topic} / ${meta.kind} 已由 ${authoritative.get(key)} 维护`)
+      else authoritative.set(key, docPath)
+    }
+  }
+  for (const { path: docPath, meta } of documents) {
+    if (!text(meta.superseded_by)) continue
+    if (meta.superseded_by === meta.slug) issue(errors, docPath, 'self-successor', 'superseded_by 不能指向自身')
+    else if (!bySlug.has(meta.superseded_by)) issue(errors, docPath, 'missing-successor', `替代文档 slug 不存在：${meta.superseded_by}`)
+  }
+  const complete = new Set()
+  for (const start of bySlug.keys()) {
+    const chain = [], visiting = new Set()
+    let slug = start
+    while (bySlug.has(slug) && !complete.has(slug)) {
+      if (visiting.has(slug)) {
+        const cycle = chain.slice(chain.indexOf(slug))
+        if (cycle.length > 1) issue(errors, bySlug.get(slug).path, 'successor-cycle', `superseded_by 存在循环：${[...cycle, slug].join(' → ')}`)
+        break
+      }
+      visiting.add(slug); chain.push(slug)
+      slug = bySlug.get(slug).meta.superseded_by
+    }
+    chain.forEach(item => complete.add(item))
+  }
+  return { documents, errors, warnings }
+}
+
+const headlessEngine = {
+  inspectKnowledge: inspectHeadlessKnowledge,
+  assertKnowledge(files) {
+    const result = inspectHeadlessKnowledge(files)
+    if (result.errors.length) throw new Error(result.errors.map(issue => `${issue.path}：${issue.message}`).join('\n'))
+    return result
+  },
+  knowledgeLinks: headlessKnowledgeLinks,
+}
 
 export async function readKnowledgeFiles(root) {
   const files = Object.create(null)
@@ -37,9 +274,9 @@ export async function readKnowledgeFiles(root) {
   return files
 }
 
-export function createKnowledgeCatalog(files) {
-  if (!schema) throw new Error('生成知识目录需要解析依赖（yaml / markdown-it）；请先运行 npm ci')
-  const { documents, warnings } = schema.assertKnowledge(files)
+export function createKnowledgeCatalog(files, { forceHeadless = false } = {}) {
+  const engine = (!schema || forceHeadless) ? headlessEngine : schema
+  const { documents, warnings } = engine.assertKnowledge(files)
   const catalog = {
     version: 1,
     scope: 'src/content',
@@ -50,7 +287,7 @@ export function createKnowledgeCatalog(files) {
       description: doc.meta.description,
       meta: stable(doc.meta),
       headings: doc.headings,
-      links: schema.knowledgeLinks(doc, documents),
+      links: engine.knowledgeLinks(doc, documents),
       content_hash: sha256(doc.raw),
     })).sort((a, b) => compare(a.slug, b.slug) || compare(a.path, b.path)),
   }
@@ -64,7 +301,7 @@ export async function loadCatalogDocuments(root, { requireFresh = false } = {}) 
     rawCatalog = await readFile(catalogFile, 'utf8')
   } catch (error) {
     if (error.code === 'ENOENT') {
-      throw new Error(`知识目录缺失（${KNOWLEDGE_CATALOG_PATH}）；未安装依赖时无法重新生成，请先运行 npm ci 再执行 npm run knowledge:catalog`)
+      throw new Error(`知识目录缺失（${KNOWLEDGE_CATALOG_PATH}）；请运行 npm run knowledge:catalog 生成`)
     }
     throw error
   }
@@ -112,22 +349,22 @@ export async function loadCatalogDocuments(root, { requireFresh = false } = {}) 
       warnings.push({
         path: relPath,
         code: 'unindexed-document',
-        message: `尚未写入 ${KNOWLEDGE_CATALOG_PATH}；运行 npm ci && npm run knowledge:catalog 可刷新目录`,
+        message: `尚未写入 ${KNOWLEDGE_CATALOG_PATH}；运行 npm run knowledge:catalog 可刷新目录`,
       })
     }
   }
 
   if (requireFresh && drifted) {
-    throw new Error(`知识目录缺失或已过期；当前环境未安装解析依赖，请先运行 npm ci 再执行 npm run knowledge:catalog 更新 ${KNOWLEDGE_CATALOG_PATH}`)
+    throw new Error(`知识目录缺失或已过期；运行 npm run knowledge:catalog 更新 ${KNOWLEDGE_CATALOG_PATH}`)
   }
   return { catalog, documents, warnings, raw: rawCatalog }
 }
 
-export async function syncKnowledgeCatalog(root, { check = false, forceCatalogFallback = false } = {}) {
-  if (!schema || forceCatalogFallback) {
+export async function syncKnowledgeCatalog(root, { check = false, forceCatalogFallback = false, forceHeadless = false } = {}) {
+  if (forceCatalogFallback) {
     return loadCatalogDocuments(root, { requireFresh: true })
   }
-  const result = createKnowledgeCatalog(await readKnowledgeFiles(root))
+  const result = createKnowledgeCatalog(await readKnowledgeFiles(root), { forceHeadless })
   const output = path.join(root, KNOWLEDGE_CATALOG_PATH)
   if (check) {
     let existing
@@ -153,11 +390,11 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
     const fields = [meta.title, [meta.slug, meta.topic, ...(Array.isArray(meta.tags) ? meta.tags : [])].join(' '), meta.description, doc.headings.join(' '), doc.body].map(value => String(value ?? '').toLocaleLowerCase())
     if (!needles.every(term => fields.some(value => value.includes(term)))) return []
     const score = needles.reduce((total, term) => total + fields.reduce((sum, value, index) => sum + (value.includes(term) ? [10, 8, 5, 3, 1][index] : 0), 0), 0)
-    return [{ slug: meta.slug, path: 'src/content/' + doc.path, title: meta.title, description: meta.description, lifecycle: meta.lifecycle, status: meta.status, kind: meta.kind, topic: meta.topic, owner: meta.owner, updated: meta.updated, tags: meta.tags, ...(meta.superseded_by ? { superseded_by: meta.superseded_by } : {}), score }]
+    return [{ slug: meta.slug, path: 'src/content/' + doc.path, title: doc.meta.title, description: doc.meta.description, lifecycle: meta.lifecycle, status: meta.status, kind: meta.kind, topic: meta.topic, owner: meta.owner, updated: meta.updated, tags: meta.tags, ...(meta.superseded_by ? { superseded_by: meta.superseded_by } : {}), score }]
   }).sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
 }
 
-const help = `知识治理工具（本地读取 src/content，不依赖网络；query 在未装依赖时自动回退读取已编目索引）
+const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
   npm run knowledge:catalog                      校验并生成稳定机器目录
   npm run check:knowledge                        校验元数据、权威唯一性、替代关系及目录漂移
   npm run knowledge:query -- 角色                 默认只检索 current，匹配标题、标签、描述和正文
@@ -170,7 +407,7 @@ query 筛选：--lifecycle current|planned|reference|archived|all
              --json 机器可读输出；多个关键词全部匹配
 所有命令可用 --root <workspace> 指定目标目录。current 表示当前维护位置，不代表已审批。`
 
-export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1' } = {}) {
+export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
   if (!args.length || args.includes('--help') || args.includes('-h')) { io.log(help); return }
   const [command, ...rest] = args
   if (!['generate', 'check', 'query'].includes(command)) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
@@ -188,9 +425,10 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     else options.terms.push(arg)
   }
   if (command === 'query') {
-    const { documents, warnings } = (!schema || forceCatalogFallback)
+    const engine = (!schema || forceHeadless) ? headlessEngine : schema
+    const { documents, warnings } = forceCatalogFallback
       ? await loadCatalogDocuments(root, { requireFresh: false })
-      : schema.assertKnowledge(await readKnowledgeFiles(root))
+      : engine.assertKnowledge(await readKnowledgeFiles(root))
     warnings.forEach(issue => io.error(`提示 ${issue.path}：${issue.message}`))
     const results = queryKnowledge(documents, options)
     if (json) io.log(JSON.stringify({ count: results.length, filters: { lifecycle: 'current', ...options }, documents: results }, null, 2))
@@ -201,7 +439,7 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     }
     return results
   }
-  const result = await syncKnowledgeCatalog(root, { check: command === 'check', forceCatalogFallback })
+  const result = await syncKnowledgeCatalog(root, { check: command === 'check', forceCatalogFallback, forceHeadless })
   result.warnings.forEach(issue => io.error(`提示 ${issue.path}：${issue.message}`))
   io.log(`${command === 'check' ? '已验证' : '已生成'} ${result.catalog.documents.length} 篇文档的知识目录；当前权威唯一、元数据与替代关系有效。`)
   return result

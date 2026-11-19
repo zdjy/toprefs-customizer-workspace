@@ -153,11 +153,18 @@ test('check-content.mjs and knowledge.mjs run in a clean temp directory with zer
     const checkRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'check'], { cwd: isolated, encoding: 'utf8' })
     assert.equal(checkRun.status, 0, checkRun.stderr || checkRun.stdout)
 
-    // Mutating a markdown file without node_modules must fail check:knowledge cleanly instead of silently passing stale catalog
+    // Mutating a markdown file without node_modules must fail check:knowledge until knowledge:catalog refreshes it (also dependency-free)
     await writeFile(path.join(isolated, 'src/content/00-开始阅读/01-项目介绍.md'), (await import('node:fs/promises').then(fs => fs.readFile(path.join(isolated, 'src/content/00-开始阅读/01-项目介绍.md'), 'utf8'))) + '\n补充一行未编目修改。\n')
     const driftedCheck = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'check'], { cwd: isolated, encoding: 'utf8' })
     assert.notEqual(driftedCheck.status, 0)
-    assert.match(driftedCheck.stderr, /npm ci.*knowledge:catalog/)
+    assert.match(driftedCheck.stderr, /knowledge:catalog/)
+
+    const genRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'generate'], { cwd: isolated, encoding: 'utf8' })
+    assert.equal(genRun.status, 0, genRun.stderr || genRun.stdout)
+    const recheckRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'check'], { cwd: isolated, encoding: 'utf8' })
+    assert.equal(recheckRun.status, 0, recheckRun.stderr || recheckRun.stdout)
+    const contentRecheck = spawnSync(process.execPath, ['scripts/check-content.mjs'], { cwd: isolated, encoding: 'utf8' })
+    assert.equal(contentRecheck.status, 0, contentRecheck.stderr || contentRecheck.stdout)
   } finally {
     await rm(isolated, { recursive: true, force: true })
   }

@@ -1042,6 +1042,11 @@ async function detectRepoLegacyAssets(repoDir) {
     ['docs', 'dir', 'docs/'],
     ['.agents/skills', 'dir', '.agents/skills/'],
     ['.claude/skills', 'dir', '.claude/skills/'],
+    ['.claude/settings.json', 'file', '.claude/settings.json'],
+    ['.claude/agents', 'dir', '.claude/agents/'],
+    ['.claude/commands', 'dir', '.claude/commands/'],
+    ['.mcp.json', 'file', '.mcp.json'],
+    ['.cursor/rules', 'dir', '.cursor/rules/'],
   ]
   for (const [rel, kind, label] of checks) {
     const info = await lstat(path.join(repoDir, rel)).catch(() => null)

@@ -5,7 +5,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { stringify } from 'yaml'
 import { assertKnowledge, assertKnowledgeChange, inspectKnowledge, isKnowledgeDate } from './knowledge-schema.mjs'
-import { createKnowledgeCatalog, queryKnowledge, runKnowledgeCli, syncKnowledgeCatalog, KNOWLEDGE_CATALOG_PATH } from './knowledge.mjs'
+import { fileURLToPath } from 'node:url'
+import { createKnowledgeCatalog, queryKnowledge, readKnowledgeFiles, runKnowledgeCli, syncKnowledgeCatalog, KNOWLEDGE_CATALOG_PATH } from './knowledge.mjs'
 
 const document = (slug, overrides = {}, body = '## 维护主题\n正文。\n') => `---\n${stringify({ title: '账号与角色', slug, description: '角色资格与权限的维护位置', date: '2026-09-19', status: '待评审', lifecycle: 'current', kind: 'spec', owner: 'PM', topic: slug, updated: '2026-09-21', tags: ['权限'], ...overrides })}---\n${body}`
 const codes = files => inspectKnowledge(files).errors.map(issue => issue.code)
@@ -167,4 +168,17 @@ test('catalog fallback supports dependency-free query and fresh check while warn
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+
+test('headless fallback produces byte-identical catalog on workspace content and enforces governance rules without deps', async () => {
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url))
+  const realFiles = await readKnowledgeFiles(repoRoot)
+  const full = createKnowledgeCatalog(realFiles, { forceHeadless: false })
+  const headless = createKnowledgeCatalog(realFiles, { forceHeadless: true })
+  assert.equal(headless.raw, full.raw)
+
+  assert.throws(() => createKnowledgeCatalog({ 'a.md': document('a', { topic: 'same' }), 'b.md': document('b', { topic: 'same' }) }, { forceHeadless: true }), /同一 topic \+ kind 只能有一篇 current 文档/)
+  assert.throws(() => createKnowledgeCatalog({ 'a.md': document('dup'), 'b.md': document('dup', { topic: 'other' }) }, { forceHeadless: true }), /slug dup 与 a\.md 重复/)
+  assert.throws(() => createKnowledgeCatalog({ '03-技术空间/01-架构设计/x.md': document('x', { kind: 'spec' }, '## 方案\n正文。\n') }, { forceHeadless: true }), /第一个二级标题须为「影响摘要」/)
 })

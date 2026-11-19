@@ -65,7 +65,7 @@ npm run dev
 
 确认访问终端显示的地址。需要按角色写资料时再用 `npm run workspace:role -- <角色>`；处理业务代码才关联目标仓，外部工具凭据按需配置。
 
-`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，按需运行 `npm run workspace:clone -- --projects <id>`可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖；周边已有现成 Git 仓库时可先运行 `npm run workspace:discover` 只读探查候选清单，中途纳管含历史文档或规则的存量老仓时按内置 `.agents/skills/repo-onboard/SKILL.md` 做 4 桶盘点收拢），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml`（含跨仓 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace` 打通多端跨仓与外部业务工具体验。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话，开工先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检关联业务仓分支、脏改动与远端时效；多窗口并发改代码时使用 `npm run workspace:worktree`（优先跑 `isolate <标识> --projects <id>` 在已授权业务仓内基于干净主干原地切出分身、当前对话免重开直接读写；需连空间一起分身时跑 `create <标识> --projects <id>`，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
+`workspace:init` 只在本地配置不存在时创建文件（同时按操作系统建立 `.claude/skills` 链接、将 `code/projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块，并将同 ID 工程的最新共享元信息同步进本机配置），绝不覆盖已有个人路径与角色；若 `code/projects.example.json` 已登记业务仓库远端地址，按需运行 `npm run workspace:clone -- --projects <id>`可按 `id` 增量同步并克隆本地缺失工程、为缺少根 `AGENTS.md` 的新仓库自动补建最小回指入口（已有文件不覆盖；周边已有现成 Git 仓库时可先运行 `npm run workspace:discover` 只读探查候选清单，中途纳管含历史文档或规则的存量老仓时按内置 `.agents/skills/repo-onboard/SKILL.md` 做 4 桶盘点收拢），同时自动在本机生成 `.claude/settings.local.json`、`.codex/config.toml`（含跨仓 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace`。这些文件记录路径和连接器配置，并不验证当前会话能写业务仓；可以先继续任务。日常跨仓研发推荐直接从本 workspace 启动 Agent 会话，开工先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检关联业务仓分支、脏改动与远端时效；多窗口并发改代码时使用 `npm run workspace:worktree`（优先跑 `isolate <标识> --projects <id>` 在已授权业务仓内基于干净主干原地切出分身、当前对话免重开直接读写；需连空间一起分身时跑 `create <标识> --projects <id>`，合入后 `remove <标识>` 回收）。启动地址以终端显示为准。
 
 ## 首次接入外部工具（MCP）
 
@@ -73,7 +73,7 @@ npm run dev
 
 1. 共享配置只写占位符，`.env.example` 只列变量名。复制为 `.env` 不代表已加载；确认**启动 Agent 的进程**能读取变量，尤其是从桌面图标启动时。不要打印密钥来验证。
 2. 按连接器文档选择传密钥的方式：本地 stdio 优先用 `env` 的同名 `${ENV_VAR}`，HTTP 优先用认证请求头。运行 `npm run workspace:init` 同步，再用 `npm run workspace:check` 检查。留意终端提示：Codex 桥接会原样写入 `args` 占位符，不负责展开；旧式 `sse` 服务不会同步到 Codex。
-3. 凭据只授予本次任务所需的最小权限，首次接入优先只读；如果连接器支持工具筛选，只启用需要的读操作。用 Agent 读取一条已知 Issue 或一篇指定文档来验收。生成配置不等于已连通，创建 PR 等写操作需要单独授权。
+3. 凭据只授予本次任务所需的最小权限，首次接入优先只读；如果连接器支持工具筛选，只启用需要的读操作。用 Agent 读取一条已知 Issue 或一篇指定文档来验收。仅看到文档标题不能用来判断需求内容；未读到正文时可以粘贴关键段落继续。生成配置不等于已连通，创建 PR 等写操作需要单独授权。
 
 ## 代码仓库怎么配置
 

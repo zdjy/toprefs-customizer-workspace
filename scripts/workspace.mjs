@@ -47,7 +47,6 @@ const CODEX_MANAGED_BEGIN = '# BEGIN ai-workspace managed writable_roots'
 const CODEX_MANAGED_END = '# END ai-workspace managed writable_roots'
 export const CHILD_PARENTS_BEGIN = '<!-- BEGIN ai-workspace parent-links -->'
 export const CHILD_PARENTS_END = '<!-- END ai-workspace parent-links -->'
-const RELOAD_SESSION_HINT = '提示：本机跨仓权限/技能配置已更新；若当前是在已打开的 Claude Code / Codex 对话中首次执行，遇到跨目录写入受阻或新技能未加载时，关掉重开一次对话即可生效。'
 
 export function resolveProjectPath(value, workspaceRoot = root, userHome = homedir()) {
   if (value === '~') return userHome
@@ -428,9 +427,9 @@ function contentHasWorkspaceBacklink(content, entryLink, canonicalTarget, canoni
   return false
 }
 
-function logReloadHintIfNeeded(io, { agentLinksChanged = false, claude = false, codex = false } = {}) {
+function logLocalConfigUpdate(io, { agentLinksChanged = false, claude = false, codex = false } = {}) {
   if (!io || (!agentLinksChanged && !claude && !codex)) return false
-  io.log(RELOAD_SESSION_HINT)
+  io.log('提示：本机 Agent 配置已更新，可以继续当前任务。')
   return true
 }
 
@@ -639,7 +638,7 @@ async function initConfigWithDetails(workspaceRoot = root) {
 
 export async function initConfig(workspaceRoot = root, io = null) {
   const details = await initConfigWithDetails(workspaceRoot)
-  logReloadHintIfNeeded(io, {
+  logLocalConfigUpdate(io, {
     agentLinksChanged: details.agentLinksChanged,
     claude: details.synced.claude,
     codex: details.synced.codex,
@@ -721,7 +720,7 @@ export async function cloneProjects(workspaceRoot = root, io = console, options 
     await ensureChildAgentEntry(target, workspaceRoot, project, exampleProject, io)
   }
   const endSync = await syncLocalWorkspaceFiles(workspaceRoot)
-  logReloadHintIfNeeded(io, {
+  logLocalConfigUpdate(io, {
     agentLinksChanged: Boolean(options._preChanged) || initDetails.agentLinksChanged,
     claude: initDetails.synced.claude || endSync.claude,
     codex: initDetails.synced.codex || endSync.codex,
@@ -1320,7 +1319,7 @@ export async function addProject(workspaceRoot = root, targetInput = '', options
     if (existingLocalIdx === -1 && legacyAssets.length) {
       io.log(`提示：检测到存量资产线索（${legacyAssets.join(', ')}），如需收拢跨仓规范可让 Agent 按 repo-onboard 技能做 4 桶盘点。`)
     }
-    logReloadHintIfNeeded(io, {
+    logLocalConfigUpdate(io, {
       agentLinksChanged: initDetails.agentLinksChanged,
       claude: initDetails.synced.claude || endSync.claude,
       codex: initDetails.synced.codex || endSync.codex,
@@ -1402,7 +1401,7 @@ export async function addProject(workspaceRoot = root, targetInput = '', options
   } else {
     const endSync = await syncLocalWorkspaceFiles(workspaceRoot)
     io.log(`已登记业务工程 ${id}（${name}）：共享路径 ${sharedPath}｜远端 ${repo}（已跳过克隆，需要时运行 npm run workspace:clone -- --projects ${id}）。`)
-    logReloadHintIfNeeded(io, {
+    logLocalConfigUpdate(io, {
       agentLinksChanged: initDetails.agentLinksChanged,
       claude: initDetails.synced.claude || endSync.claude,
       codex: initDetails.synced.codex || endSync.codex,

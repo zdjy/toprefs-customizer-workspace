@@ -972,7 +972,7 @@ test('ensureChildAgentEntry appends multiple parent workspaces idempotently and 
   assert.match(betaLogs.join('\n'), /尚未包含指向 \.\.\/beta-workspace\/AGENTS\.md 的回指链接/)
 }))
 
-test('initConfig and addProject emit session reload hint only when local cross-repo permissions or skill links change', async () => fixture(async (_temp, root) => {
+test('initConfig and addProject report local config changes once without asking for a session restart', async () => fixture(async (_temp, root) => {
   await mkdir(path.join(root, '.agents/skills/demo'), { recursive: true })
   await writeFile(path.join(root, '.agents/skills/demo/SKILL.md'), '---\nname: demo\ndescription: demo\n---\nbody\n')
   await writeFile(path.join(root, 'AGENTS.md'), '# Hub\n<!-- BEGIN ai-workspace managed projects -->\n<!-- END ai-workspace managed projects -->\n')
@@ -983,23 +983,25 @@ test('initConfig and addProject emit session reload hint only when local cross-r
     projects: [],
   }))
 
-  // First init creates .claude/skills link -> emits reload hint
+  // First init creates the skill link; this says nothing about live session permissions.
+  const configNotice = '提示：本机 Agent 配置已更新，可以继续当前任务。'
   const firstLogs = []
   assert.equal(await initConfig(root, { log: l => firstLogs.push(l) }), true)
-  assert.match(firstLogs.join('\n'), /重开一次对话即可生效/)
+  assert.deepEqual(firstLogs, [configNotice])
 
   // Second init makes no permission/skill changes -> silent
   const secondLogs = []
   assert.equal(await initConfig(root, { log: l => secondLogs.push(l) }), false)
   assert.equal(secondLogs.length, 0)
 
-  // Adding a new external project updates .claude/settings.local.json & .codex/config.toml -> emits reload hint once
+  // Adding a new external project updates both client configs but emits only one notice.
   const addLogs = []
   await addProject(root, '../business', { note: '业务仓' }, { log: l => addLogs.push(l) })
-  assert.equal(addLogs.filter(l => l.includes('重开一次对话即可生效')).length, 1)
+  assert.equal(addLogs.filter(l => l === configNotice).length, 1)
+  assert.doesNotMatch(addLogs.join('\n'), /重开|重启/)
 
-  // Updating note only (paths unchanged) -> no reload hint spam
+  // Updating the note does not change either client config.
   const noteLogs = []
   await addProject(root, '../business', { note: '更新备注' }, { log: l => noteLogs.push(l) })
-  assert.equal(noteLogs.filter(l => l.includes('重开一次对话即可生效')).length, 0)
+  assert.ok(!noteLogs.includes(configNotice))
 }))

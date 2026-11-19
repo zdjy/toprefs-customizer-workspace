@@ -103,8 +103,87 @@ test('createSuite pairs workspace + selected business worktrees, links deps, ski
   assert.equal(await readFile(path.join(space, 'node_modules/fake-pkg/index.js'), 'utf8'), 'export default 1\n')
 }))
 
-test('isolateProjects works inside externally-created worktrees (Codex / Claude -w / Cursor) and refuses main worktree', () => makeMultiRepoFixture(async ({ temp, space, web, api }) => {
-  await assert.rejects(isolateProjects('fix-bug', {}, space, { log: () => {} }), /主工作树/)
+test('isolateProjects in main workspace creates in-repo worktrees on clean mainline without mutating main config', () => makeMultiRepoFixture(async ({ space, web }) => {
+  await assert.rejects(isolateProjects(null, {}, space, { log: () => {} }), /指定任务标识/)
+
+  // Simulate another developer/session leaving web on a half-finished feature branch + untracked file
+  const mainBranch = git(['symbolic-ref', '--short', 'HEAD'], web).trim()
+  git(['checkout', '-q', '-b', 'feat/dirty-wip'], web)
+  await writeFile(path.join(web, 'half-baked.js'), 'export const broken = true\n')
+  git(['add', 'half-baked.js'], web)
+  git(['commit', '-qm', 'wip commit on feature branch'], web)
+  await writeFile(path.join(web, 'uncommitted.txt'), 'draft\n')
+
+  const logs = []
+  const isolated = await isolateProjects('hotfix-auth', { projects: 'web' }, space, { log: line => logs.push(line) })
+  assert.equal(isolated.slug, 'hotfix-auth')
+  assert.equal(isolated.workspaceWorktree, null)
+  assert.equal(isolated.projects.length, 1)
+
+  const webReal = await realpath(web)
+  const wtPath = isolated.projects[0].worktreePath
+  // Placed inside already-authorized <web>/.worktrees/<slug>
+  assert.equal(wtPath, path.join(webReal, '.worktrees', 'hotfix-auth'))
+  assert.equal(isolated.projects[0].baseRef, mainBranch)
+  assert.match(logs.join('\n'), /无需重开/)
+
+  // Must branch from clean mainline, NOT inherit feat/dirty-wip commit
+  await assert.rejects(stat(path.join(wtPath, 'half-baked.js')), { code: 'ENOENT' })
+  assert.equal((await lstat(path.join(wtPath, 'node_modules'))).isSymbolicLink(), true)
+
+  // Parent repo git status ignores .worktrees/ (only shows uncommitted.txt), and main workspace config is untouched
+  const parentStatus = git(['status', '--porcelain'], web).trim()
+  assert.equal(parentStatus, '?? uncommitted.txt')
+  assert.equal(git(['status', '--porcelain'], space).trim(), '')
+  const mainSaved = JSON.parse(await readFile(path.join(space, 'code/projects.local.json'), 'utf8'))
+  assert.equal(mainSaved.projects.find(p => p.id === 'web').path, '../demo-web')
+
+  const listed = await listSuites(space, { log: () => {} })
+  assert.equal(listed.length, 1)
+  assert.equal(listed[0].slug, 'hotfix-auth')
+
+  await removeSuite('hotfix-auth', space, { log: () => {} })
+  await assert.rejects(stat(wtPath), { code: 'ENOENT' })
+  await assert.rejects(stat(path.join(webReal, '.worktrees')), { code: 'ENOENT' })
+  assert.equal(await readFile(path.join(web, 'node_modules/vue/index.js'), 'utf8'), 'export default 2\n')
+}))
+
+test('isolateProjects prefers remote mainline (origin/<defaultBranch>) and supports --base override', () => makeMultiRepoFixture(async ({ temp, space, api }) => {
+  const bareRemote = path.join(temp, 'api-origin.git')
+  git(['init', '-q', '--bare', bareRemote], temp)
+  const mainBranch = git(['symbolic-ref', '--short', 'HEAD'], api).trim()
+  git(['remote', 'add', 'origin', bareRemote], api)
+  git(['push', '-q', '-u', 'origin', mainBranch], api)
+
+  // Advance origin/<mainBranch> via a temporary clone while local api sits on an old dirty branch
+  const peerClone = path.join(temp, 'api-peer')
+  git(['clone', '-q', bareRemote, peerClone], temp)
+  await writeFile(path.join(peerClone, 'remote-latest.py'), 'V = 2\n')
+  git(['add', 'remote-latest.py'], peerClone)
+  git(['commit', '-qm', 'upstream release'], peerClone)
+  git(['push', '-q', 'origin', mainBranch], peerClone)
+
+  git(['fetch', '-q', 'origin'], api)
+  git(['checkout', '-q', '-b', 'feat/old-local'], api)
+  await writeFile(path.join(api, 'local-only.py'), 'WIP = 1\n')
+  git(['add', 'local-only.py'], api)
+  git(['commit', '-qm', 'local wip'], api)
+
+  const suite = await isolateProjects('sync-upstream', { projects: 'api' }, space, { log: () => {} })
+  const wtPath = suite.projects[0].worktreePath
+  assert.equal(suite.projects[0].baseRef, `origin/${mainBranch}`)
+  assert.equal(await readFile(path.join(wtPath, 'remote-latest.py'), 'utf8'), 'V = 2\n')
+  await assert.rejects(stat(path.join(wtPath, 'local-only.py')), { code: 'ENOENT' })
+  await removeSuite('sync-upstream', space, { log: () => {} })
+
+  // Explicit --base override also works and rejects unknown refs
+  await assert.rejects(isolateProjects('bad-base', { projects: 'api', base: 'nonexistent-ref' }, space, { log: () => {} }), /无法在仓库中解析/)
+  const customSuite = await isolateProjects('from-old', { projects: 'api', base: 'feat/old-local' }, space, { log: () => {} })
+  assert.equal(await readFile(path.join(customSuite.projects[0].worktreePath, 'local-only.py'), 'utf8'), 'WIP = 1\n')
+  await removeSuite('from-old', space, { log: () => {} })
+}))
+
+test('isolateProjects also works inside externally-created worktrees (Codex / Claude -w / Cursor)', () => makeMultiRepoFixture(async ({ temp, space, web, api }) => {
   const externalWt = path.join(temp, 'external-host-wt/demo-workspace')
   await mkdir(path.dirname(externalWt), { recursive: true })
   git(['worktree', 'add', '-q', '-b', 'fix-api-bug', externalWt], space)
@@ -114,6 +193,7 @@ test('isolateProjects works inside externally-created worktrees (Codex / Claude 
   assert.equal(isolated.workspaceWorktree, null)
   assert.equal(isolated.projects.length, 1)
   const apiWt = isolated.projects[0].worktreePath
+  assert.equal(apiWt, path.join(await realpath(api), '.worktrees', 'fix-api-bug'))
   assert.equal((await lstat(path.join(apiWt, '.venv'))).isSymbolicLink(), true)
   await assert.rejects(stat(path.join(apiWt, 'runtime')))
   assert.match(logs.join('\n'), /runtime/)

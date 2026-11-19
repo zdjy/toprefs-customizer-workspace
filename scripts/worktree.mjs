@@ -32,6 +32,15 @@ async function readBaseConfig(mainRoot) {
   throw new Error('未找到 code/projects.local.json 或 projects.example.json')
 }
 
+async function readOptionalExampleMap(mainRoot) {
+  try {
+    const parsed = validateConfig(JSON.parse(await readFile(path.join(mainRoot, 'code/projects.example.json'), 'utf8')))
+    return new Map(parsed.projects.map(project => [project.id, project]))
+  } catch {
+    return new Map()
+  }
+}
+
 function selectProjectIds(projects, filterRaw) {
   if (!filterRaw) return new Set(projects.map(p => p.id))
   const requested = [...new Set(String(filterRaw).split(',').map(s => s.trim()).filter(Boolean))]
@@ -40,6 +49,50 @@ function selectProjectIds(projects, filterRaw) {
     if (!known.has(id)) throw new Error(`未知工程 id：${id}（可选：${[...known].join(', ') || '无'}）`)
   }
   return new Set(requested)
+}
+
+function commitExists(repoRoot, ref) {
+  return spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: repoRoot, encoding: 'utf8' }).status === 0
+}
+
+function readPrimaryRemote(repoRoot) {
+  const res = spawnSync('git', ['remote'], { cwd: repoRoot, encoding: 'utf8' })
+  if (res.status !== 0) return null
+  const remotes = (res.stdout || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  if (!remotes.length) return null
+  return remotes.includes('origin') ? 'origin' : remotes[0]
+}
+
+export function resolveWorktreeBaseRef(repoRoot, { explicitBase = null, defaultBranch = null } = {}) {
+  if (explicitBase !== null && explicitBase !== undefined && String(explicitBase).trim() !== '') {
+    const trimmed = String(explicitBase).trim()
+    if (/[\s\0]|^-/.test(trimmed)) throw new Error(`基准分支或提交标识无效：${trimmed}`)
+    if (!commitExists(repoRoot, trimmed)) {
+      throw new Error(`无法在仓库中解析基准分支或提交：${trimmed}（${repoRoot}）`)
+    }
+    return trimmed
+  }
+
+  const remote = readPrimaryRemote(repoRoot)
+  if (defaultBranch) {
+    if (remote && commitExists(repoRoot, `${remote}/${defaultBranch}`)) return `${remote}/${defaultBranch}`
+    if (commitExists(repoRoot, `refs/heads/${defaultBranch}`)) return defaultBranch
+    throw new Error(`未找到工程配置的默认分支 ${defaultBranch}（${repoRoot}）`)
+  }
+
+  if (remote) {
+    const sym = spawnSync('git', ['symbolic-ref', '--quiet', '--short', `refs/remotes/${remote}/HEAD`], { cwd: repoRoot, encoding: 'utf8' })
+    const symRef = sym.status === 0 ? (sym.stdout || '').trim() : ''
+    if (symRef && commitExists(repoRoot, symRef)) return symRef
+    for (const candidate of [`${remote}/main`, `${remote}/master`]) {
+      if (commitExists(repoRoot, candidate)) return candidate
+    }
+  }
+  for (const [ref, label] of [['refs/heads/main', 'main'], ['refs/heads/master', 'master']]) {
+    if (commitExists(repoRoot, ref)) return label
+  }
+  if (commitExists(repoRoot, 'HEAD')) return 'HEAD'
+  throw new Error(`仓库尚无可用提交，无法创建 Git worktree：${repoRoot}`)
 }
 
 async function listRegisteredWorktrees(repoRoot) {
@@ -53,7 +106,7 @@ async function listRegisteredWorktrees(repoRoot) {
   return set
 }
 
-async function addOrReuseWorktree(repoRoot, targetDir, branch) {
+async function addOrReuseWorktree(repoRoot, targetDir, branch, { explicitBase = null, defaultBranch = null } = {}) {
   const registered = await listRegisteredWorktrees(repoRoot)
   let exists = false
   try {
@@ -63,14 +116,22 @@ async function addOrReuseWorktree(repoRoot, targetDir, branch) {
   if (exists) {
     const canonical = await realpath(targetDir)
     if (!registered.has(canonical)) throw new Error(`目标路径已存在且不属于该仓库的 Git worktree：${targetDir}`)
-    return canonical
+    return { worktreePath: canonical, baseRef: null, reused: true }
   }
   await mkdir(path.dirname(targetDir), { recursive: true })
   const hasBranch = spawnSync('git', ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: repoRoot }).status === 0
-  const args = hasBranch ? ['worktree', 'add', '--', targetDir, branch] : ['worktree', 'add', '-b', branch, '--', targetDir]
+  let baseRef = null
+  let args
+  if (hasBranch) {
+    baseRef = branch
+    args = ['worktree', 'add', '--', targetDir, branch]
+  } else {
+    baseRef = resolveWorktreeBaseRef(repoRoot, { explicitBase, defaultBranch })
+    args = ['worktree', 'add', '-b', branch, '--', targetDir, baseRef]
+  }
   const res = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
   if (res.status !== 0) throw new Error(`创建 Git worktree 失败（${targetDir}）：${(res.stderr || res.stdout || '').trim()}`)
-  return realpath(targetDir)
+  return { worktreePath: await realpath(targetDir), baseRef, reused: hasBranch }
 }
 
 async function ensureLocalGitExclude(repoDir, pattern) {
@@ -109,17 +170,41 @@ async function linkDepsAndWarnSensitive(sourceRepo, wtDir, label, io) {
   }
 }
 
+function getSuitesRoots(mainRoot, currentCanonical) {
+  const out = [path.join(mainRoot, '.worktrees')]
+  if (currentCanonical !== mainRoot) out.push(path.join(currentCanonical, '.worktrees'))
+  out.push(path.join(path.dirname(mainRoot), '.worktrees'))
+  return [...new Set(out)]
+}
+
+async function findExistingSuiteLocation(slug, mainRoot, currentCanonical) {
+  for (const suitesRoot of getSuitesRoots(mainRoot, currentCanonical)) {
+    const suiteDir = path.join(suitesRoot, slug)
+    try {
+      const raw = JSON.parse(await readFile(path.join(suiteDir, SUITE_FILE), 'utf8'))
+      return { suiteDir, manifest: raw }
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+  return null
+}
+
 export async function createSuite(slugInput, options = {}, workspaceRoot = root, io = console) {
   const slug = validateSlug(slugInput)
   const branch = `wt/${slug}`
   const mainRoot = (await findMainWorktree(workspaceRoot)) || (await realpath(workspaceRoot))
   const baseConfig = await readBaseConfig(mainRoot)
+  const exampleById = await readOptionalExampleMap(mainRoot)
   const selected = selectProjectIds(baseConfig.projects, options.projects)
   const suiteDir = path.join(path.dirname(mainRoot), '.worktrees', slug)
   await mkdir(suiteDir, { recursive: true })
 
   const wsFolder = path.basename(mainRoot)
-  const wsWtDir = await addOrReuseWorktree(mainRoot, path.join(suiteDir, wsFolder), branch)
+  const wsCreated = await addOrReuseWorktree(mainRoot, path.join(suiteDir, wsFolder), branch, {
+    explicitBase: options.base || null,
+  })
+  const wsWtDir = wsCreated.worktreePath
   await linkDirectoryIfPresent(mainRoot, wsWtDir, 'node_modules')
   await ensureAgentLinks(wsWtDir)
 
@@ -138,9 +223,19 @@ export async function createSuite(slugInput, options = {}, workspaceRoot = root,
     let folderName = path.basename(mainProjectPath)
     if (usedNames.has(folderName)) folderName = project.id
     usedNames.add(folderName)
-    const projWtDir = await addOrReuseWorktree(mainProjectPath, path.join(suiteDir, folderName), branch)
+    const defaultBranch = project.defaultBranch ?? exampleById.get(project.id)?.defaultBranch ?? null
+    const projCreated = await addOrReuseWorktree(mainProjectPath, path.join(suiteDir, folderName), branch, {
+      explicitBase: options.base || null,
+      defaultBranch,
+    })
+    const projWtDir = projCreated.worktreePath
     await linkDepsAndWarnSensitive(mainProjectPath, projWtDir, project.id, io)
-    suiteProjects.push({ id: project.id, mainPath: mainProjectPath, worktreePath: projWtDir })
+    suiteProjects.push({
+      id: project.id,
+      mainPath: mainProjectPath,
+      worktreePath: projWtDir,
+      ...(projCreated.baseRef ? { baseRef: projCreated.baseRef } : {}),
+    })
     nextProjects.push({ ...project, path: projWtDir })
   }
 
@@ -150,32 +245,41 @@ export async function createSuite(slugInput, options = {}, workspaceRoot = root,
   const manifest = { version: 1, slug, branch, mainWorkspace: mainRoot, workspaceWorktree: wsWtDir, projects: suiteProjects }
   await writeFile(path.join(suiteDir, SUITE_FILE), JSON.stringify(manifest, null, 2) + '\n')
   io.log(`已创建并发 Worktree 套件 [${slug}]（分支 ${branch}）：\n  空间：${wsWtDir}` +
-    (suiteProjects.length ? '\n  工程：' + suiteProjects.map(p => `${p.id} -> ${p.worktreePath}`).join('\n        ') : ''))
+    (suiteProjects.length ? '\n  工程：' + suiteProjects.map(p => `${p.id} -> ${p.worktreePath}${p.baseRef ? `（基于 ${p.baseRef}）` : ''}`).join('\n        ') : ''))
   return manifest
 }
 
 export async function isolateProjects(slugInput, options = {}, workspaceRoot = root, io = console) {
+  const currentCanonical = await realpath(workspaceRoot)
   const mainRoot = await findMainWorktree(workspaceRoot)
-  if (!mainRoot) {
-    throw new Error('当前位于主工作树，不直接改写主空间的 projects.local.json；请使用 workspace:worktree create <标识> 创建成套分身，或在工具已切好的独立 Worktree 中运行 isolate。')
+  const inMainWorkspace = !mainRoot
+  if (inMainWorkspace && !slugInput) {
+    throw new Error('在主空间原地隔离业务仓请指定任务标识：npm run workspace:worktree -- isolate <任务标识> [--projects id1,id2] [--base <分支>]')
   }
+  const effectiveMain = mainRoot || currentCanonical
   const slug = slugInput ? validateSlug(slugInput) : deriveSlug(workspaceRoot)
   const branch = `wt/${slug}`
-  await initConfig(workspaceRoot)
-  await linkDirectoryIfPresent(mainRoot, workspaceRoot, 'node_modules')
 
-  const mainConfig = await readBaseConfig(mainRoot)
+  if (!inMainWorkspace) {
+    await initConfig(workspaceRoot)
+    await linkDirectoryIfPresent(mainRoot, workspaceRoot, 'node_modules')
+  }
+
+  const mainConfig = await readBaseConfig(effectiveMain)
+  const exampleById = await readOptionalExampleMap(effectiveMain)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
-  const currentConfig = validateConfig(JSON.parse(await readFile(localPath, 'utf8')))
+  const currentConfig = inMainWorkspace
+    ? mainConfig
+    : validateConfig(JSON.parse(await readFile(localPath, 'utf8')))
   const selected = selectProjectIds(currentConfig.projects, options.projects)
-  const mainById = new Map(mainConfig.projects.map(p => [p.id, resolveProjectPath(p.path, mainRoot)]))
+  const mainById = new Map(mainConfig.projects.map(p => [p.id, resolveProjectPath(p.path, effectiveMain)]))
 
-  const suiteDir = path.join(path.dirname(mainRoot), '.worktrees', slug)
+  const existingLoc = await findExistingSuiteLocation(slug, effectiveMain, currentCanonical)
+  const suiteDir = existingLoc?.suiteDir || path.join(effectiveMain, '.worktrees', slug)
+  await ensureLocalGitExclude(effectiveMain, '/.worktrees')
   await mkdir(suiteDir, { recursive: true })
-  let existingSuite = null
-  try { existingSuite = JSON.parse(await readFile(path.join(suiteDir, SUITE_FILE), 'utf8')) } catch { /* ignore */ }
+  const existingSuite = existingLoc?.manifest || null
   const suiteMap = new Map((existingSuite?.projects || []).map(p => [p.id, p]))
-  const usedNames = new Set([path.basename(mainRoot)])
 
   const nextProjects = []
   for (const project of currentConfig.projects) {
@@ -188,29 +292,44 @@ export async function isolateProjects(slugInput, options = {}, workspaceRoot = r
     if (!(await stat(mainProjectPath).catch(() => null))?.isDirectory()) {
       throw new Error(`业务工程 ${project.id} 主目录不存在：${mainProjectPath}`)
     }
-    let folderName = path.basename(mainProjectPath)
-    if (usedNames.has(folderName)) folderName = project.id
-    usedNames.add(folderName)
-    const projWtDir = await addOrReuseWorktree(mainProjectPath, path.join(suiteDir, folderName), branch)
+    await ensureLocalGitExclude(mainProjectPath, '/.worktrees')
+    const targetWtDir = suiteMap.get(project.id)?.worktreePath || path.join(mainProjectPath, '.worktrees', slug)
+    const defaultBranch = project.defaultBranch ?? exampleById.get(project.id)?.defaultBranch ?? null
+    const created = await addOrReuseWorktree(mainProjectPath, targetWtDir, branch, {
+      explicitBase: options.base || null,
+      defaultBranch,
+    })
+    const projWtDir = created.worktreePath
     await linkDepsAndWarnSensitive(mainProjectPath, projWtDir, project.id, io)
-    suiteMap.set(project.id, { id: project.id, mainPath: mainProjectPath, worktreePath: projWtDir })
+    suiteMap.set(project.id, {
+      id: project.id,
+      mainPath: mainProjectPath,
+      worktreePath: projWtDir,
+      ...(created.baseRef ? { baseRef: created.baseRef } : {}),
+    })
     nextProjects.push({ ...project, path: projWtDir })
   }
 
-  const saved = validateConfig({ ...currentConfig, projects: nextProjects })
-  await writeFile(localPath, JSON.stringify(saved, null, 2) + '\n')
-  await syncLocalWorkspaceFiles(workspaceRoot)
+  if (!inMainWorkspace) {
+    const saved = validateConfig({ ...currentConfig, projects: nextProjects })
+    await writeFile(localPath, JSON.stringify(saved, null, 2) + '\n')
+    await syncLocalWorkspaceFiles(workspaceRoot)
+  }
+
   const manifest = {
     version: 1,
     slug,
     branch,
-    mainWorkspace: mainRoot,
+    mainWorkspace: effectiveMain,
     workspaceWorktree: existingSuite?.workspaceWorktree || null,
     projects: [...suiteMap.values()],
   }
   await writeFile(path.join(suiteDir, SUITE_FILE), JSON.stringify(manifest, null, 2) + '\n')
-  io.log(`已在当前 Worktree 隔离业务工程 [${slug}]（分支 ${branch}）：` +
-    (manifest.projects.length ? '\n  ' + manifest.projects.map(p => `${p.id} -> ${p.worktreePath}`).join('\n  ') : '（无工程）'))
+  const modeHint = inMainWorkspace ? '（位于已授权业务仓内部，当前对话无需重开可直接读写）' : ''
+  io.log(`已原地隔离业务工程 [${slug}]（分支 ${branch}）${modeHint}：` +
+    (manifest.projects.length
+      ? '\n  ' + manifest.projects.map(p => `${p.id} -> ${p.worktreePath}${p.baseRef ? `（基于 ${p.baseRef}）` : ''}`).join('\n  ')
+      : '（无工程）'))
   return manifest
 }
 
@@ -221,28 +340,33 @@ function worktreeDirtyLines(wtPath) {
 }
 
 export async function listSuites(workspaceRoot = root, io = console) {
-  const mainRoot = (await findMainWorktree(workspaceRoot)) || (await realpath(workspaceRoot))
-  const suitesRoot = path.join(path.dirname(mainRoot), '.worktrees')
-  const entries = await readdir(suitesRoot, { withFileTypes: true }).catch(() => [])
+  const currentCanonical = await realpath(workspaceRoot)
+  const mainRoot = (await findMainWorktree(workspaceRoot)) || currentCanonical
   const suites = []
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue
-    try {
-      const raw = JSON.parse(await readFile(path.join(suitesRoot, entry.name, SUITE_FILE), 'utf8'))
-      const targets = [
-        ...(raw.workspaceWorktree ? [{ label: 'workspace', path: raw.workspaceWorktree }] : []),
-        ...(raw.projects || []).map(p => ({ label: p.id, path: p.worktreePath })),
-      ]
-      const statuses = []
-      for (const item of targets) {
-        const exists = (await stat(item.path).catch(() => null))?.isDirectory()
-        const dirty = exists ? worktreeDirtyLines(item.path).length : 0
-        statuses.push({ ...item, exists: Boolean(exists), dirty })
-      }
-      suites.push({ ...raw, statuses })
-    } catch { /* ignore non-suite dir */ }
+  const seenSlugs = new Set()
+
+  for (const suitesRoot of getSuitesRoots(mainRoot, currentCanonical)) {
+    const entries = await readdir(suitesRoot, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (!entry.isDirectory() || seenSlugs.has(entry.name)) continue
+      try {
+        const raw = JSON.parse(await readFile(path.join(suitesRoot, entry.name, SUITE_FILE), 'utf8'))
+        seenSlugs.add(entry.name)
+        const targets = [
+          ...(raw.workspaceWorktree ? [{ label: 'workspace', path: raw.workspaceWorktree }] : []),
+          ...(raw.projects || []).map(p => ({ label: p.id, path: p.worktreePath })),
+        ]
+        const statuses = []
+        for (const t of targets) {
+          const exists = Boolean(await stat(t.path).catch(() => null))
+          const dirty = exists ? worktreeDirtyLines(t.path).length : 0
+          statuses.push({ ...t, exists, dirty })
+        }
+        suites.push({ slug: raw.slug || entry.name, branch: raw.branch, statuses })
+      } catch { /* ignore incomplete directories */ }
+    }
   }
-  if (!suites.length) io.log('当前没有由 workspace:worktree 托管的并发分身套件。')
+  if (!suites.length) io.log('当前没有活跃的并发 Worktree 套件。')
   else {
     for (const suite of suites) {
       io.log(`[${suite.slug}] 分支 ${suite.branch}`)
@@ -264,13 +388,10 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
   const slug = validateSlug(slugInput)
   const currentCanonical = await realpath(workspaceRoot)
   const mainRoot = (await findMainWorktree(workspaceRoot)) || currentCanonical
-  const suiteDir = path.join(path.dirname(mainRoot), '.worktrees', slug)
-  let manifest
-  try { manifest = JSON.parse(await readFile(path.join(suiteDir, SUITE_FILE), 'utf8')) }
-  catch (error) {
-    if (error.code === 'ENOENT') throw new Error(`未找到并发分身套件：${slug}`)
-    throw error
-  }
+  const found = await findExistingSuiteLocation(slug, mainRoot, currentCanonical)
+  if (!found) throw new Error(`未找到并发分身套件：${slug}`)
+  const { suiteDir, manifest } = found
+
   const items = [
     ...(manifest.projects || []).map(p => ({ label: p.id, mainRepo: p.mainPath, wtPath: p.worktreePath, isWorkspace: false })),
     ...(manifest.workspaceWorktree ? [{ label: 'workspace', mainRepo: manifest.mainWorkspace || mainRoot, wtPath: manifest.workspaceWorktree, isWorkspace: true }] : []),
@@ -278,7 +399,9 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
   for (const item of items) {
     const canonicalWt = await realpath(item.wtPath).catch(() => null)
     if (!canonicalWt) continue
-    if (canonicalWt === currentCanonical) throw new Error(`当前终端正位于待移除的分身目录内（${canonicalWt}），请先切回主目录再移除。`)
+    if (canonicalWt === currentCanonical || currentCanonical.startsWith(canonicalWt + path.sep)) {
+      throw new Error(`当前终端正位于待移除的分身目录内（${canonicalWt}），请先切回主目录再移除。`)
+    }
     const dirty = worktreeDirtyLines(canonicalWt)
     if (dirty.length) {
       throw new Error(`拒绝移除 [${slug}]：${item.label}（${canonicalWt}）仍有 ${dirty.length} 处未提交改动：\n  ${dirty.join('\n  ')}`)
@@ -301,6 +424,9 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
     const res = spawnSync('git', ['worktree', 'remove', '--', canonicalWt], { cwd: item.mainRepo, encoding: 'utf8' })
     if (res.status !== 0) throw new Error(`卸载 ${item.label} 分身失败（如目录内含手动创建的私有忽略文件请先确认迁移）：${(res.stderr || res.stdout || '').trim()}`)
     spawnSync('git', ['worktree', 'prune'], { cwd: item.mainRepo })
+    if (path.basename(path.dirname(canonicalWt)) === '.worktrees') {
+      await rmdir(path.dirname(canonicalWt)).catch(() => {})
+    }
   }
   await unlink(path.join(suiteDir, SUITE_FILE)).catch(() => {})
   await rmdir(suiteDir).catch(() => {})
@@ -311,25 +437,28 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
 function parseArgs(argv) {
   const positional = []
   let projects = null
+  let base = null
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--projects' || arg === '-p') { projects = argv[++i] || ''; continue }
     if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
+    if (arg === '--base' || arg === '-b') { base = argv[++i] || ''; continue }
+    if (arg.startsWith('--base=')) { base = arg.slice('--base='.length); continue }
     positional.push(arg)
   }
-  return { positional, projects }
+  return { positional, projects, base }
 }
 
 async function main() {
   const [subcommand, ...rest] = process.argv.slice(2)
-  const { positional, projects } = parseArgs(rest)
+  const { positional, projects, base } = parseArgs(rest)
   if (subcommand === 'create') {
-    if (!positional[0]) throw new Error('用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2]')
-    await createSuite(positional[0], { projects })
+    if (!positional[0]) throw new Error('用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]')
+    await createSuite(positional[0], { projects, base })
     return
   }
   if (subcommand === 'isolate') {
-    await isolateProjects(positional[0] || null, { projects })
+    await isolateProjects(positional[0] || null, { projects, base })
     return
   }
   if (subcommand === 'list') {
@@ -341,7 +470,7 @@ async function main() {
     await removeSuite(positional[0])
     return
   }
-  throw new Error('用法：npm run workspace:worktree -- create <标识> [--projects id1,id2] | isolate [标识] [--projects id1,id2] | list | remove <标识>')
+  throw new Error('用法：npm run workspace:worktree -- isolate <标识> [--projects id1,id2] [--base <分支>] | create <标识> [--projects id1,id2] [--base <分支>] | list | remove <标识>')
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

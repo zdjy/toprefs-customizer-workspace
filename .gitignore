@@ -92,6 +92,7 @@ $RECYCLE.BIN/
 /.claude/skills
 /.claude/settings.local.json
 /.claude/worktrees/
+/.worktrees/
 /.codex/config.toml
 /workspace.code-workspace
 

@@ -8,13 +8,33 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 export const VERSION_FILE = '.template-version.json'
 
+export const BUILTIN_SKILLS = [
+  'cover',
+  'frontend-design',
+  'mermaid-diagrams',
+  'repo-onboard',
+  'shadcn',
+  'spec-dev',
+  'task-intake',
+  'visual-explainer',
+  'workspace-fe',
+  'workspace-op',
+  'workspace-pm',
+  'workspace-pm-prototype',
+  'workspace-pom',
+  'workspace-qa',
+  'workspace-rd',
+  'workspace-uiue',
+]
+
 // 模板拥有路径：镜像同步与漂移检测只作用于这些位置；项目空间自留层（src/content、
-// public/media、harness/tasks、code/、README/AGENTS、site.config.ts、index.html、public/brand、favicon）不在此列。
+// public/media、harness/tasks、harness/rules/project-*.md、.agents/skills/<项目自有技能>、
+// tools/ 项目定制脚本、code/、README/AGENTS、site.config.ts、index.html、public/brand、favicon）不在此列。
 const TEMPLATE_SPEC = {
   include: [
     'src',
     'scripts',
-    '.agents/skills',
+    ...BUILTIN_SKILLS.map(skill => `.agents/skills/${skill}`),
     '.claude/settings.json',
     'CLAUDE.md',
     'code/projects.schema.json',
@@ -175,9 +195,19 @@ async function readPlainJsonObject(filePath) {
   }
 }
 
+async function buildEffectiveSpec(snapshotDir) {
+  const snapshotSkills = await readdir(path.join(snapshotDir, '.agents/skills'), { withFileTypes: true }).catch(() => [])
+  const dynamicSkillPaths = snapshotSkills
+    .filter(item => item.isDirectory() && item.name !== '.DS_Store')
+    .map(item => `.agents/skills/${item.name}`)
+  const include = [...new Set([...TEMPLATE_SPEC.include, ...dynamicSkillPaths])]
+  return { ...TEMPLATE_SPEC, include }
+}
+
 async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
-  const current = await collectFiles(workspaceRoot, TEMPLATE_SPEC, extraExclude)
-  const base = await collectFiles(snapshotDir, TEMPLATE_SPEC, extraExclude)
+  const effectiveSpec = await buildEffectiveSpec(snapshotDir)
+  const current = await collectFiles(workspaceRoot, effectiveSpec, extraExclude)
+  const base = await collectFiles(snapshotDir, effectiveSpec, extraExclude)
   const baseSet = new Set(base)
   const modified = [], missing = [], extra = []
   for (const file of new Set([...base, ...current])) {

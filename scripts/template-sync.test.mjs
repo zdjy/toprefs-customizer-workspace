@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { checkCommand, fetchSnapshot, initCommand, isTemplateOwned, pullCommand, writeVersionFile } from './template-sync.mjs'
+import { BUILTIN_SKILLS, checkCommand, fetchSnapshot, initCommand, isTemplateOwned, pullCommand, writeVersionFile } from './template-sync.mjs'
 
 const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
 
@@ -67,10 +68,12 @@ test('template ownership follows spec, project layers excluded', () => {
   assert.equal(isTemplateOwned('harness/rules/data-security.md'), true)
   assert.equal(isTemplateOwned('harness/rules/coding-standards.md'), true)
   assert.equal(isTemplateOwned('.github/workflows/workspace-check.yml'), true)
+  assert.equal(isTemplateOwned('.agents/skills/workspace-pm/SKILL.md'), true)
+  assert.equal(isTemplateOwned('.agents/skills/repo-onboard/SKILL.md'), true)
   for (const owned of ['CLAUDE.md', '.claude/settings.json', 'code/projects.schema.json', 'harness/config.mjs', 'harness/config.d.mts', '.gitignore']) {
     assert.equal(isTemplateOwned(owned), true, owned)
   }
-  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', 'code/groups/后端.md', 'src/content/00-开始阅读/05-项目术语表.md', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace', '.mcp.json', '.env.example']) {
+  for (const excluded of ['src/content/intro.md', 'src/generated/x.ts', 'public/media/a.png', 'public/brand/logo.png', 'public/favicon.svg', 'harness/tasks/t1.md', 'harness/rules/my-project.md', 'README.md', 'AGENTS.md', 'code/projects.local.json', 'code/projects.example.json', 'code/groups/后端.md', 'src/content/00-开始阅读/05-项目术语表.md', '.claude/skills', '.claude/skills/workspace-pm/SKILL.md', '.claude/worktrees', '.claude/worktrees/feat/AGENTS.md', '.claude/settings.local.json', '.codex/config.toml', 'workspace.code-workspace', '.mcp.json', '.env.example', '.agents/skills/my-biz-skill/SKILL.md', 'tools/ops-sync.mjs']) {
     assert.equal(isTemplateOwned(excluded), false)
   }
 })
@@ -228,4 +231,38 @@ test('.claude/settings.json allows project extensions without drift and merges t
   await writeFile(path.join(space, '.claude/settings.json'), '{bad json')
   const check4 = await checkCommand(space)
   assert.deepEqual(check4.plan.modified, ['.claude/settings.json'])
+}))
+
+test('BUILTIN_SKILLS matches actual skill directories in template repo', async () => {
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url))
+  const entries = await readdir(path.join(repoRoot, '.agents/skills'), { withFileTypes: true })
+  const actual = entries.filter(e => e.isDirectory() && e.name !== '.DS_Store').map(e => e.name).sort()
+  assert.deepEqual([...BUILTIN_SKILLS].sort(), actual)
+})
+
+test('project-owned skills (.agents/skills/<custom>) and tools/ never drift or block pull, while new template skills sync cleanly', () => withFixture(async (template, space) => {
+  await mkdir(path.join(space, '.agents/skills/creative-audit'), { recursive: true })
+  await mkdir(path.join(space, 'tools'), { recursive: true })
+  await writeFile(path.join(space, '.agents/skills/creative-audit/SKILL.md'), '---\nname: creative-audit\ndescription: 业务自建技能\n---\n# Audit\n')
+  await writeFile(path.join(space, 'tools/sync-ledger.mjs'), 'console.log("ok")\n')
+
+  // Even uncommitted project-owned skills and tools/ neither report drift nor block template:pull
+  const check1 = await checkCommand(space)
+  assert.deepEqual(check1.plan, { modified: [], missing: [], extra: [] })
+
+  // Template v2 updates built-in skill and adds a brand-new built-in skill
+  await writeFile(path.join(template, '.agents/skills/workspace-pm/SKILL.md'), 'v2-pm\n')
+  await mkdir(path.join(template, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(template, '.agents/skills/new-builtin-skill/SKILL.md'), 'v2-new\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2 skills'], template)
+  git(['tag', 'v2'], template)
+
+  const pulled = await pullCommand(space, 'v2')
+  assert.equal(pulled.applied, 2)
+  assert.deepEqual(pulled.plan.extra, [])
+  assert.equal(await readFile(path.join(space, '.agents/skills/workspace-pm/SKILL.md'), 'utf8'), 'v2-pm\n')
+  assert.equal(await readFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), 'utf8'), 'v2-new\n')
+  assert.match(await readFile(path.join(space, '.agents/skills/creative-audit/SKILL.md'), 'utf8'), /业务自建技能/)
+  assert.equal(await readFile(path.join(space, 'tools/sync-ledger.mjs'), 'utf8'), 'console.log("ok")\n')
 }))

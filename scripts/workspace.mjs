@@ -609,7 +609,7 @@ export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedCo
   const actual = raw.slice(startIdx, endIdx + AGENTS_PROJECTS_END.length)
   const expected = renderAgentsProjectsBlock(exampleConfig)
   if (actual !== expected) {
-    throw new Error('AGENTS.md 中的共享业务工程速览与 code/projects.example.json 不一致，请运行 npm run workspace:init 同步')
+    throw new Error('AGENTS.md 中的共享业务工程速览与 code/projects.example.json 不一致（勿直接手改受管块；新增工程请用 npm run workspace:add -- <路径或Git地址>，或运行 npm run workspace:init 重新同步）')
   }
   await checkAgentsGroupFiles(workspaceRoot, exampleConfig)
   return true
@@ -917,7 +917,22 @@ export async function startCommand(workspaceRoot = root, io = console, options =
     if (!config) io.log('本机尚未配置。只读资料可直接继续；要配置本机，可运行 npm run workspace:init，或告诉 Agent「帮我初始化这个空间」。')
     name = config?.workspace.name ?? exampleConfig?.workspace.name ?? name
     if (config?.roles.length) selectedRoles = config.roles.join('、')
-    projectsToInspect = config?.projects ?? exampleConfig?.projects ?? []
+    if (config && exampleConfig) {
+      const localIds = new Set(config.projects.map(p => p.id))
+      const localTargets = new Set(
+        await Promise.all(config.projects.map(p => canonicalizeTarget(resolveProjectPath(p.path, workspaceRoot)))),
+      )
+      const extraShared = []
+      for (const item of exampleConfig.projects) {
+        if (localIds.has(item.id)) continue
+        const target = await canonicalizeTarget(resolveProjectPath(item.path, workspaceRoot))
+        if (localTargets.has(target)) continue
+        extraShared.push(item)
+      }
+      projectsToInspect = [...config.projects, ...extraShared]
+    } else {
+      projectsToInspect = config?.projects ?? exampleConfig?.projects ?? []
+    }
   } catch {
     io.log(`提示：无法读取或解析配置，请检查 ${configPath} 的权限、JSON 格式和字段。不会覆盖原文件。`)
   }

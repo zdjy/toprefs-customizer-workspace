@@ -719,6 +719,25 @@ test('startCommand inspects child repos read-only: clean, missing, dirty/branch-
   assert.match(fetchOut, /- web \[master\]：干净｜⬇️ 落后远端 1 个提交｜刚刚已 fetch/)
   assert.equal(git(['rev-parse', 'HEAD'], cleanClone).trim(), beforeHead)
   assert.equal(await readFile(path.join(cleanClone, 'index.js'), 'utf8'), 'export const v = 1\n')
+
+  // 4) Team adds a new shared project in projects.example.json while projects.local.json still only has older entries
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'Hub' },
+    roles: [],
+    projects: [
+      { id: 'web', name: 'Web', path: '../web-clean' },
+      { id: 'api', name: 'API', path: '../api-dirty' },
+      { id: 'production-api', name: '后期服务', path: '../production-api', repo: 'https://example.com/org/production-api.git' },
+    ],
+  }))
+  const teamAddedLogs = []
+  await startCommand(root, { log: line => teamAddedLogs.push(line) })
+  const teamAddedOut = teamAddedLogs.join('\n')
+  assert.match(teamAddedOut, /- production-api：未克隆（按需运行 npm run workspace:clone -- --projects production-api）/)
+  // Must remain strictly read-only: projects.local.json is not mutated
+  const localAfterStart = JSON.parse(await readFile(path.join(root, 'code/projects.local.json'), 'utf8'))
+  assert.equal(localAfterStart.projects.some(p => p.id === 'production-api'), false)
 }))
 
 test('every JSON snippet in harness/templates/mcp-recipes.md passes zero-secret MCP validation and Codex bridging', async () => {

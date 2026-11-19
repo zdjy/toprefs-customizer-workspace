@@ -118,6 +118,7 @@ AI检索：`npm run knowledge:find -- 关键词`；内容修改后运行 `npm ru
 
 ## 项目能力扩展说明
 
+- **语音服务**：内置语音能让需要它的项目少一次接入，但也会把在线服务和密钥配置带进通用模板。因此模板不内置语音，由需要的项目自行接入。
 - **服务发布流水线**：`scripts/workspace-pipeline.mjs` 与 `scripts/pipeline/` 提供本地演练与远程发布执行能力，配套页面组件已内置。项目创建 slug 为 `workspace-deployment-pipeline` 的文档后即可在站内使用发布管理页面，文档写法可参考实际项目的运维空间说明。
 - **架构契约校验**（`project-architecture` / `engineering` / `database` / `visuals` 等）：模板未内置，属于各项目按自身工程契约扩展的检查，可在 `scripts/` 参照现有检查脚本自行添加。
 

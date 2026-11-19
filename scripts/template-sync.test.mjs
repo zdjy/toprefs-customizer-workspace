@@ -11,7 +11,7 @@ const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user
 async function makeTemplate() {
   const dir = await mkdtemp(path.join(tmpdir(), 'tpl-sync-'))
   git(['init', '-q'], dir)
-  for (const dirPath of ['src/content', 'scripts', 'harness/rules', 'harness/tasks', '.agents/skills/workspace-pm', 'public/brand', 'public/media', 'code']) {
+  for (const dirPath of ['src/content', 'scripts', 'harness/rules', 'harness/tasks', '.agents/skills/workspace-pm', '.claude', 'public/brand', 'public/media', 'code']) {
     await mkdir(path.join(dir, dirPath), { recursive: true })
   }
   const files = {
@@ -25,6 +25,7 @@ async function makeTemplate() {
     'harness/rules/my-project.md': '项目自定规则\n',
     'harness/tasks/t1.md': '任务记录\n',
     '.agents/skills/workspace-pm/SKILL.md': 'v1\n',
+    '.claude/settings.json': JSON.stringify({ permissions: { allow: ['Bash(npm run check)'] } }, null, 2) + '\n',
     'public/brand/logo.png': 'brand\n',
     'public/media/.gitkeep': '',
     'public/fonts.txt': 'v1\n',
@@ -171,4 +172,60 @@ test('pull and check support repo override without mutating recorded remote repo
 
   const checked = await checkCommand(space, { repo: template })
   assert.deepEqual(checked.plan, { modified: [], missing: [], extra: [] })
+}))
+
+test('.claude/settings.json allows project extensions without drift and merges template baseline on pull', () => withFixture(async (template, space) => {
+  const customSettings = {
+    permissions: {
+      allow: [
+        'Bash(npm run check)',
+        'Bash(npm --prefix * test*)',
+        'Bash(*/.venv/bin/python -m unittest*)',
+      ],
+    },
+    hooks: {
+      PostToolUse: [{ matcher: 'Edit', hooks: [{ type: 'command', command: 'echo ok' }] }],
+    },
+  }
+  await writeFile(path.join(space, '.claude/settings.json'), JSON.stringify(customSettings, null, 2) + '\n')
+  git(['add', '.claude/settings.json'], space)
+  git(['commit', '-qm', 'project claude settings'], space)
+
+  const check1 = await checkCommand(space)
+  assert.deepEqual(check1.plan, { modified: [], missing: [], extra: [] })
+
+  // Template v2 adds a new baseline allow entry
+  await writeFile(
+    path.join(template, '.claude/settings.json'),
+    JSON.stringify({ permissions: { allow: ['Bash(npm run check)', 'Bash(npm run task:start*)'] } }, null, 2) + '\n'
+  )
+  git(['add', '.claude/settings.json'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+
+  const pulled = await pullCommand(space, 'v2')
+  assert.equal(pulled.applied, 1)
+  const merged = JSON.parse(await readFile(path.join(space, '.claude/settings.json'), 'utf8'))
+  assert.deepEqual(merged.permissions.allow, [
+    'Bash(npm run check)',
+    'Bash(npm --prefix * test*)',
+    'Bash(*/.venv/bin/python -m unittest*)',
+    'Bash(npm run task:start*)',
+  ])
+  assert.deepEqual(merged.hooks, customSettings.hooks)
+
+  const check2 = await checkCommand(space)
+  assert.deepEqual(check2.plan, { modified: [], missing: [], extra: [] })
+
+  // Removing a required template baseline entry or breaking JSON is flagged as drift
+  await writeFile(
+    path.join(space, '.claude/settings.json'),
+    JSON.stringify({ permissions: { allow: ['Bash(npm --prefix * test*)'] } }, null, 2) + '\n'
+  )
+  const check3 = await checkCommand(space)
+  assert.deepEqual(check3.plan.modified, ['.claude/settings.json'])
+
+  await writeFile(path.join(space, '.claude/settings.json'), '{bad json')
+  const check4 = await checkCommand(space)
+  assert.deepEqual(check4.plan.modified, ['.claude/settings.json'])
 }))

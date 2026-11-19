@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { readdir, readFile, writeFile, mkdir, cp } from 'node:fs/promises'
+import { readdir, readFile, writeFile, mkdir, cp, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -108,6 +108,73 @@ async function fetchSnapshot(repo, ref) {
   return dir
 }
 
+const BASELINE_JSON_FILES = new Set(['.claude/settings.json'])
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function canonicalizeJson(value) {
+  if (Array.isArray(value)) return value.map(canonicalizeJson)
+  if (isPlainObject(value)) {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalizeJson(value[key])]))
+  }
+  return value
+}
+
+function jsonItemKey(item) {
+  return JSON.stringify(canonicalizeJson(item))
+}
+
+export function hasBaselineJson(localVal, baseVal) {
+  if (Array.isArray(baseVal)) {
+    if (!Array.isArray(localVal)) return false
+    const localKeys = new Set(localVal.map(jsonItemKey))
+    return baseVal.every(item => localKeys.has(jsonItemKey(item)))
+  }
+  if (isPlainObject(baseVal)) {
+    if (!isPlainObject(localVal)) return false
+    return Object.entries(baseVal).every(([key, val]) => Object.hasOwn(localVal, key) && hasBaselineJson(localVal[key], val))
+  }
+  return Object.is(localVal, baseVal)
+}
+
+export function mergeBaselineJson(localVal, baseVal) {
+  if (Array.isArray(baseVal)) {
+    if (!Array.isArray(localVal)) return structuredClone(baseVal)
+    const out = structuredClone(localVal)
+    const seen = new Set(out.map(jsonItemKey))
+    for (const item of baseVal) {
+      const key = jsonItemKey(item)
+      if (!seen.has(key)) {
+        seen.add(key)
+        out.push(structuredClone(item))
+      }
+    }
+    return out
+  }
+  if (isPlainObject(baseVal)) {
+    if (!isPlainObject(localVal)) return structuredClone(baseVal)
+    const out = structuredClone(localVal)
+    for (const [key, val] of Object.entries(baseVal)) {
+      out[key] = Object.hasOwn(localVal, key) ? mergeBaselineJson(localVal[key], val) : structuredClone(val)
+    }
+    return out
+  }
+  return baseVal
+}
+
+async function readPlainJsonObject(filePath) {
+  const info = await lstat(filePath).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+  if (!info || !info.isFile()) return null
+  try {
+    const parsed = JSON.parse(await readFile(filePath, 'utf8'))
+    return isPlainObject(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
   const current = await collectFiles(workspaceRoot, TEMPLATE_SPEC, extraExclude)
   const base = await collectFiles(snapshotDir, TEMPLATE_SPEC, extraExclude)
@@ -116,11 +183,19 @@ async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
   for (const file of new Set([...base, ...current])) {
     const local = path.join(workspaceRoot, file)
     const snapshot = path.join(snapshotDir, file)
-    if (baseSet.has(file) && !existsSync(local)) missing.push(file)
-    else if (baseSet.has(file) && existsSync(local)) {
-      const [a, b] = await Promise.all([readFile(local), readFile(snapshot)])
-      if (!a.equals(b)) modified.push(file)
-    } else if (!baseSet.has(file) && existsSync(local)) extra.push(file)
+    const localInfo = await lstat(local).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+    if (baseSet.has(file) && !localInfo) missing.push(file)
+    else if (baseSet.has(file) && localInfo) {
+      if (!localInfo.isFile()) {
+        modified.push(file)
+      } else if (BASELINE_JSON_FILES.has(file)) {
+        const [localObj, snapObj] = await Promise.all([readPlainJsonObject(local), readPlainJsonObject(snapshot)])
+        if (!localObj || !snapObj || !hasBaselineJson(localObj, snapObj)) modified.push(file)
+      } else {
+        const [a, b] = await Promise.all([readFile(local), readFile(snapshot)])
+        if (!a.equals(b)) modified.push(file)
+      }
+    } else if (!baseSet.has(file) && localInfo) extra.push(file)
   }
   return { modified, missing, extra }
 }
@@ -132,10 +207,25 @@ async function ensureCleanMirror(workspaceRoot, extraExclude = []) {
 }
 
 async function applySnapshot(workspaceRoot, snapshotDir, plan) {
-  for (const file of [...plan.modified, ...plan.missing]) {
+  for (const file of plan.missing) {
     const target = path.join(workspaceRoot, file)
     await mkdir(path.dirname(target), { recursive: true })
     await cp(path.join(snapshotDir, file), target)
+  }
+  for (const file of plan.modified) {
+    const target = path.join(workspaceRoot, file)
+    const targetInfo = await lstat(target).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+    if (targetInfo?.isSymbolicLink()) throw new Error(`拒绝覆盖符号链接：${file}`)
+    await mkdir(path.dirname(target), { recursive: true })
+    if (BASELINE_JSON_FILES.has(file)) {
+      const [localObj, snapObj] = await Promise.all([readPlainJsonObject(target), readPlainJsonObject(path.join(snapshotDir, file))])
+      if (!localObj) throw new Error(`本地 ${file} 不是有效的 JSON 对象，请修复格式后再运行 template:pull`)
+      if (!snapObj) throw new Error(`模板 ${file} 不是有效的 JSON 对象`)
+      const merged = mergeBaselineJson(localObj, snapObj)
+      await writeFile(target, JSON.stringify(merged, null, 2) + '\n')
+    } else {
+      await cp(path.join(snapshotDir, file), target)
+    }
   }
   return plan.modified.length + plan.missing.length
 }

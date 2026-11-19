@@ -7,7 +7,7 @@ status: 使用指南
 lifecycle: current
 kind: guide
 owner: Workspace维护者
-updated: 2026-11-18
+updated: 2026-11-19
 tags:
   - 工作空间
 topic: 空间方法论
@@ -24,7 +24,7 @@ AI 能够快速生成代码，团队仍需要共同理解“要解决什么问�
 workspace/
 ├── AGENTS.md                      # Agent 入口和工作约定（CLAUDE.md 桥接复用）
 ├── .agents/skills/workspace-*/     # 团队共享技能（workspace:init 自动桥接 .claude/skills）
-├── .claude/settings.json          # 版本化的安全校验命令白名单
+├── .claude/settings.json          # 团队安全命令白名单（模板保底项自动合并，项目可追加）
 ├── .mcp.json / .env.example       # 团队共享外部工具/MCP 骨架（仅存 ${ENV_VAR} 占位符）
 ├── code/
 │   ├── README.md                  # 代码引用配置说明

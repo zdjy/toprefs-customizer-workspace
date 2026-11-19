@@ -61,8 +61,7 @@ async function writeFile(handle: FileSystemFileHandle, data: string | File) {
   try { await stream.write(data); await stream.close() } catch (error) { try { await stream.abort() } catch { /* Already closed. */ } throw error }
 }
 async function permission(dir: Directory, request: boolean) {
-  if (!dir.queryPermission) return true
-  if (await dir.queryPermission({ mode: 'readwrite' }) === 'granted') return true
+  if (await dir.queryPermission?.({ mode: 'readwrite' }) === 'granted') return true
   return request && await dir.requestPermission?.({ mode: 'readwrite' }) === 'granted'
 }
 async function handleStore(action: 'get' | 'put', value?: Directory): Promise<Directory | undefined> {
@@ -196,7 +195,10 @@ export async function connectLocalProject() {
     if ((error as DOMException).name === 'SecurityError') throw new Error('当前页面环境限制文件夹访问。请使用桌面 Chrome 或 Edge 打开本地知识库，再选择项目。')
     throw error
   }
-  try { await dirAt(selected, 'src/content'); await selected.getFileHandle('package.json') } catch { throw new Error('请选择 workspace 项目根文件夹，其中应包含 package.json 和 src/content。') }
+  try { await dirAt(selected, 'src/content'); await selected.getFileHandle('package.json') } catch (error) {
+    if ((error as Error).name === 'NotFoundError') throw new Error('请选择 workspace 项目根文件夹，其中应包含 package.json 和 src/content。')
+    throw error
+  }
   if (!await permission(selected, true)) throw new Error('未获得文件夹读写权限，请重新选择并允许编辑。')
   await activateProject(selected)
   rememberedRoot.value = selected
@@ -226,12 +228,22 @@ export async function reconnectRememberedProject() {
   const saved = rememberedRoot.value
   if (!saved) throw new Error('没有已记住的项目，请选择项目文件夹。')
   // Request immediately from the button click, before any IndexedDB reads.
-  if (!saved.requestPermission || await saved.requestPermission({ mode: 'readwrite' }) !== 'granted') {
-    throw new Error('未获得文件夹读写权限，请允许访问，或选择其他项目文件夹。')
+  try {
+    if (await saved.requestPermission?.({ mode: 'readwrite' }) !== 'granted') {
+      throw new DOMException('未获得文件夹读写权限。', 'NotAllowedError')
+    }
+    await activateProject(saved)
+  } catch (error) {
+    recordRestoreError(saved, error)
+    throw new Error(localProject.restoreError || '未获得文件夹读写权限。请允许访问后再连接。')
   }
-  try { await activateProject(saved) } catch {
-    throw new Error('无法读取已记住的项目，文件夹可能已移动或内容不可用，请重新选择项目文件夹。')
-  }
+}
+function recordRestoreError(saved: Directory, error: unknown) {
+  const { name, message } = error as Error
+  if (name === 'NotAllowedError') localProject.restoreError = '' // Keep the permission action available.
+  else localProject.restoreError = name === 'NotFoundError'
+    ? `找不到「${saved.name}」或必要的项目文件，目录可能已移动。`
+    : `无法读取「${saved.name}」：${message}`
 }
 export async function restoreLocalProject() {
   if (!localProject.supported || localProject.restoring || localProject.connected) return
@@ -243,8 +255,9 @@ export async function restoreLocalProject() {
     rememberedRoot.value = saved
     localProject.rememberedName = saved.name
     if (await permission(saved, false) && !localProject.connected && attempt === connectionAttempt) await activateProject(saved)
-  } catch {
-    localProject.restoreError = '未能自动恢复项目，请重新连接或选择项目文件夹。'
+  } catch (error) {
+    if (rememberedRoot.value) recordRestoreError(rememberedRoot.value, error)
+    else localProject.restoreError = '无法读取浏览器保存的目录记录，请选择 workspace 文件夹。'
   } finally { localProject.restoring = false }
 }
 export async function createLocalFolder(parent: string, name: string) {

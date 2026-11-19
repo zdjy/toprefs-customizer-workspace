@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { Button } from '@/components/ui/button'
-import { FolderOpen, Save, Download, Plus } from 'lucide-vue-next'
+import WorkspaceFolderConnection from './WorkspaceFolderConnection.vue'
+import { Save, Download, Plus } from 'lucide-vue-next'
 import { harnessFiles, harnessFile, resolveHarnessLink, validateHarnessFile, validateRoles, type RoleRegistry } from '@/lib/harness-files'
 import { localProject, connectLocalProject, reconnectRememberedProject, readHarnessFile, writeHarnessFile } from '@/lib/local-workspace'
 const folderConnected = computed(() => localProject.connected && localProject.mode === 'folder')
@@ -68,7 +69,7 @@ async function connect(remembered: boolean) {
   if (dirty.value && !window.confirm('连接后会读取工程中的规则并替换当前草稿，继续吗？')) return
   busy.value = true; error.value = ''
   try { if (remembered) await reconnectRememberedProject(); else await connectLocalProject(); await load() }
-  catch (e) { if ((e as DOMException).name !== 'AbortError') error.value = (e as Error).message }
+  catch (e) { if ((e as DOMException).name !== 'AbortError' && (e as Error).message !== localProject.restoreError) error.value = (e as Error).message }
   finally { busy.value = false }
 }
 async function save() {
@@ -114,7 +115,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
     <section class="settings-connection">
       <strong>{{ folderConnected ? `已连接 · ${localProject.name}` : '工程自带的团队规则，在这里维护' }}</strong>
       <p>选择要修改的规则，编辑后保存到当前 workspace。角色约束使用表单，其余规则可以直接编辑文字。</p>
-      <div v-if="!folderConnected" class="settings-actions"><Button v-if="localProject.rememberedName" variant="outline" :disabled="busy || localProject.restoring || !localProject.supported" @click="connect(true)">连接 {{ localProject.rememberedName }}</Button><Button :disabled="busy || localProject.restoring || !localProject.supported" @click="connect(false)"><FolderOpen :size="15" />连接 workspace</Button></div>
+      <WorkspaceFolderConnection v-if="!folderConnected" :busy="busy" @connect="connect" />
+      <p v-if="folderConnected && localProject.storageWarning" role="status">{{ localProject.storageWarning }}</p>
       <p v-if="!localProject.supported" class="settings-hint">当前浏览器不能直接写入工程，可先编辑并下载规则文件。桌面 Chrome / Edge 授权目录后可直接保存。</p>
     </section>
     <fieldset :disabled="busy" class="settings-fields">

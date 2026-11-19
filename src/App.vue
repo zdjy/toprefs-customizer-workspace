@@ -279,7 +279,8 @@ async function refresh() {
   })
 }
 watch([route, () => current.value?.html], refresh)
-onMounted(() => { window.addEventListener('resize', updateViewportWidth); window.addEventListener('blur', stopSidebarResize); window.addEventListener('hashchange', onHash); refresh(); if (!readOnly) void restoreLocalProject() })
+if (!readOnly) void restoreLocalProject()
+onMounted(() => { window.addEventListener('resize', updateViewportWidth); window.addEventListener('blur', stopSidebarResize); window.addEventListener('hashchange', onHash); refresh() })
 onUnmounted(() => { stopSidebarResize(); window.removeEventListener('resize', updateViewportWidth); window.removeEventListener('blur', stopSidebarResize); window.removeEventListener('hashchange', onHash); observer?.disconnect(); clearTimeout(toastTimer) })
 function onArticleClick(event: MouseEvent) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

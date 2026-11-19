@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import hljs from 'highlight.js/lib/common'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { FolderOpen, Plus, Save, Download, Trash2, Check } from 'lucide-vue-next'
+import WorkspaceFolderConnection from './WorkspaceFolderConnection.vue'
+import { Plus, Save, Download, Trash2, Check } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { workspaceService, discoverWorkspaceService, authorizeWorkspaceService, revokeWorkspaceService, readServiceSettingsBundle, writeServiceSettings } from '@/lib/workspace-service'
@@ -13,7 +14,7 @@ import { localProject, connectLocalProject, reconnectRememberedProject, readWork
 const emit = defineEmits<{ dirty: [value: boolean]; ready: [] }>()
 const agentGuide = ref(agentGuideTemplate), harnessGuide = ref(harnessGuideTemplate)
 const agentFromProject = ref(false), guideFromProject = ref(false)
-const target = ref<'server' | 'folder'>(workspaceService.connected ? 'server' : 'folder')
+const target = ref<'server' | 'folder'>(workspaceService.connected && !(localProject.connected && localProject.mode === 'folder') ? 'server' : 'folder')
 const connected = computed(() => target.value === 'server' ? workspaceService.connected : localProject.connected && localProject.mode === 'folder')
 const connectionId = computed(() => target.value === 'server' ? workspaceService.connectionId : localProject.connectionId)
 const connectionName = computed(() => target.value === 'server' ? workspaceService.info?.name : localProject.name)
@@ -77,7 +78,7 @@ async function connect(remembered: boolean) {
     if (remembered) await reconnectRememberedProject(); else await connectLocalProject()
     target.value = 'folder'
     await load(preserveDraft)
-  } catch (e) { if ((e as DOMException).name !== 'AbortError') error.value = (e as Error).message }
+  } catch (e) { if ((e as DOMException).name !== 'AbortError' && (e as Error).message !== localProject.restoreError) error.value = (e as Error).message }
   finally { busy.value = false }
 }
 async function showAuthorization() {
@@ -175,34 +176,42 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 <template>
   <div class="workspace-settings">
     <section class="settings-connection">
-      <div><strong>{{ connected ? `已绑定 · ${connectionName}` : '配置当前电脑上的 workspace' }}</strong><p>授权绑定空间后，可将项目路径和角色保存到本地配置文件。</p></div>
-      <div class="settings-actions">
-        <template v-if="!connected">
-          <Button v-if="workspaceService.info" :disabled="busy || workspaceService.checking" @click="showAuthorization"><FolderOpen :size="15" />授权绑定当前空间</Button>
-          <Button v-if="localProject.rememberedName && localProject.supported" variant="outline" :disabled="busy || localProject.restoring" @click="connect(true)">连接 {{ localProject.rememberedName }}</Button>
-          <Button v-if="localProject.supported" :variant="workspaceService.info ? 'outline' : 'default'" :disabled="busy || localProject.restoring" @click="connect(false)"><FolderOpen :size="15" />选择 workspace 文件夹</Button>
-          <Button v-if="isDevelopment && !workspaceService.info" variant="outline" :disabled="busy || workspaceService.checking" @click="discoverWorkspaceService">{{ workspaceService.checking ? '正在检测本地空间…' : '重试连接本地空间' }}</Button>
-        </template>
-        <template v-else>
+      <strong>{{ connected ? `${target === 'server' ? '已授权本次配置读写' : '已连接工作目录'} · ${connectionName}` : '连接工作目录' }}</strong>
+      <template v-if="!connected">
+        <p>配置中心与 Harness 管理共用工作目录。只浏览知识站不需要连接。</p>
+        <WorkspaceFolderConnection :busy="busy" @connect="connect" />
+        <details v-if="!localProject.restoring && (workspaceService.info || isDevelopment)" class="settings-details">
+          <summary>备用方式：仅授权本次配置读写</summary>
+          <p>不连接工作目录也可保存配置。此授权不适用于 Harness 管理，刷新后需重新授权；两种方式选一种即可。</p>
+          <template v-if="workspaceService.info">
+            <p>服务对应目录：<code class="settings-workspace-path">{{ workspaceService.info.path }}</code></p>
+            <Button variant="outline" :disabled="busy || workspaceService.checking" @click="showAuthorization">仅授权本次配置读写</Button>
+          </template>
+          <Button v-else variant="outline" :disabled="busy || workspaceService.checking" @click="discoverWorkspaceService">{{ workspaceService.checking ? '正在检测本地服务…' : '重新检测本地服务' }}</Button>
+          <p v-if="workspaceService.error" role="status">{{ workspaceService.error }}</p>
+        </details>
+      </template>
+      <template v-else>
+        <p v-if="target === 'server'">服务对应目录：<code class="settings-workspace-path">{{ workspaceService.info?.path }}</code>。刷新后需重新授权。</p>
+        <p v-else-if="localProject.storageWarning" role="status">{{ localProject.storageWarning }}</p>
+        <div class="settings-actions">
           <Button variant="outline" :disabled="busy" @click="reload">重新读取配置</Button>
-          <Button v-if="target === 'server'" variant="outline" :disabled="busy" @click="disconnect">解除绑定</Button>
-        </template>
-      </div>
-      <p v-if="workspaceService.info && (!connected || target === 'server')" class="settings-hint">当前空间：<code class="settings-workspace-path">{{ workspaceService.info.path }}</code>。授权仅用于读取和保存本空间的个人配置，刷新页面后需要重新授权。</p>
-      <p v-if="workspaceService.error && !connected" class="settings-hint" role="status">{{ workspaceService.error }}</p>
+          <Button v-if="target === 'server'" variant="outline" :disabled="busy" @click="disconnect">解除本次授权</Button>
+        </div>
+      </template>
       <p v-if="!localProject.supported && !workspaceService.info && !workspaceService.checking" class="settings-hint">请通过 <code>npm run dev</code> 启动空间以启用授权保存；静态站点可导入、下载配置，或用支持文件夹授权的浏览器打开。</p>
       <p v-if="error" class="editor-error" role="alert">{{ error }}</p>
     </section>
     <Sheet :open="authorizationOpen" @update:open="value => { if (!busy) authorizationOpen = value }">
       <SheetContent class="workspace-authorization">
-        <SheetTitle>授权绑定当前空间</SheetTitle>
+        <SheetTitle>仅授权本次配置读写</SheetTitle>
         <SheetDescription>确认后，本页面可以读取并保存下方空间的个人配置。</SheetDescription>
         <div class="settings-scope"><strong>{{ workspaceService.info?.name }}</strong><p class="settings-workspace-path">{{ workspaceService.info?.path }}</p></div>
         <p>允许读写：<code>code/projects.local.json</code>（保存后自动同步本机 <code>.claude/settings.local.json</code>、<code>.codex/config.toml</code> 与 <code>workspace.code-workspace</code> 跨仓配置；点击“保存并同步到团队共享清单”时还会更新 <code>code/projects.example.json</code> 与 <code>AGENTS.md</code> 受管速览块）。</p>
-        <p>导入的配置会保留为草稿，点击保存后才写入文件。你可以随时解除绑定。</p>
+        <p>导入的配置会保留为草稿，点击保存后才写入文件。刷新后需要重新授权，也可以随时解除本次授权。</p>
         <p class="settings-hint">如需绑定其他空间，请从目标 workspace 启动开发服务后打开对应地址。</p>
         <p v-if="error" class="editor-error" role="alert">{{ error }}</p>
-        <div class="settings-actions"><Button :disabled="busy" @click="authorize">{{ busy ? '正在绑定…' : '允许并绑定' }}</Button><Button variant="outline" :disabled="busy" @click="authorizationOpen = false">取消</Button></div>
+        <div class="settings-actions"><Button :disabled="busy" @click="authorize">{{ busy ? '正在授权…' : '允许本次读写' }}</Button><Button variant="outline" :disabled="busy" @click="authorizationOpen = false">取消</Button></div>
       </SheetContent>
     </Sheet>
     <fieldset :disabled="busy" class="settings-fields">
@@ -242,7 +251,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
       <section>
         <h2 id="保存本地配置">保存本地配置</h2><p>个人配置写入 <code>code/projects.local.json</code>（不入 Git）；增删团队共享仓库或修改工程备注时，可点“保存并同步到团队共享清单”一步更新 <code>code/projects.example.json</code> 与 <code>AGENTS.md</code> 首屏速览（自动把个人绝对路径脱敏为同级相对路径并清空共享角色）。</p>
         <div class="settings-actions"><Button :disabled="!connected || !loaded" @click="save(false)"><Save :size="15" />保存到本地项目</Button><Button variant="outline" :disabled="!connected || !loaded" @click="save(true)">保存并同步到团队共享清单</Button><Button variant="outline" @click="download"><Download :size="15" />下载配置 JSON</Button><label class="settings-import">导入配置<input type="file" accept=".json,application/json" @change="importFile" /></label></div>
-        <p v-if="!connected" class="settings-hint">请先在页面顶部授权绑定空间。导入只更新草稿，绑定后即可保存。</p>
+        <p v-if="!connected" class="settings-hint">导入只更新草稿。需要保存时，在页面顶部连接工作目录，或仅授权本次配置读写。</p>
         <details class="settings-details"><summary>查看当前 JSON 配置{{ dirty ? ' · 未保存' : '' }}</summary><pre><code class="language-json" v-html="highlightedPreview" /></pre></details>
       </section>
     </fieldset>

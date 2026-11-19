@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import MarkdownIt from 'markdown-it'
 const missing = () => Object.assign(new Error('missing'), { name: 'NotFoundError' })
 function directory(name) {
@@ -108,6 +110,68 @@ try {
   assert.throws(() => validateRoles(roles), /目录必须/)
   roles.roles.PM.directories = ['src/content/产品新目录']
   const api = await server.ssrLoadModule('/src/lib/local-workspace.ts')
+  const { default: FolderConnection } = await server.ssrLoadModule('/src/components/WorkspaceFolderConnection.vue')
+  const renderConnection = () => renderToString(h(FolderConnection, { busy: false }))
+  // Model only the IndexedDB read transaction; the same stored handle survives each startup.
+  let stored, finishRead, queries = 0, requests = 0, permission = 'prompt'
+  const previousDB = globalThis.indexedDB
+  globalThis.indexedDB = { open() {
+    const open = { result: { close() {}, transaction() {
+      const tx = { objectStore: () => ({ get: () => {
+        const op = { result: stored }
+        finishRead = () => { op.onsuccess(); tx.oncomplete() }
+        return op
+      } }) }
+      return tx
+    } } }
+    queueMicrotask(() => open.onsuccess())
+    return open
+  } }
+  async function startup() {
+    const pending = api.restoreLocalProject()
+    assert.equal(api.localProject.restoring, true)
+    const loading = await renderConnection()
+    assert.match(loading, /正在连接/); assert.doesNotMatch(loading, /<button/)
+    finishRead(); await pending
+    assert.equal(api.localProject.restoring, false)
+  }
+  try {
+    await startup()
+    assert.equal(api.localProject.rememberedName, '')
+    assert.match(await renderConnection(), /选择 workspace 文件夹/)
+    stored = await project('remembered')
+    stored.queryPermission = undefined
+    await startup()
+    assert.equal(api.localProject.connected, false, 'A stored handle without a permission query is not a grant')
+    stored.queryPermission = async ({ mode }) => { assert.equal(mode, 'readwrite'); queries++; return permission }
+    stored.requestPermission = async ({ mode }) => { assert.equal(mode, 'readwrite'); requests++; return permission }
+    await startup()
+    assert.equal(api.localProject.rememberedName, stored.name)
+    assert.equal(api.localProject.connected, false)
+    const remembered = await renderConnection()
+    assert.match(remembered, /允许访问并连接/); assert.doesNotMatch(remembered, /选择 workspace 文件夹/)
+    assert.equal(requests, 0)
+    await assert.rejects(api.reconnectRememberedProject(), /读写权限/)
+    assert.equal(api.localProject.restoreError, '')
+    permission = 'granted'
+    await api.reconnectRememberedProject()
+    assert.equal(api.localProject.name, stored.name)
+    api.localProject.connected = false
+    await startup()
+    assert.equal(api.localProject.connected, true)
+    await api.restoreLocalProject()
+    assert.equal(queries, 2)
+    api.localProject.connected = false
+    stored.entries.delete('src')
+    await startup()
+    assert.equal(api.localProject.connected, false)
+    assert.match(api.localProject.restoreError, /目录可能已移动/)
+    assert.match(await renderConnection(), /重新选择/); assert.doesNotMatch(await renderConnection(), /允许访问并连接/)
+    assert.equal(requests, 2)
+  } finally {
+    if (previousDB === undefined) delete globalThis.indexedDB
+    else globalThis.indexedDB = previousDB
+  }
   await api.connectLocalProject()
   const id = api.localProject.connectionId
   const content = await server.ssrLoadModule('/src/lib/content.ts')

@@ -70,10 +70,10 @@
       "slug": "connection-and-authorization",
       "path": "src/content/06-空间配置/02-连接与授权说明.md",
       "title": "连接与授权说明",
-      "description": "为什么网页要授权才能改文件、两种授权方式的区别、刷新后断开属正常，以及配置中心与 Harness 管理的分工。",
+      "description": "为什么网页要授权才能改文件、如何恢复工作目录、何时需要再次授权，以及配置中心与 Harness 管理的分工。",
       "meta": {
         "date": "2026-11-13",
-        "description": "为什么网页要授权才能改文件、两种授权方式的区别、刷新后断开属正常，以及配置中心与 Harness 管理的分工。",
+        "description": "为什么网页要授权才能改文件、如何恢复工作目录、何时需要再次授权，以及配置中心与 Harness 管理的分工。",
         "kind": "guide",
         "lifecycle": "current",
         "owner": "Workspace维护者",
@@ -85,13 +85,13 @@
         ],
         "title": "连接与授权说明",
         "topic": "连接与授权",
-        "updated": "2026-11-17"
+        "updated": "2026-11-19"
       },
       "headings": [
         "为什么需要授权",
         "哪些操作需要授权",
-        "两种开门方式",
-        "刷新后\"丢了\"不是真的丢",
+        "连接工作目录，还是仅授权本次配置读写？",
+        "下次打开时会怎样？",
         "配置中心与 Harness 管理的分工",
         "角色勾选不是权限锁",
         "关联"
@@ -110,7 +110,7 @@
           "path": "src/content/06-空间配置/01-Harness管理.md"
         }
       ],
-      "content_hash": "1aa4f57222b786bdb050c411f088bf658203d23a00a31d92dccc05421ba63379"
+      "content_hash": "84faa0317b39646e9a3f73389490ba16fb88e67dc5209552c0fda46987a614f6"
     },
     {
       "slug": "delivery-guide",
@@ -960,7 +960,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "2162cc4faf7d08d75b3c0c956fd9b544fcf043e3cf2984727576d89878556af8"
+      "content_hash": "3e5fd32032c72998c9368df5b649ca43740a8ccbd16512edce77c358ca5d0daf"
     },
     {
       "slug": "workspace-harness",

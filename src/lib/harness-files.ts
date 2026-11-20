@@ -19,6 +19,7 @@ import productFlow from '../../.agents/skills/mermaid-diagrams/SKILL.md?raw'
 import productPrototype from '../../.agents/skills/frontend-design/SKILL.md?raw'
 import coverSkill from '../../.agents/skills/cover/SKILL.md?raw'
 import productVisualStandard from '../../.agents/skills/workspace-pm/references/visual-standard.md?raw'
+import rdBenchmarkChecklist from '../../.agents/skills/workspace-rd/references/benchmark-checklist.md?raw'
 import { roleDefinitions } from '../../harness/config.mjs'
 export type RoleDefinition = (typeof roleDefinitions)[string]
 export interface RoleRegistry { version: number; roles: Record<string, RoleDefinition> }
@@ -45,6 +46,7 @@ export const harnessFiles = [
   { path: '.agents/skills/frontend-design/SKILL.md', label: 'PM · 视觉构图参考', kind: 'skill', template: productPrototype },
   { path: '.agents/skills/cover/SKILL.md', label: '封面 · 自动构图与配色', kind: 'skill', template: coverSkill },
   { path: '.agents/skills/workspace-pm/references/visual-standard.md', label: 'PM · 视觉与交付规范', kind: 'markdown', template: productVisualStandard },
+  { path: '.agents/skills/workspace-rd/references/benchmark-checklist.md', label: 'RD · 性能数字核查清单', kind: 'markdown', template: rdBenchmarkChecklist },
 ]
 export function harnessFile(path: string) {
   const file = harnessFiles.find(file => file.path === path)

@@ -5,7 +5,7 @@ import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } 
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { utimes } from 'node:fs/promises'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -1145,4 +1145,47 @@ test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills
   assert.match(out, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
   assert.match(out, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
   assert.doesNotMatch(out, /2026-10-01-finished\.md/)
+}))
+
+// Build markers at runtime so this test file is not itself counted as shortcut debt.
+const MARK = 'short' + 'cut'
+test('parseShortcutMarker reads limit/trigger and flags markers without an upgrade trigger', () => {
+  assert.deepEqual(parseShortcutMarker(`  // ${MARK}: in-memory cache, move to redis above 2 nodes`), { limit: 'in-memory cache', trigger: 'move to redis above 2 nodes', noTrigger: false })
+  assert.deepEqual(parseShortcutMarker(`x = 1  # ${MARK}: 单机锁，多实例部署时换分布式锁`), { limit: '单机锁', trigger: '多实例部署时换分布式锁', noTrigger: false })
+  assert.equal(parseShortcutMarker(`/* ${MARK}: polling only */`).noTrigger, true)
+  assert.equal(parseShortcutMarker(`-- ${MARK}: full scan`).noTrigger, true)
+  // Mentions without a comment prefix are prose or strings, not deferred debt.
+  for (const line of ['shortcut: plain text', 'const s = "shortcut: x, y"', 'keyboard shortcut: ctrl+k', 'url//shortcut: a, b']) {
+    assert.equal(parseShortcutMarker(line), null, line)
+  }
+})
+
+test('workspace:debt scans the space and linked repos, honours .gitignore and skips Markdown', async () => fixture(async (temp, root) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], root)
+  await writeFile(path.join(root, 'tool.mjs'), `export const a = 1 // ${MARK}: sync read, stream when files exceed 50MB\n`)
+  await writeFile(path.join(root, 'notes.md'), `# ${MARK}: documented convention, not debt\n`)
+  const business = path.join(temp, 'business')
+  git(['init', '-q'], business)
+  await writeFile(path.join(business, '.gitignore'), 'dist/\n')
+  await mkdir(path.join(business, 'dist'))
+  await writeFile(path.join(business, 'dist/bundle.js'), `// ${MARK}: generated, ignored\n`)
+  await writeFile(path.join(business, 'worker.py'), `def run():\n    pass  # ${MARK}: no retry\n`)
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify(config([
+    { id: 'api', name: 'API', path: '../business' },
+    { id: 'gone', name: 'Gone', path: '../missing' },
+  ])))
+  const logs = []
+  const result = await debtCommand(root, { log: line => logs.push(line) })
+  assert.equal(result.total, 2)
+  assert.equal(result.noTrigger, 1)
+  const out = logs.join('\n')
+  assert.match(out, /tool\.mjs:1 上限：sync read；升级条件：stream when files exceed 50MB/)
+  assert.match(out, /worker\.py:2 \[no-trigger\] 上限：no retry/)
+  assert.match(out, /gone：跳过（目录不存在）/)
+  assert.doesNotMatch(out, /notes\.md|bundle\.js/)
+  assert.equal(scanShortcutDebt(path.join(temp, 'not-a-repo')).ok, false)
+  const startLogs = []
+  await startCommand(root, { log: line => startLogs.push(line) })
+  assert.match(startLogs.join('\n'), /2 条 shortcut 捷径债（1 条未写升级触发条件）/)
 }))

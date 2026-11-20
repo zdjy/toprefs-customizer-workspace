@@ -56,11 +56,12 @@ npm run dev
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
 | 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
 | 收到外部 Issue / 飞书文档需求 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 提炼任务卡并定位受影响的权威正文与业务工程 |
-| 长调研 / 会议纪要沉淀或知识库体检 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) / `npm run knowledge:lint` | 级联更新多篇权威正文，或排查孤儿页、超期草稿、跨文档矛盾与 AI 套话 |
+| 长调研 / 会议纪要沉淀或知识库体检 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) / `npm run knowledge:lint` | 级联更新多篇权威正文，或排查孤儿页、超期草稿、未关闭分歧、来源字面量、跨文档矛盾与 AI 套话 |
 | 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md) | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
 | 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md) / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
-| 为业务仓建端到端复验手册与体检脚本 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md) / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`），自动校验结构与防泄漏 |
+| 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md) / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
 | 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council），严守 Full-Stop |
+| 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
 | 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
 
 ## 任务闭环
@@ -100,7 +101,8 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
-| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核与停滞草稿 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块与引用来源字面量 |
+| `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
 | `npm run check:database` | 检查全量/每日 SQL、BaseEntity、简单 SQL、存量兼容及新增表命名、注释、主键、索引和表选项 |

@@ -195,7 +195,7 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
   const { catalog, documents } = createKnowledgeCatalog(files)
   const report = lintKnowledge(catalog, { staleDays: 90, draftDays: 30, today: '2026-11-20', documents })
   assert.equal(report.scanned, 5)
-  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1 })
+  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0 })
   assert.deepEqual(report.findings.map(item => [item.code, item.slug]), [
     ['orphan-current', 'orphan-stale-draft'],
     ['stale-current', 'orphan-stale-draft'],
@@ -210,11 +210,47 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
     const logs = [], errs = [], io = { log: value => logs.push(value), error: value => errs.push(value) }
     await runKnowledgeCli(['lint', '--root', root, '--stale-days', '90', '--draft-days', '30', '--today', '2026-11-20', '--json'], io, { forceHeadless: true })
     const parsed = JSON.parse(logs[0])
-    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1 })
+    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0 })
     assert.equal(errs.length, 0)
     await assert.rejects(runKnowledgeCli(['lint', '--stale-days', 'abc'], io), /非负整数/)
     await assert.rejects(runKnowledgeCli(['lint', '--today', '2026-02-30'], io), /YYYY-MM-DD/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+for (const forceHeadless of [false, true]) test(`lintKnowledge validates Disputed/Outdated blocks and spot-checks literals against linked reference sources (headless=${forceHeadless})`, () => {
+  const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[规则](rule.md) [价格](price.md) [源](source.md)\n')
+  const rule = document('rule', { topic: 'rule' }, [
+    '## 规则',
+    '> **Disputed（2026-11-20）**：上限取 50 还是 100 未定；来源：评审会纪要；待确认人：PM',
+    '> **Outdated**：旧阈值作废',
+    '> **Outdated（2026-11-01）**：被新阈值替代；来源：[价格](price.md)',
+    '```md',
+    '> **Disputed**：代码块里的示例不算',
+    '```',
+    '',
+  ].join('\n'))
+  const source = document('source', { lifecycle: 'reference', kind: 'record', topic: 'source' }, '## 原文\n上线日期 2026-10-07，峰值 42K QPS，可用性 99.9%，"每个账号每日最多生成五十条视频"。\n')
+  const price = document('price', { topic: 'price' }, [
+    '## 定价',
+    '据[调研原文](source.md)，峰值 42K QPS，可用性 99.9%，2026-10-07 上线。',
+    '据[调研原文](source.md)，峰值 42,000 QPS，于 2026-10-08 上线，"每个账号每日最多生成一百条视频"。',
+    '本系统自行测得 12345 次调用，未引用来源，不检查。',
+    '',
+  ].join('\n'))
+  const { catalog, documents } = createKnowledgeCatalog({ 'nav.md': nav, 'rule.md': rule, 'source.md': source, 'price.md': price }, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-20', documents })
+  const pick = code => report.findings.filter(item => item.code === code)
+  assert.deepEqual(pick('open-disputed').map(item => [item.slug, item.line]), [['rule', 2]])
+  const malformed = pick('status-block-malformed')
+  assert.equal(malformed.length, 1)
+  assert.deepEqual(malformed[0].missing, ['日期', '来源'])
+  const fidelity = pick('source-fidelity-suspect')
+  assert.equal(fidelity.length, 1)
+  assert.equal(fidelity[0].line, 3)
+  assert.deepEqual(fidelity[0].missing.sort(), ['42,000', '2026-10-08', '每个账号每日最多生成一百条视频'].sort())
+  assert.equal(report.counts.openDisputed, 1)
+  assert.equal(report.counts.statusBlockMalformed, 1)
+  assert.equal(report.counts.sourceFidelity, 1)
 })

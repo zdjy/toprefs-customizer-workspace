@@ -428,6 +428,68 @@ function detectAiSlopMarkers(rawBody) {
   return AI_SLOP_MARKERS.filter(item => item.re.test(cleaned)).map(item => item.label)
 }
 
+// 标注块约定：`> **Disputed（YYYY-MM-DD）**：分歧说明；来源：出处；待确认人：角色`，Outdated 同形。
+const STATUS_BLOCK_RE = /^\s{0,3}>\s*(?:\[![A-Z]+\]\s*)?(?:\*\*)?\s*(Disputed|Outdated)\b/i
+const ISO_DATE_RE = /\b\d{4}-\d{2}-\d{2}\b/
+
+function inspectStatusBlocks(rawBody) {
+  const blocks = []
+  if (!text(rawBody)) return blocks
+  stripFencedCode(rawBody).split(/\r?\n/).forEach((line, index) => {
+    const match = STATUS_BLOCK_RE.exec(line)
+    if (!match) return
+    const kind = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase()
+    const missing = []
+    if (!ISO_DATE_RE.test(line)) missing.push('日期')
+    if (!/(?:来源|source)\s*[:：]\s*\S/i.test(line)) missing.push('来源')
+    const explanation = line.replace(/^[^：:]*[：:]/, '').replace(/(?:来源|source)\s*[:：][\s\S]*$/i, '').replace(/[；;]\s*$/, '').trim()
+    if (!explanation) missing.push('说明')
+    blocks.push({ kind, line: index + 1, missing, text: line.trim().slice(0, 160) })
+  })
+  return blocks
+}
+
+// 只抽高信号字面量：ISO 日期、千分位/带单位/多段小数/4 位以上数字、15 字以上引语。小整数留给人工语义复核。
+const FIDELITY_PATTERNS = [
+  /\b\d{4}-\d{2}(?:-\d{2})?\b/g,
+  /\b\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:\s?(?:[KMB%]|万|亿))?/g,
+  /\b\d+(?:\.\d+)?\s?(?:[KMB](?![A-Za-z])|%|万|亿)/g,
+  /\b\d+(?:\.\d+){1,}\b/g,
+  /\b\d{4,}\b/g,
+]
+const FIDELITY_QUOTE_RES = [/“([^”\n]{15,})”/g, /「([^」\n]{15,})」/g, /"([^"\n]{15,})"/g]
+const INLINE_LINK_RE = /(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<([^>\r\n]*)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
+const normalizeSpace = value => value.replace(/\s+/g, ' ').trim()
+
+function extractFidelityCandidates(line) {
+  let rest = line.replace(/(`+)[\s\S]*?\1/g, ' ')
+  const found = []
+  for (const re of FIDELITY_QUOTE_RES) rest = rest.replace(re, (_m, quote) => { found.push(normalizeSpace(quote)); return ' ' })
+  for (const re of FIDELITY_PATTERNS) rest = rest.replace(re, value => { found.push(value.trim()); return ' ' })
+  return [...new Set(found)]
+}
+
+function inspectSourceFidelity(doc, rawBody, docsBySlug, bodyBySlug) {
+  const suspects = []
+  if (!text(rawBody)) return suspects
+  const slugByHref = new Map((doc.links || []).filter(link => link.type === 'document' && link.slug).map(link => [link.href, link.slug]))
+  stripFencedCode(rawBody).split(/\r?\n/).forEach((line, index) => {
+    const sources = []
+    const textOnly = line.replace(INLINE_LINK_RE, (_m, image, label, angleHref, bareHref) => {
+      if (!image) {
+        const slug = slugByHref.get(normalizeHref((angleHref ?? bareHref ?? '').trim()))
+        if (slug && slug !== doc.slug && docsBySlug.get(slug)?.meta?.lifecycle === 'reference' && text(bodyBySlug.get(slug))) sources.push(slug)
+      }
+      return image ? ' ' : label
+    })
+    if (!sources.length) return
+    const haystack = sources.map(slug => normalizeSpace(stripFrontmatter(bodyBySlug.get(slug)))).join('\n')
+    const missing = extractFidelityCandidates(textOnly).filter(value => !haystack.includes(value))
+    if (missing.length) suspects.push({ line: index + 1, sources: [...new Set(sources)], missing })
+  })
+  return suspects
+}
+
 export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today = new Date().toISOString().slice(0, 10), documents = null } = {}) {
   if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('staleDays 必须为非负整数')
   if (!Number.isInteger(draftDays) || draftDays < 0) throw new Error('draftDays 必须为非负整数')
@@ -510,12 +572,33 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
     }
   }
 
+  const docsBySlug = new Map(docs.map(doc => [doc.slug, doc]))
+  for (const doc of docs.filter(item => item.meta?.lifecycle !== 'archived')) {
+    const base = { slug: doc.slug, path: doc.path, title: doc.title, owner: doc.meta?.owner, updated: doc.meta?.updated }
+    for (const block of inspectStatusBlocks(bodyBySlug.get(doc.slug))) {
+      if (block.missing.length) {
+        findings.push({ ...base, code: 'status-block-malformed', line: block.line, block: block.kind, missing: block.missing,
+          message: `第 ${block.line} 行 ${block.kind} 标注缺少${block.missing.join('、')}；格式：> **${block.kind}（YYYY-MM-DD）**：说明；来源：出处` })
+      } else if (block.kind === 'Disputed') {
+        findings.push({ ...base, code: 'open-disputed', line: block.line, text: block.text,
+          message: `第 ${block.line} 行仍有未关闭的 Disputed 分歧，请由待确认人拍板后改写正文并移除标注` })
+      }
+    }
+    for (const suspect of inspectSourceFidelity(doc, bodyBySlug.get(doc.slug), docsBySlug, bodyBySlug)) {
+      findings.push({ ...base, code: 'source-fidelity-suspect', line: suspect.line, sources: suspect.sources, missing: suspect.missing,
+        message: `第 ${suspect.line} 行引用来源（${suspect.sources.join('、')}）中找不到原文字面量：${suspect.missing.join('、')}；请核对原值，衍生值写清组成项（待复核，不代表一定错误）` })
+    }
+  }
+
   const counts = {
     total: findings.length,
     orphan: findings.filter(item => item.code === 'orphan-current').length,
     stale: findings.filter(item => item.code === 'stale-current').length,
     stalledDraft: findings.filter(item => item.code === 'stalled-draft').length,
     aiSlop: findings.filter(item => item.code === 'ai-slop-suspect').length,
+    statusBlockMalformed: findings.filter(item => item.code === 'status-block-malformed').length,
+    openDisputed: findings.filter(item => item.code === 'open-disputed').length,
+    sourceFidelity: findings.filter(item => item.code === 'source-fidelity-suspect').length,
   }
   return { today, staleDays, draftDays, scanned: currentDocs.length, counts, findings }
 }
@@ -523,7 +606,7 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
 const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
   npm run knowledge:catalog                      校验并生成稳定机器目录
   npm run check:knowledge                        校验元数据、权威唯一性、替代关系及目录漂移
-  npm run knowledge:lint                         只读巡检孤儿文档（0 入链）、超期未复核与停滞草稿
+  npm run knowledge:lint                         只读巡检孤儿文档、超期未复核、停滞草稿、标注块与来源字面量
   npm run knowledge:query -- 角色                 默认只检索 current，匹配标题、标签、描述和正文
   npm run knowledge:query -- --lifecycle all      包含计划、参考和归档
   npm run knowledge:query -- --status 待评审 --kind spec --json
@@ -565,9 +648,9 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     const report = lintKnowledge(catalog, { ...lintOptions, documents })
     if (json) io.log(JSON.stringify(report, null, 2))
     else {
-      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop}`)
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity}`)
       for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
-      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿或高频 AI 套话。')
+      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题或来源字面量待复核项。')
       io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')
     }
     return report

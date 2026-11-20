@@ -1255,7 +1255,107 @@ export async function startCommand(workspaceRoot = root, io = console, options =
     io.log(`提示：发现 ${staleTasks.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${staleTasks.join('、')}），请核对是否已完工、需 rebase 续接或归档。`)
   }
 
+  const debtTargets = [{ id: 'workspace', dir: workspaceRoot }]
+  for (const project of projectsToInspect) {
+    if (project && typeof project.id === 'string' && typeof project.path === 'string') {
+      debtTargets.push({ id: project.id, dir: resolveProjectPath(project.path, workspaceRoot) })
+    }
+  }
+  const debt = summarizeShortcutDebt(debtTargets.map(target => ({ ...target, ...scanShortcutDebt(target.dir) })))
+  if (debt.total > 0) {
+    io.log(`提示：代码中有 ${debt.total} 条 shortcut 捷径债（${debt.noTrigger} 条未写升级触发条件），明细运行 npm run workspace:debt。`)
+  }
+
   io.log(`空间：${name}；角色：${selectedRoles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
+}
+
+// 仅认代码注释前缀后的 `shortcut:`；Markdown 文档里提及约定或示例命令不算技术债。
+const SHORTCUT_GREP_PATTERN = '(^|[[:space:]])(#|//|/[*]|--)[[:space:]]?shortcut:'
+const SHORTCUT_LINE_RE = /(?:^|\s)(?:#|\/\/|\/\*|--)\s?shortcut:\s*(.*)$/
+
+export function parseShortcutMarker(line) {
+  const match = SHORTCUT_LINE_RE.exec(String(line ?? ''))
+  if (!match) return null
+  const body = match[1].replace(/\s*(?:\*\/|-->)\s*$/, '').trim()
+  const separator = body.search(/[,，;；]/)
+  const limit = (separator === -1 ? body : body.slice(0, separator)).trim()
+  const trigger = separator === -1 ? '' : body.slice(separator + 1).trim()
+  return { limit, trigger, noTrigger: trigger.length === 0 }
+}
+
+export function scanShortcutDebt(repoDir) {
+  const res = spawnSync('git', ['grep', '-n', '-I', '--untracked', '-E', SHORTCUT_GREP_PATTERN, '--', '.', ':(exclude)*.md'], {
+    cwd: repoDir, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+  })
+  if (res.error || (res.status !== 0 && res.status !== 1)) {
+    return { ok: false, items: [], error: ((res.stderr || res.error?.message || '').trim().split('\n')[0]) || '无法执行 git grep' }
+  }
+  const items = []
+  for (const raw of (res.stdout || '').split(/\r?\n/)) {
+    const match = /^(.+?):(\d+):(.*)$/.exec(raw)
+    if (!match) continue
+    const marker = parseShortcutMarker(match[3])
+    if (marker) items.push({ file: match[1], line: Number(match[2]), ...marker })
+  }
+  return { ok: true, items }
+}
+
+export function summarizeShortcutDebt(results) {
+  let total = 0, noTrigger = 0
+  for (const result of results) {
+    for (const item of result.items ?? []) {
+      total++
+      if (item.noTrigger) noTrigger++
+    }
+  }
+  return { total, noTrigger }
+}
+
+async function loadDebtTargets(workspaceRoot) {
+  const targets = [{ id: 'workspace', dir: workspaceRoot }]
+  let config = null
+  try { config = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.local.json'), 'utf8'))) }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw new Error('code/projects.local.json 无法读取或格式无效，不会覆盖原文件')
+    config = (await loadInheritedConfig(workspaceRoot))?.config ?? null
+    if (!config) {
+      try { config = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8'))) }
+      catch { config = null }
+    }
+  }
+  for (const project of config?.projects ?? []) {
+    targets.push({ id: project.id, dir: resolveProjectPath(project.path, workspaceRoot) })
+  }
+  return targets
+}
+
+export async function debtCommand(workspaceRoot = root, io = console, options = {}) {
+  const results = []
+  for (const target of await loadDebtTargets(workspaceRoot)) {
+    const exists = (await stat(target.dir).catch(() => null))?.isDirectory()
+    results.push(exists ? { ...target, ...scanShortcutDebt(target.dir) } : { ...target, ok: false, items: [], error: '目录不存在' })
+  }
+  const summary = summarizeShortcutDebt(results)
+  if (options.json) {
+    io.log(JSON.stringify({
+      ...summary,
+      projects: results.map(({ id, ok, items, error }) => ({ id, ok, error: error ?? null, items })),
+    }, null, 2))
+    return { ...summary, results }
+  }
+  for (const result of results) {
+    if (!result.ok) { io.log(`- ${result.id}：跳过（${result.error}）`); continue }
+    if (!result.items.length) continue
+    io.log(`- ${result.id}：${result.items.length} 条`)
+    for (const item of result.items) {
+      const tag = item.noTrigger ? ' [no-trigger]' : ''
+      io.log(`  ${item.file}:${item.line}${tag} 上限：${item.limit || '（未写）'}；升级条件：${item.trigger || '（未写）'}`)
+    }
+  }
+  io.log(summary.total
+    ? `共 ${summary.total} 条 shortcut 捷径债，其中 ${summary.noTrigger} 条未写升级触发条件（no-trigger 最易永久化，请补写或偿还）。`
+    : '没有 shortcut 捷径债。')
+  return { ...summary, results }
 }
 
 const IGNORED_DISCOVER_DIRS = new Set([
@@ -1894,6 +1994,10 @@ async function main(command) {
     await startCommand(root, console, { fetch: flags.has('--fetch') })
     return
   }
+  if (command === 'debt') {
+    await debtCommand(root, console, { json: flags.has('--json') })
+    return
+  }
   if (command === 'add') {
     await addProject(root, positionals[0] || '', {
       ...named,
@@ -1931,7 +2035,7 @@ async function main(command) {
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--remove]|start [--fetch]|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--remove]|start [--fetch]|debt [--json]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

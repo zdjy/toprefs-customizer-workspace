@@ -101,7 +101,7 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
-| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块与引用来源字面量 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、未被正文引用的 reference 资料与术语表缺口嫌疑 |
 | `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |

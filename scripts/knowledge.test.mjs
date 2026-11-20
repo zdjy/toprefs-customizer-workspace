@@ -195,7 +195,7 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
   const { catalog, documents } = createKnowledgeCatalog(files)
   const report = lintKnowledge(catalog, { staleDays: 90, draftDays: 30, today: '2026-11-20', documents })
   assert.equal(report.scanned, 5)
-  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0 })
+  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0 })
   assert.deepEqual(report.findings.map(item => [item.code, item.slug]), [
     ['orphan-current', 'orphan-stale-draft'],
     ['stale-current', 'orphan-stale-draft'],
@@ -210,7 +210,7 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
     const logs = [], errs = [], io = { log: value => logs.push(value), error: value => errs.push(value) }
     await runKnowledgeCli(['lint', '--root', root, '--stale-days', '90', '--draft-days', '30', '--today', '2026-11-20', '--json'], io, { forceHeadless: true })
     const parsed = JSON.parse(logs[0])
-    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0 })
+    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0 })
     assert.equal(errs.length, 0)
     await assert.rejects(runKnowledgeCli(['lint', '--stale-days', 'abc'], io), /非负整数/)
     await assert.rejects(runKnowledgeCli(['lint', '--today', '2026-02-30'], io), /YYYY-MM-DD/)
@@ -253,4 +253,33 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge validates Dispute
   assert.equal(report.counts.openDisputed, 1)
   assert.equal(report.counts.statusBlockMalformed, 1)
   assert.equal(report.counts.sourceFidelity, 1)
+})
+
+for (const forceHeadless of [false, true]) test(`lintKnowledge reports undigested reference sources and glossary gap suspects without touching templates or code blocks (headless=${forceHeadless})`, async () => {
+  const glossary = document('project-glossary', { kind: 'overview', topic: 'glossary' }, '## 术语\n| 术语 | 标识 |\n| --- | --- |\n| 任务 | `taskId` |\n')
+  const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[术语](glossary.md) [甲](a.md) [乙](b.md) [丙](c.md) [已消化](digested.md)\n')
+  const body = '## 正文\n调用 `renderJob` 时传 `taskId` 与 `output_path`。\n```sh\nrun `codeOnly`\n```\n'
+  const files = {
+    'glossary.md': glossary,
+    'nav.md': nav,
+    'a.md': document('a', { topic: 'a' }, body),
+    'b.md': document('b', { topic: 'b' }, body),
+    'c.md': document('c', { topic: 'c' }, body.replace('`output_path`', '输出目录') + '[已消化](digested.md)\n'),
+    'digested.md': document('digested', { lifecycle: 'reference', kind: 'record', topic: 'digested' }, '## 原文\n已被引用。\n'),
+    'raw.md': document('raw', { lifecycle: 'reference', kind: 'record', topic: 'raw' }, '## 原文\n无人引用。\n'),
+    'tpl.md': document('tpl', { lifecycle: 'reference', kind: 'template', topic: 'tpl' }, '## 模板\n供复制。\n'),
+  }
+  const { catalog, documents } = createKnowledgeCatalog(files, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-20', documents })
+  const pick = code => report.findings.filter(item => item.code === code)
+  assert.deepEqual(pick('unreferenced-reference').map(item => item.slug), ['raw'])
+  const gaps = pick('glossary-gap-suspect')
+  assert.deepEqual(gaps.map(item => item.term), ['renderJob'])
+  assert.equal(gaps[0].path, 'src/content/glossary.md')
+  assert.deepEqual(gaps[0].docs, ['src/content/a.md', 'src/content/b.md', 'src/content/c.md'])
+  assert.deepEqual(lintKnowledge(catalog, { today: '2026-11-20', documents, glossaryMinDocs: 2 }).findings.filter(item => item.code === 'glossary-gap-suspect').map(item => item.term), ['renderJob', 'output_path'])
+  assert.throws(() => lintKnowledge(catalog, { documents, glossaryMinDocs: 0 }), /正整数/)
+  const withoutGlossary = createKnowledgeCatalog(Object.fromEntries(Object.entries(files).filter(([name]) => name !== 'glossary.md')), { forceHeadless })
+  assert.equal(lintKnowledge(withoutGlossary.catalog, { today: '2026-11-20', documents: withoutGlossary.documents }).counts.glossaryGap, 0)
+  await assert.rejects(runKnowledgeCli(['lint', '--glossary-min-docs', '0']), /正整数/)
 })

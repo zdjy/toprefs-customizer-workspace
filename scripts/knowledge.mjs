@@ -399,6 +399,11 @@ function parseDaysOption(flag, raw) {
   return Number(raw)
 }
 
+function parsePositiveIntOption(flag, raw) {
+  if (!/^[1-9]\d*$/.test(raw)) throw new Error(`${flag} 必须为正整数`)
+  return Number(raw)
+}
+
 function daysBetween(older, newer) {
   const toUtcMs = value => {
     const [y, m, d] = value.split('-').map(Number)
@@ -490,9 +495,26 @@ function inspectSourceFidelity(doc, rawBody, docsBySlug, bodyBySlug) {
   return suspects
 }
 
-export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today = new Date().toISOString().slice(0, 10), documents = null } = {}) {
+const GLOSSARY_IDENTIFIER_RE = /^[A-Za-z][A-Za-z0-9_-]{2,47}$/
+const GLOSSARY_IGNORE_LOWER = new Set(['project-glossary', 'superseded_by', 'archived_reason', 'project_contract'])
+
+function extractGlossaryIdentifierCandidates(rawBody) {
+  const seen = new Map()
+  if (!text(rawBody)) return seen
+  for (const match of stripFencedCode(rawBody).matchAll(/(`+)([^\r\n`]+?)\1/g)) {
+    const token = match[2].trim()
+    if (!GLOSSARY_IDENTIFIER_RE.test(token) || !(/[a-z]/.test(token) && /[A-Z_-]/.test(token))) continue
+    const key = token.toLowerCase()
+    if (GLOSSARY_IGNORE_LOWER.has(key) || seen.has(key)) continue
+    seen.set(key, token)
+  }
+  return seen
+}
+
+export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossaryMinDocs = 3, today = new Date().toISOString().slice(0, 10), documents = null } = {}) {
   if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('staleDays 必须为非负整数')
   if (!Number.isInteger(draftDays) || draftDays < 0) throw new Error('draftDays 必须为非负整数')
+  if (!Number.isInteger(glossaryMinDocs) || glossaryMinDocs < 1) throw new Error('glossaryMinDocs 必须为正整数')
   if (!isKnowledgeDate(today)) throw new Error(`today 必须是有效的 YYYY-MM-DD 日期：${today}`)
 
   const docs = catalog.documents || []
@@ -590,6 +612,53 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
     }
   }
 
+  for (const doc of docs) {
+    if (doc.meta?.lifecycle !== 'reference' || doc.meta?.kind === 'template' || doc.path.startsWith('src/content/08-提示词/')) continue
+    if ((inLinks.get(doc.slug)?.size || 0) === 0) {
+      findings.push({
+        code: 'unreferenced-reference',
+        slug: doc.slug,
+        path: doc.path,
+        title: doc.title,
+        kind: doc.meta.kind,
+        owner: doc.meta.owner,
+        updated: doc.meta.updated,
+        message: '已入库为 reference 原始资料却无任何非归档文档链接，建议通过 knowledge-lint 级联编译进权威正文或评估归档',
+      })
+    }
+  }
+
+  const glossaryDoc = docs.find(doc => doc.slug === 'project-glossary' && doc.meta?.lifecycle !== 'archived')
+  if (glossaryDoc && text(bodyBySlug.get(glossaryDoc.slug))) {
+    const glossaryHaystack = stripFrontmatter(bodyBySlug.get(glossaryDoc.slug)).toLowerCase()
+    const termDocs = new Map()
+    for (const doc of currentDocs) {
+      if (doc.slug === 'project-glossary' || doc.path.startsWith('src/content/06-空间配置/')) continue
+      for (const [key, token] of extractGlossaryIdentifierCandidates(bodyBySlug.get(doc.slug))) {
+        if (glossaryHaystack.includes(key)) continue
+        if (!termDocs.has(key)) termDocs.set(key, { term: token, docs: [] })
+        termDocs.get(key).docs.push(doc.path)
+      }
+    }
+    const gaps = [...termDocs.values()]
+      .filter(entry => entry.docs.length >= glossaryMinDocs)
+      .map(entry => ({ term: entry.term, docs: [...entry.docs].sort(compare) }))
+      .sort((a, b) => b.docs.length - a.docs.length || compare(a.term, b.term))
+    for (const entry of gaps) {
+      findings.push({
+        code: 'glossary-gap-suspect',
+        slug: glossaryDoc.slug,
+        path: glossaryDoc.path,
+        title: glossaryDoc.title,
+        owner: glossaryDoc.meta?.owner,
+        updated: glossaryDoc.meta?.updated,
+        term: entry.term,
+        docs: entry.docs,
+        message: `标识 \`${entry.term}\` 在 ${entry.docs.length} 篇 current 文档出现（${entry.docs.slice(0, 3).join('、')}${entry.docs.length > 3 ? ' 等' : ''}），尚未收入项目术语表（待复核：确属领域概念才补词条，命令/局部变量可忽略）`,
+      })
+    }
+  }
+
   const counts = {
     total: findings.length,
     orphan: findings.filter(item => item.code === 'orphan-current').length,
@@ -599,14 +668,16 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
     statusBlockMalformed: findings.filter(item => item.code === 'status-block-malformed').length,
     openDisputed: findings.filter(item => item.code === 'open-disputed').length,
     sourceFidelity: findings.filter(item => item.code === 'source-fidelity-suspect').length,
+    unreferencedReference: findings.filter(item => item.code === 'unreferenced-reference').length,
+    glossaryGap: findings.filter(item => item.code === 'glossary-gap-suspect').length,
   }
-  return { today, staleDays, draftDays, scanned: currentDocs.length, counts, findings }
+  return { today, staleDays, draftDays, glossaryMinDocs, scanned: currentDocs.length, counts, findings }
 }
 
 const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
   npm run knowledge:catalog                      校验并生成稳定机器目录
   npm run check:knowledge                        校验元数据、权威唯一性、替代关系及目录漂移
-  npm run knowledge:lint                         只读巡检孤儿文档、超期未复核、停滞草稿、标注块与来源字面量
+  npm run knowledge:lint                         只读巡检孤儿文档、超期未复核、停滞草稿、标注块、来源字面量、未消化资料与术语表缺口嫌疑
   npm run knowledge:query -- 角色                 默认只检索 current，匹配标题、标签、描述和正文
   npm run knowledge:query -- --lifecycle all      包含计划、参考和归档
   npm run knowledge:query -- --status 待评审 --kind spec --json
@@ -615,7 +686,7 @@ const help = `知识治理工具（本地读取 src/content，不依赖网络；
 query 筛选：--lifecycle current|planned|reference|archived|all
              --status 状态 --kind 类型 --topic 主题 --owner 负责人 --tag 标签
              --json 机器可读输出；多个关键词全部匹配
-lint 参数：--stale-days 天数（默认 90） --draft-days 天数（默认 30） --today YYYY-MM-DD --json
+lint 参数：--stale-days 天数（默认 90） --draft-days 天数（默认 30） --glossary-min-docs 篇数（默认 3） --today YYYY-MM-DD --json
 所有命令可用 --root <workspace> 指定目标目录。current 表示当前维护位置，不代表已审批。`
 
 export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
@@ -628,13 +699,14 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
   for (let index = 0; index < rest.length; index++) {
     const arg = rest[index]
     if (arg === '--json' && (command === 'query' || command === 'lint')) { json = true; continue }
-    if (arg === '--root' || command === 'query' && ['--lifecycle', '--status', '--kind', '--topic', '--owner', '--tag'].includes(arg) || command === 'lint' && ['--stale-days', '--draft-days', '--today'].includes(arg)) {
+    if (arg === '--root' || command === 'query' && ['--lifecycle', '--status', '--kind', '--topic', '--owner', '--tag'].includes(arg) || command === 'lint' && ['--stale-days', '--draft-days', '--glossary-min-docs', '--today'].includes(arg)) {
       const value = rest[++index]
       if (!value || value.startsWith('--')) throw new Error(`${arg} 需要参数值`)
       if (arg === '--root') root = path.resolve(value)
       else if (command === 'lint') {
         if (arg === '--stale-days') lintOptions.staleDays = parseDaysOption(arg, value)
         else if (arg === '--draft-days') lintOptions.draftDays = parseDaysOption(arg, value)
+        else if (arg === '--glossary-min-docs') lintOptions.glossaryMinDocs = parsePositiveIntOption(arg, value)
         else lintOptions.today = value
       } else options[arg.slice(2)] = value
     } else if (arg.startsWith('--') || command !== 'query') throw new Error(`不支持的参数：${arg}`)
@@ -648,9 +720,9 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     const report = lintKnowledge(catalog, { ...lintOptions, documents })
     if (json) io.log(JSON.stringify(report, null, 2))
     else {
-      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity}`)
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity} · 未消化资料 ${report.counts.unreferencedReference} · 术语表缺口嫌疑 ${report.counts.glossaryGap}`)
       for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
-      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题或来源字面量待复核项。')
+      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题、来源字面量待复核、未消化资料或术语表缺口嫌疑项。')
       io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')
     }
     return report

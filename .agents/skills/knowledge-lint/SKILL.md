@@ -35,6 +35,8 @@ description: 面向知识空间的原始资料级联编译（Ingest）与知识�
    - **长期停滞草稿（`stalled-draft`）**：状态仍为草稿/待评审且久未推进的 `current` 文档；
    - **AI 套话嫌疑（`ai-slop-suspect`）**：正文中密集出现空洞修饰词簇（如“赋能”“抓手”“闭环生态”“显著提升整体”等）且缺乏具体约束或量化指标的段落。
    - **标注块格式错误（`status-block-malformed`）/ 未关闭分歧（`open-disputed`）**：`Disputed` / `Outdated` 标注缺日期、来源或说明，以及仍待拍板的 `Disputed`；
+   - **未消化原始资料（`unreferenced-reference`）**：已存为 `lifecycle: reference` 却无任何非归档正文链接的资料（模板类 `kind: template` 除外），转模式 A 级联编译或评估归档；
+   - **术语缺口嫌疑（`glossary-gap-suspect`）**：行内代码英文标识在 ≥3 篇 `current` 文档出现（`--glossary-min-docs` 可调）却未收入 `slug: project-glossary` 术语表，确属项目概念才补词条，命令/变量名可忽略；
    - **来源字面量待复核（`source-fidelity-suspect`）**：引用 `reference` 资料的同一行里，日期、带单位数字、千分位数字、长引语在来源原文中找不到——只是嫌疑，逐条对照原文判断，衍生值写清组成项，**绝不按脚本结论自动改事实**。
 
 2. **再做语义与写作纪律巡检**（聚焦重点或近期变更领域）：

@@ -364,7 +364,7 @@
           "heading": "保存与发布的区别"
         }
       ],
-      "content_hash": "a0c62d72567501be841f031f1bc05a425dbaffdf8a17931ba62f34c9c3e92535"
+      "content_hash": "5ef7201711a46dc4da13d401962a29b7d794762fbf83024ac3d8923caf07536a"
     },
     {
       "slug": "local-editor",
@@ -904,6 +904,12 @@
           "path": "src/content/01-产品空间/01-产品设计/03-项目愿景.md"
         },
         {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/04-Coding%E5%AE%9E%E6%88%98/02-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%90%AD%E5%BB%BA%E8%AE%B0%E5%BD%95.md",
+          "type": "document",
+          "slug": "knowledge-base-build-log",
+          "path": "src/content/03-技术空间/04-Coding实战/02-知识库搭建记录.md"
+        },
+        {
           "href": "./02-Workspace-AI%E6%96%B0%E8%8C%83%E5%BC%8F%E4%BB%8B%E7%BB%8D.md",
           "type": "document",
           "slug": "workspace-ai-guide",
@@ -934,7 +940,7 @@
           "path": "src/content/00-开始阅读/05-项目术语表.md"
         }
       ],
-      "content_hash": "6c138e0b6e86be28c1ad6cbc3bf586516246f5118efcbcd03d2dda87eac8ed1f"
+      "content_hash": "18bab558131bf6b674575bdffbd7a2999fe00b91f20184dab92a13d4e2d8054b"
     },
     {
       "slug": "workspace-ai-guide",

@@ -1,6 +1,7 @@
 ---
 name: spec-dev
 description: 在项目用户明确要求 Spec 模式或先确认方案、再确认任务后编码时，执行分阶段开发。普通开发、流程咨询及配置本技能本身不自动启用。
+disable-model-invocation: true
 ---
 
 # Spec 开发

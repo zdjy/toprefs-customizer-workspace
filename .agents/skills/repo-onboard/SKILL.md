@@ -1,6 +1,7 @@
 ---
 name: repo-onboard
 description: 向知识空间新增关联、接入或纳管业务代码仓库，自动探查周边候选 Git 仓库，或盘点收拢存量业务仓中的历史文档、AGENTS.md/CLAUDE.md、技能与 AI 工具配置（.claude/.mcp.json/.cursor）。日常跨仓编码或仅拉取已登记仓库时不自动启用。
+disable-model-invocation: true
 ---
 
 # 业务仓纳管与 4 桶盘点收拢

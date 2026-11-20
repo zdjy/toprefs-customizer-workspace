@@ -47,7 +47,7 @@ npm run dev
 
 ## 场景速查路由
 
-按当前任务意图快速选用内置技能或命令，避免记混或误触重流程：
+按当前任务意图快速选用内置技能或命令，避免记混或误触重流程。标「（手动）」的技能带 `disable-model-invocation: true`，支持该字段的 Agent 不会自动加载，需用 `/技能名` 或点名调用（`cover`、`verify-workspace` 同属此类）：
 
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
@@ -57,10 +57,10 @@ npm run dev
 | 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
 | 收到外部 Issue / 飞书文档需求 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 提炼任务卡并定位受影响的权威正文与业务工程 |
 | 长调研 / 会议纪要沉淀或知识库体检 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) / `npm run knowledge:lint` | 级联更新多篇权威正文，或排查孤儿页、超期草稿、未关闭分歧、来源字面量、跨文档矛盾与 AI 套话 |
-| 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md) | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
-| 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md) / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
-| 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md) / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
-| 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council），严守 Full-Stop |
+| 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md)（手动） | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
+| 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md)（手动） / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
+| 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md)（手动） / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
+| 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council，默认 ≤3 轮、只剩 nit 即停），严守 Full-Stop |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
 | 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
 

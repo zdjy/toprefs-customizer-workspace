@@ -146,11 +146,15 @@ try {
     'code-review', 'create-verify-skill', 'grill', 'knowledge-lint', 'learn-rule',
     'repo-onboard', 'spec-dev', 'task-intake', 'verify-workspace',
   ])
-  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary }) {
+  // Heavy, explicitly requested flows stay out of auto-invocation (Agents without the field ignore it safely).
+  const manualOnlySkills = new Set(['cover', 'create-verify-skill', 'repo-onboard', 'spec-dev', 'verify-workspace'])
+  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary, manualOnly = false }) {
     const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
     assert(match, `${name} 技能缺少 YAML frontmatter`)
     const meta = parseYaml(match[1])
     assert.equal(meta?.name, name, `${name} 技能 frontmatter.name 与目录名不一致`)
+    if (manualOnly) assert.equal(meta?.['disable-model-invocation'], true, `${name} 属于仅手动调用的重流程技能，frontmatter 须加 disable-model-invocation: true`)
+    else assert.notEqual(meta?.['disable-model-invocation'], true, `${name} 不在手动调用清单，勿加 disable-model-invocation（如确需手动化，先登记到 check-harness 的 manualOnlySkills）`)
     const desc = typeof meta?.description === 'string' ? meta.description.trim() : ''
     assert(desc.length > 0, `${name} 技能缺少 description`)
     assert(desc.length <= maxLen, `${name} 技能 description 过长（${desc.length} > ${maxLen}），请精简常驻上下文指针`)
@@ -163,8 +167,18 @@ try {
     assertSkillPointer(name, raw, {
       maxLen: externalVendoredSkills.has(name) ? 1000 : 220,
       requireNegativeBoundary: workflowNegativeBoundarySkills.has(name),
+      manualOnly: manualOnlySkills.has(name),
     })
   }
+  assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false, manualOnly: true }), /disable-model-invocation: true/)
+  assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\ndisable-model-invocation: true\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /手动调用清单/)
+  // Baseline guardrail: history-destroying git commands are denied at the tool layer (plain push stays rule-governed).
+  const claudeSettings = JSON.parse(readFileSync(new URL('.claude/settings.json', root), 'utf8'))
+  const denied = new Set(claudeSettings.permissions?.deny ?? [])
+  for (const rule of ['Bash(git push --force*)', 'Bash(git push -f*)', 'Bash(git reset --hard*)', 'Bash(git clean -f*)', 'Bash(git branch -D*)']) {
+    assert(denied.has(rule), `.claude/settings.json 缺少危险 git 命令拦截：${rule}`)
+  }
+  assert(![...denied].some(rule => /^Bash\(git push\*?\)$/.test(rule)), '.claude/settings.json 不应整体禁止 git push，普通推送由“未经要求不推送”规则约束')
   assert.throws(() => assertSkillPointer('demo', `---\nname: demo\ndescription: ${'长'.repeat(221)}\n---\nbody`, { maxLen: 220, requireNegativeBoundary: false }), /description 过长/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 用于执行某流程。\n---\nbody', { maxLen: 220, requireNegativeBoundary: true }), /负触发边界/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: other\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /目录名不一致/)

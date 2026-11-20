@@ -1,6 +1,7 @@
 ---
 name: verify-workspace
 description: 在临时空间用真实浏览器复验知识站本地编辑器的保存冲突保护。用于验收外部修改不会被覆盖，不用于业务站点验收或日常资料编辑。
+disable-model-invocation: true
 ---
 
 # 复验：网页保存不能覆盖磁盘上的新版本

@@ -1,6 +1,7 @@
 ---
 name: create-verify-skill
 description: 为当前项目空间关联的业务代码仓创建或维护可重复执行的端到端复验技能（落盘于项目空间 .agents/skills/verify-<工程id>/），包含环境体检、功能验收地图（features/）、证据留存与自跑自证流程。仅在建立或校准业务仓验收手册时启用，不替代日常单测或知识站保存冲突验收（verify-workspace）。
+disable-model-invocation: true
 ---
 
 # 业务仓复验技能生成器（Create Verify Skill）

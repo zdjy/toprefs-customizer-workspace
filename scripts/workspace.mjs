@@ -127,6 +127,19 @@ function findPersonalHomePath(raw) {
   return winMatch ? winMatch[1] : null
 }
 
+function findPlaintextSecret(raw) {
+  const text = String(raw || '')
+  const patterns = [
+    { label: '私钥头', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
+    { label: '明文 Token（ghp_/github_pat_/sk-/AIza）', re: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{20,})\b/ },
+    { label: '明文 Bearer 凭据', re: /\bBearer\s+(?!\$|\{|\<)[A-Za-z0-9._-]{16,}\b/ },
+  ]
+  for (const item of patterns) {
+    if (item.re.test(text)) return item.label
+  }
+  return null
+}
+
 const REQUIRED_VERIFY_SKILL_SECTIONS = [
   { label: '前置体检（Doctor）', re: /前置体检|\bDoctor\b/i },
   { label: '证据留存（Proof）', re: /证据留存|\bProof\b/i },
@@ -230,6 +243,31 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       }
     }
 
+    const scriptsDir = path.join(skillDir, 'scripts')
+    const scriptsStat = await lstat(scriptsDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+    if (scriptsStat) {
+      if (!scriptsStat.isDirectory() || scriptsStat.isSymbolicLink()) {
+        throw new Error(`复验技能 ${skillName}/scripts 必须为普通目录（不支持符号链接或单文件）`)
+      }
+      const scriptEntries = (await readdir(scriptsDir, { withFileTypes: true }))
+        .filter(item => !item.name.startsWith('.'))
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+      for (const scriptEntry of scriptEntries) {
+        if (scriptEntry.isSymbolicLink() || !scriptEntry.isFile()) {
+          throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 必须为普通文件`)
+        }
+        const scriptRaw = await readFile(path.join(scriptsDir, scriptEntry.name), 'utf8')
+        const leakedScriptPath = findPersonalHomePath(scriptRaw)
+        if (leakedScriptPath) {
+          throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 不得包含本机个人绝对路径（${leakedScriptPath}）`)
+        }
+        const leakedSecret = findPlaintextSecret(scriptRaw)
+        if (leakedSecret) {
+          throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 疑似包含明文凭据（${leakedSecret}），请改用环境变量引用`)
+        }
+      }
+    }
+
     const strippedSkill = stripMarkdownCodeFences(skillRaw).replace(/(`+)[\s\S]*?\1/g, ' ')
     const linkRe = /\[[^\]]+\]\(\s*([^)\s#?]+)(?:[?#][^)]*)?\s*\)/g
     let match
@@ -237,8 +275,8 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       const href = match[1]
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue
       const targetPath = path.resolve(skillDir, decodeURIComponent(href))
-      const relToSkill = path.relative(skillDir, targetPath)
-      if (relToSkill.startsWith('features/') || relToSkill === 'features') {
+      const relToSkill = path.relative(skillDir, targetPath).split(path.sep).join('/')
+      if (relToSkill.startsWith('features/') || relToSkill === 'features' || relToSkill.startsWith('scripts/') || relToSkill === 'scripts') {
         const linkedStat = await lstat(targetPath).catch(() => null)
         if (!linkedStat || !linkedStat.isFile() || linkedStat.isSymbolicLink()) {
           throw new Error(`复验技能 ${skillName}/SKILL.md 引用了不存在的验收文件：${href}`)

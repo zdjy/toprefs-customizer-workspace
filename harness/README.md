@@ -45,6 +45,24 @@ npm run dev
 
 首次关联业务工程时可先运行 `npm run workspace:discover` 只读探查周边候选 Git 仓，按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`（接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢），再运行 `workspace:check`。经外部 MCP / CLI 读取的工单、文档或讨论结论须先提炼沉淀入 `src/content/` 权威正文再改业务仓；单仓缺陷归对应业务仓 Issue Tracker，跨仓特性在 `harness/tasks/` 建总项并与各仓 PR / Issue 互链。日常跨仓研发推荐优先从本 workspace（大本营）启动会话并先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检业务子仓分支、未提交改动与远端时效，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（优先 `isolate <标识> --projects <id>` 在已授权业务仓内基于干净主干原地切分身、当前会话免重开直接读写；也支持在已有空间 Worktree 内运行 `isolate`，或用 `create` 成套创建空间+业务仓分身）隔离执行；项目自有技能可放入 `.agents/skills/<项目技能>/`、定制 CLI 脚本放入 `tools/`，模板升级不会覆盖。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
 
+## 场景速查路由
+
+按当前任务意图快速选用内置技能或命令，避免记混或误触重流程：
+
+| 场景 | 优先入口（技能 / 命令） | 说明 |
+| --- | --- | --- |
+| 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册与搁置任务卡 |
+| 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话 |
+| 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
+| 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
+| 收到外部 Issue / 飞书文档需求 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 提炼任务卡并定位受影响的权威正文与业务工程 |
+| 长调研 / 会议纪要沉淀或知识库体检 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) / `npm run knowledge:lint` | 级联更新多篇权威正文，或排查孤儿页、超期草稿、跨文档矛盾与 AI 套话 |
+| 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md) | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
+| 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md) / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
+| 为业务仓建端到端复验手册与体检脚本 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md) / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`），自动校验结构与防泄漏 |
+| 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council），严守 Full-Stop |
+| 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
+
 ## 任务闭环
 
 1. **理解目标**：从需求和已有资料中定位任务，说明预期产物和验收方式。

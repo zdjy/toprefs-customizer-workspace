@@ -1072,6 +1072,24 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
   await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature.replace('## Gotchas', '## 注意'))
   await assert.rejects(checkVerifySkills(cfg, root), /缺少固定二级标题「## Gotchas」/)
   await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature)
+
+  // 6. Optional scripts/ directory: compliant script passes; personal path, plaintext secret or broken link fail
+  await mkdir(path.join(skillDir, 'scripts'), { recursive: true })
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/usr/bin/env bash\necho "Bearer ${API_TOKEN:-}"\n')
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill + '\n- [体检脚本](scripts/doctor.sh)\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/usr/bin/env bash\ncd /Users/alice/work/web\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /scripts\/doctor\.sh 不得包含本机个人绝对路径/)
+
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/usr/bin/env bash\ncurl -H "Authorization: Bearer abcdef1234567890xyz" http://127.0.0.1:8080\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /scripts\/doctor\.sh 疑似包含明文凭据/)
+
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/usr/bin/env bash\necho ok\n')
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill + '\n- [缺失脚本](scripts/missing.sh)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /引用了不存在的验收文件：scripts\/missing\.sh/)
+
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))
 

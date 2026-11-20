@@ -121,6 +121,8 @@ AI检索：`npm run knowledge:find -- 关键词`；内容修改后运行 `npm ru
 - **语音服务**：内置语音能让需要它的项目少一次接入，但也会把在线服务和密钥配置带进通用模板。因此模板不内置语音，由需要的项目自行接入。
 - **服务发布流水线**：`scripts/workspace-pipeline.mjs` 与 `scripts/pipeline/` 提供本地演练与远程发布执行能力，配套页面组件已内置。项目创建 slug 为 `workspace-deployment-pipeline` 的文档后即可在站内使用发布管理页面，文档写法可参考实际项目的运维空间说明。
 - **架构契约校验**（`project-architecture` / `engineering` / `database` / `visuals` 等）：模板未内置，属于各项目按自身工程契约扩展的检查，可在 `scripts/` 参照现有检查脚本自行添加。
+- **只读原始源留档区（按需选配）**：若项目频繁需要留存外部长调研、会议逐字稿或 PDF/HTML 原稿作为溯源底座，可在项目空间约定独立只读归档目录（如 `raw/` 或标记为 `lifecycle: reference` 且排除常规检索的归档区），规定 Agent 只读禁改并注明来源与采集日期，再通过 `knowledge-lint` 的 Ingest 模式提炼编译进 `src/content/` 权威正文；仅靠 `task-intake` 与外部链接已够用时无需新增目录。
+- **业务仓确定性代码门禁清单（按需选配）**：模板本身保持零外部二进制依赖；高风险业务仓如需把复杂度、代码重复率或测试有效性升级为自动化 CI 门禁，可按各自语言生态单独接入成熟工具——TypeScript / JS 生态可选 `eslint` `complexity` 规则、`jscpd`（结构重复度）、`stryker`（变异测试）；Python 生态可选 `radon`（圈复杂度）、`jscpd` 或 `pylint` 重复检测、`mutmut`（变异测试）。建议存量仓先只对新增/改动范围启用，不强塞进模板级 `npm run check`。
 
 ## 模板与项目空间的同步约定
 

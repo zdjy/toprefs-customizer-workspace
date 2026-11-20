@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
+import { parse as parseYaml } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
+import { BUILTIN_SKILLS } from './template-sync.mjs'
 import { createServer } from 'vite'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -137,6 +139,35 @@ try {
     validateHarnessFile(skillPath, file.template)
     assert.throws(() => validateHarnessFile(skillPath, '---\nname: wrong\ndescription: example\n---\nbody'), /名称/)
   }
+  // Guard always-loaded skill context pointers: compact description + negative trigger boundary on workflow skills.
+  // First-party cap 220 chars (current max ~164 + headroom); vendored external skills allow up to 1000 chars.
+  const externalVendoredSkills = new Set(['frontend-design', 'mermaid-diagrams', 'shadcn', 'visual-explainer'])
+  const workflowNegativeBoundarySkills = new Set([
+    'code-review', 'create-verify-skill', 'grill', 'knowledge-lint', 'learn-rule',
+    'repo-onboard', 'spec-dev', 'task-intake', 'verify-workspace',
+  ])
+  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary }) {
+    const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+    assert(match, `${name} 技能缺少 YAML frontmatter`)
+    const meta = parseYaml(match[1])
+    assert.equal(meta?.name, name, `${name} 技能 frontmatter.name 与目录名不一致`)
+    const desc = typeof meta?.description === 'string' ? meta.description.trim() : ''
+    assert(desc.length > 0, `${name} 技能缺少 description`)
+    assert(desc.length <= maxLen, `${name} 技能 description 过长（${desc.length} > ${maxLen}），请精简常驻上下文指针`)
+    if (requireNegativeBoundary) {
+      assert.match(desc, /(不启用|不用于|不替代|不自动启用|不承担)/, `${name} 流程编排技能 description 须明示负触发边界（何时不启用）`)
+    }
+  }
+  for (const name of BUILTIN_SKILLS) {
+    const raw = readFileSync(new URL(`.agents/skills/${name}/SKILL.md`, root), 'utf8')
+    assertSkillPointer(name, raw, {
+      maxLen: externalVendoredSkills.has(name) ? 1000 : 220,
+      requireNegativeBoundary: workflowNegativeBoundarySkills.has(name),
+    })
+  }
+  assert.throws(() => assertSkillPointer('demo', `---\nname: demo\ndescription: ${'长'.repeat(221)}\n---\nbody`, { maxLen: 220, requireNegativeBoundary: false }), /description 过长/)
+  assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 用于执行某流程。\n---\nbody', { maxLen: 220, requireNegativeBoundary: true }), /负触发边界/)
+  assert.throws(() => assertSkillPointer('demo', '---\nname: other\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /目录名不一致/)
   const standardPath = '.agents/skills/workspace-pm/references/visual-standard.md'
   assert.equal(resolveHarnessLink(pmPath, 'references/visual-standard.md'), standardPath)
   assert.equal(resolveHarnessLink(standardPath, '../SKILL.md'), pmPath)

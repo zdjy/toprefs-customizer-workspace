@@ -10,7 +10,11 @@ export const VERSION_FILE = '.template-version.json'
 
 export const BUILTIN_SKILLS = [
   'cover',
+  'create-verify-skill',
   'frontend-design',
+  'grill',
+  'knowledge-lint',
+  'learn-rule',
   'mermaid-diagrams',
   'repo-onboard',
   'shadcn',

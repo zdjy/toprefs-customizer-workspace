@@ -11,6 +11,7 @@ description: 在项目 workspace 中维护产品需求与可视化设计。适�
 
 | 需要表达什么 | 读取项目内技能 | 输出 |
 | --- | --- | --- |
+| 模糊需求、边界取舍、异常分支与术语对齐 | [Grill 决策树澄清](../grill/SKILL.md) | 逐分支拍板结论、术语冲突清单，衔接 PRD 或 Spec |
 | 业务流程、状态、跨角色泳道、结构脑图 | [Visual Explainer](../visual-explainer/SKILL.md) | 先设计构图与层级；交付内嵌 SVG / HTML 源及 PNG |
 | 经常迭代的状态、时序、关系与排期逻辑 | [Mermaid Diagrams](../mermaid-diagrams/SKILL.md) | `.mmd` 源文件；渲染为 SVG 后插入正文 |
 | 页面结构、跨端操作、关键异常和交互评审 | [PM 原型设计 · shadcn + Tailwind](../workspace-pm-prototype/SKILL.md) | shadcn 风格交互原型、PC/WAP 预览图 |

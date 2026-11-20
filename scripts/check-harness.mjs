@@ -112,7 +112,22 @@ try {
     assert.equal(resolveHarnessLink(pmPath, `../${name}/SKILL.md#workflow`), path)
   }
   const qaPath = '.agents/skills/workspace-qa/SKILL.md'
-  assertRequiredLinks(qaPath, harnessFiles.find(file => file.path === qaPath).template, ['.agents/skills/verify-workspace/SKILL.md'])
+  assertRequiredLinks(qaPath, harnessFiles.find(file => file.path === qaPath).template, [
+    '.agents/skills/verify-workspace/SKILL.md',
+    '.agents/skills/create-verify-skill/SKILL.md',
+  ])
+  const rdPath = '.agents/skills/workspace-rd/SKILL.md'
+  assertRequiredLinks(rdPath, harnessFiles.find(file => file.path === rdPath).template, ['.agents/skills/grill/SKILL.md'])
+  assertRequiredLinks(pmPath, harnessFiles.find(file => file.path === pmPath).template, ['.agents/skills/grill/SKILL.md'])
+  assertRequiredLinks('harness/rules/spec-development.md', harnessFiles.find(file => file.path === 'harness/rules/spec-development.md').template, ['.agents/skills/grill/SKILL.md'])
+  for (const name of ['create-verify-skill', 'grill', 'learn-rule', 'knowledge-lint']) {
+    const skillPath = `.agents/skills/${name}/SKILL.md`
+    const file = harnessFiles.find(entry => entry.path === skillPath)
+    assert(file, `${name} must have an explicit Harness entry`)
+    assert.equal(file.kind, 'skill')
+    validateHarnessFile(skillPath, file.template)
+    assert.throws(() => validateHarnessFile(skillPath, '---\nname: wrong\ndescription: example\n---\nbody'), /名称/)
+  }
   const standardPath = '.agents/skills/workspace-pm/references/visual-standard.md'
   assert.equal(resolveHarnessLink(pmPath, 'references/visual-standard.md'), standardPath)
   assert.equal(resolveHarnessLink(standardPath, '../SKILL.md'), pmPath)

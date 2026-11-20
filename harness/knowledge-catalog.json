@@ -332,7 +332,7 @@
         ],
         "title": "知识管理指南",
         "topic": "knowledge-governance",
-        "updated": "2026-11-19"
+        "updated": "2026-11-20"
       },
       "headings": [
         "一份主题，一处当前依据",
@@ -364,7 +364,7 @@
           "heading": "保存与发布的区别"
         }
       ],
-      "content_hash": "7befe5b8c444a43d6b02bbe405cb2e961379dc4521e71b8455f914cf38560f00"
+      "content_hash": "b5f971c0a5150ce154407abb303ffbb758cc4c27390f98f324a2c87be3f623cd"
     },
     {
       "slug": "local-editor",

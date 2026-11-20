@@ -1,7 +1,7 @@
 {
   "name": "ai-workspace-template",
   "private": true,
-  "version": "0.2.26",
+  "version": "0.2.27",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -23,6 +23,7 @@
     "check:media": "node scripts/media-dimensions.mjs --check",
     "knowledge:catalog": "node scripts/knowledge.mjs generate",
     "check:knowledge": "node scripts/knowledge.mjs check",
+    "knowledge:lint": "node scripts/knowledge.mjs lint",
     "knowledge:query": "node scripts/knowledge.mjs query",
     "knowledge:find": "node scripts/knowledge.mjs query",
     "workspace:clone": "node scripts/workspace.mjs clone",

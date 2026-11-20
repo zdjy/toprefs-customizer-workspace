@@ -51,8 +51,8 @@ npm run dev
 2. **准备上下文**：链接必要设计、约束、决策和工程 ID。复杂任务复制任务模板；简单文案改动无需建立计划文档。
 3. **执行**：资料与空间模板在本仓库修改。业务实现在配置指向的工程执行实际命令；不能假定切换目录会自动加载 workspace 规则。各工程的工作规则由项目按需在 `harness/rules/` 自行维护（内置[通用编码规范](rules/coding-standards.md)、[数据安全规则](rules/data-security.md)、[知识治理规则](rules/knowledge-governance.md)与[Spec 开发流程](rules/spec-development.md)）。
 4. **同步知识**：设计、架构、服务、依赖和组件/接口/数据/部署契约变更，在原任务内更新当前权威正文及相关图表。README 和任务记录不能替代知识沉淀。
-5. **验证**：运行业务检查及受影响的知识检查；有关联工程时执行 `workspace:check`。有实际浏览器或测试结果才记录“通过”，失败记录现象和下一步。
-6. **交接与改进**：列出知识更新位置、实际证据与未解决问题。漏记或重复失败应提炼为集中规则或可执行检查，让后续任务能发现同类问题。
+5. **验证**：运行业务检查及受影响的知识检查；有关联工程时执行 `workspace:check`。重点业务仓可用 [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md) 生成项目自有的 `.agents/skills/verify-<工程id>/` 端到端复验手册。有实际浏览器或测试结果才记录“通过”，失败记录现象和下一步。
+6. **交接与改进**：列出知识更新位置、实际证据与未解决问题。漏记或重复失败可用 [learn-rule](../.agents/skills/learn-rule/SKILL.md) 分层沉淀为权威正文、集中规则或反向检查；模糊设计前置澄清用 [grill](../.agents/skills/grill/SKILL.md)，长资料级联编译与知识健康巡检用 [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md)。
 
 本模板不强制每次任务创建卡片、启动子 Agent 或审批设计文档，也不自动运行其他仓库的命令。用户明确启用 Spec 时，遵循 [Spec 开发流程](rules/spec-development.md)，使用 [spec-dev 技能](../.agents/skills/spec-dev/SKILL.md) 和 [Spec 任务模板](templates/spec-task.md)。
 
@@ -82,6 +82,7 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核与停滞草稿 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
 | `npm run check:database` | 检查全量/每日 SQL、BaseEntity、简单 SQL、存量兼容及新增表命名、注释、主键、索引和表选项 |

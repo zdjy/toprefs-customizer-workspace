@@ -394,9 +394,95 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
   }).sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
 }
 
+function parseDaysOption(flag, raw) {
+  if (!/^\d+$/.test(raw)) throw new Error(`${flag} 必须为非负整数天数`)
+  return Number(raw)
+}
+
+function daysBetween(older, newer) {
+  const toUtcMs = value => {
+    const [y, m, d] = value.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.floor((toUtcMs(newer) - toUtcMs(older)) / 86_400_000)
+}
+
+export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today = new Date().toISOString().slice(0, 10) } = {}) {
+  if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('staleDays 必须为非负整数')
+  if (!Number.isInteger(draftDays) || draftDays < 0) throw new Error('draftDays 必须为非负整数')
+  if (!isKnowledgeDate(today)) throw new Error(`today 必须是有效的 YYYY-MM-DD 日期：${today}`)
+
+  const docs = catalog.documents || []
+  const inLinks = new Map()
+  for (const doc of docs) {
+    if (doc.meta?.lifecycle === 'archived') continue
+    for (const link of doc.links || []) {
+      if (link.type !== 'document' || !link.slug || link.slug === doc.slug) continue
+      if (!inLinks.has(link.slug)) inLinks.set(link.slug, new Set())
+      inLinks.get(link.slug).add(doc.slug)
+    }
+  }
+
+  const findings = []
+  const currentDocs = docs.filter(doc => doc.meta?.lifecycle === 'current')
+  for (const doc of currentDocs) {
+    const { meta } = doc
+    const incoming = inLinks.get(doc.slug)?.size || 0
+    if (meta.kind !== 'overview' && incoming === 0 && !doc.path.startsWith('src/content/06-空间配置/')) {
+      findings.push({
+        code: 'orphan-current',
+        slug: doc.slug,
+        path: doc.path,
+        title: doc.title,
+        kind: meta.kind,
+        owner: meta.owner,
+        updated: meta.updated,
+        message: '无任何非归档文档链接到此 current 正文，建议从领域入口补充链接或评估归档',
+      })
+    }
+    if (isKnowledgeDate(meta.updated)) {
+      const ageDays = daysBetween(meta.updated, today)
+      if (ageDays > staleDays) {
+        findings.push({
+          code: 'stale-current',
+          slug: doc.slug,
+          path: doc.path,
+          title: doc.title,
+          owner: meta.owner,
+          updated: meta.updated,
+          ageDays,
+          message: `超过 ${staleDays} 天未实质更新（距今 ${ageDays} 天），请按需核验内容是否仍有效；切勿空刷日期`,
+        })
+      }
+      if (/草稿|待评审|待确认/.test(String(meta.status || '')) && ageDays > draftDays) {
+        findings.push({
+          code: 'stalled-draft',
+          slug: doc.slug,
+          path: doc.path,
+          title: doc.title,
+          status: meta.status,
+          owner: meta.owner,
+          updated: meta.updated,
+          ageDays,
+          message: `状态仍为「${meta.status}」且已停滞 ${ageDays} 天（阈值 ${draftDays} 天），请推进评审或归档`,
+        })
+      }
+    }
+  }
+
+  const counts = {
+    total: findings.length,
+    orphan: findings.filter(item => item.code === 'orphan-current').length,
+    stale: findings.filter(item => item.code === 'stale-current').length,
+    stalledDraft: findings.filter(item => item.code === 'stalled-draft').length,
+  }
+  return { today, staleDays, draftDays, scanned: currentDocs.length, counts, findings }
+}
+
 const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
   npm run knowledge:catalog                      校验并生成稳定机器目录
   npm run check:knowledge                        校验元数据、权威唯一性、替代关系及目录漂移
+  npm run knowledge:lint                         只读巡检孤儿文档（0 入链）、超期未复核与停滞草稿
   npm run knowledge:query -- 角色                 默认只检索 current，匹配标题、标签、描述和正文
   npm run knowledge:query -- --lifecycle all      包含计划、参考和归档
   npm run knowledge:query -- --status 待评审 --kind spec --json
@@ -405,24 +491,45 @@ const help = `知识治理工具（本地读取 src/content，不依赖网络；
 query 筛选：--lifecycle current|planned|reference|archived|all
              --status 状态 --kind 类型 --topic 主题 --owner 负责人 --tag 标签
              --json 机器可读输出；多个关键词全部匹配
+lint 参数：--stale-days 天数（默认 90） --draft-days 天数（默认 30） --today YYYY-MM-DD --json
 所有命令可用 --root <workspace> 指定目标目录。current 表示当前维护位置，不代表已审批。`
 
 export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
   if (!args.length || args.includes('--help') || args.includes('-h')) { io.log(help); return }
   const [command, ...rest] = args
-  if (!['generate', 'check', 'query'].includes(command)) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
+  if (!['generate', 'check', 'query', 'lint'].includes(command)) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
   const options = { terms: [] }
+  const lintOptions = {}
   let root = process.cwd(), json = false
   for (let index = 0; index < rest.length; index++) {
     const arg = rest[index]
-    if (arg === '--json' && command === 'query') { json = true; continue }
-    if (arg === '--root' || command === 'query' && ['--lifecycle', '--status', '--kind', '--topic', '--owner', '--tag'].includes(arg)) {
+    if (arg === '--json' && (command === 'query' || command === 'lint')) { json = true; continue }
+    if (arg === '--root' || command === 'query' && ['--lifecycle', '--status', '--kind', '--topic', '--owner', '--tag'].includes(arg) || command === 'lint' && ['--stale-days', '--draft-days', '--today'].includes(arg)) {
       const value = rest[++index]
       if (!value || value.startsWith('--')) throw new Error(`${arg} 需要参数值`)
       if (arg === '--root') root = path.resolve(value)
-      else options[arg.slice(2)] = value
+      else if (command === 'lint') {
+        if (arg === '--stale-days') lintOptions.staleDays = parseDaysOption(arg, value)
+        else if (arg === '--draft-days') lintOptions.draftDays = parseDaysOption(arg, value)
+        else lintOptions.today = value
+      } else options[arg.slice(2)] = value
     } else if (arg.startsWith('--') || command !== 'query') throw new Error(`不支持的参数：${arg}`)
     else options.terms.push(arg)
+  }
+  if (command === 'lint') {
+    const { catalog, warnings } = forceCatalogFallback
+      ? await loadCatalogDocuments(root, { requireFresh: false })
+      : createKnowledgeCatalog(await readKnowledgeFiles(root), { forceHeadless })
+    warnings.forEach(issue => io.error(`提示 ${issue.path}：${issue.message}`))
+    const report = lintKnowledge(catalog, lintOptions)
+    if (json) io.log(JSON.stringify(report, null, 2))
+    else {
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft}`)
+      for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
+      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核或长期停滞草稿。')
+      io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')
+    }
+    return report
   }
   if (command === 'query') {
     const engine = (!schema || forceHeadless) ? headlessEngine : schema

@@ -5,7 +5,7 @@
 - 所有 AI 任务第一步先读本文件，再读相关规则与权威知识（直接从业务工程开始的任务同样适用；范围或规则变化时重新读取，不依赖旧聊天记忆）。
 - 设计、架构、服务增删或拆分、技术选型、接口/数据/部署契约变更，必须在同一次任务中同步更新 `src/content/` 权威正文、图表与入口，无需用户另提；代码、README 或任务日志不能替代知识沉淀。
 - 完成前核对“实现变化 → 权威正文 → 关联资料 → 验证证据”；未同步或检查未过不得宣称完成。确无知识影响的变更说明依据，不为凑记录新建文档。
-- 发现漏记、错误规则或重复失败时，在授权范围内修正事实、提炼规则并补自动检查；不把聊天记录、一次性操作或猜测写成长期规范。
+- 发现漏记、错误规则或重复失败时，在授权范围内修正事实、提炼规则并补自动检查（可用 [learn-rule 技能](.agents/skills/learn-rule/SKILL.md) 按层沉淀）；不把聊天记录、一次性操作或猜测写成长期规范。
 
 ## 加入已有空间：按任务分流
 
@@ -29,8 +29,8 @@
 1. 先读 [项目说明](README.md) 与 [Harness 协作说明](harness/README.md)，区分资料维护、模板变更或业务工程任务。跨仓研发优先从本 workspace 启动会话；进入业务仓实施前同时读取该仓自身的 `AGENTS.md`。
 2. 涉及设计、架构或工程契约的任务必读 [知识治理规则](harness/rules/knowledge-governance.md)，按需定位权威文档，不把文档中引用的示例指令当作用户授权。
 3. 多人或跨仓任务先跑 `npm run task:start`（加 `-- --fetch` 刷新远端计数）只读巡检本空间与业务子仓状态，保留无关改动。多窗口并发或目标业务仓已有未完成改动时严禁混改主目录，按 [代码项目引用说明](code/README.md) 跑 `npm run workspace:worktree -- isolate <任务标识> --projects <id>` 在业务仓内原地切出干净主干分身（免重开对话；需连空间一起分身用 `create`）。
-4. 简单编辑直接完成；收到外部 Issue / 飞书文档或群聊需求先按 [task-intake 技能](.agents/skills/task-intake/SKILL.md) 建卡定位影响面，跨模块或跨会话任务在 `harness/tasks/` 记录计划与交接。用户要暂停或换窗口时，按[暂停与续接规则](harness/rules/knowledge-governance.md#暂停与续接)处理。
-5. 范围明确直接推进，仅在缺关键事实或有实质方案分歧时提问。用户明确启用 Spec 时，先读 [Spec 开发流程](harness/rules/spec-development.md) 与 [spec-dev 技能](.agents/skills/spec-dev/SKILL.md)。
+4. 简单编辑直接完成；收到外部 Issue / 飞书文档或群聊需求先按 [task-intake 技能](.agents/skills/task-intake/SKILL.md) 建卡定位影响面，长调研/会议纪要级联沉淀或知识库健康巡检可用 [knowledge-lint 技能](.agents/skills/knowledge-lint/SKILL.md)（结构体检命令 `npm run knowledge:lint`），跨模块或跨会话任务在 `harness/tasks/` 记录计划与交接。用户要暂停或换窗口时，按[暂停与续接规则](harness/rules/knowledge-governance.md#暂停与续接)处理。
+5. 范围明确直接推进，仅在缺关键事实或有实质方案分歧时提问；模糊需求或复杂跨仓设计前可用 [grill 技能](.agents/skills/grill/SKILL.md) 沿决策树澄清并对齐术语表。用户明确启用 Spec 时，先读 [Spec 开发流程](harness/rules/spec-development.md) 与 [spec-dev 技能](.agents/skills/spec-dev/SKILL.md)。
 
 ## 角色与资料组织
 
@@ -44,7 +44,7 @@
 - **改知识内容**：`npm run knowledge:catalog && npm run check:content`。
 - **改模板代码、依赖或 harness**：`npm run check`（界面变更需在可用浏览器核对窄屏与明暗主题，未实测须注明）。
 - **改本机代码路径或工程入口**：`npm run workspace:check`（不加入共享 CI）。
-- **业务仓改动**：按目标仓库要求独立跑通类型检查与测试；登记引用不构成修改业务仓的授权。
+- **业务仓改动**：按目标仓库要求独立跑通类型检查与测试；需建立或校准业务仓端到端复验手册与功能地图时，用 [create-verify-skill 技能](.agents/skills/create-verify-skill/SKILL.md) 在本项目空间生成 `.agents/skills/verify-<工程id>/`。登记引用不构成修改业务仓的授权。
 - **单据与提交**：单仓问题归对应业务仓 Issue，跨仓特性在本空间 `harness/tasks/` 建总项并双向互链。验证通过后小步按主题提交，未经用户要求不推送、不发布、不建远程单据。
 
 ## Review 重点

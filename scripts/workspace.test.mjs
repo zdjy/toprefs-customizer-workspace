@@ -4,7 +4,8 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
+import { utimes } from 'node:fs/promises'
+import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -1004,4 +1005,126 @@ test('initConfig and addProject report local config changes once without asking 
   const noteLogs = []
   await addProject(root, '../business', { note: '更新备注' }, { log: l => noteLogs.push(l) })
   assert.ok(!noteLogs.includes(configNotice))
+}))
+
+test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregistered IDs, missing sections, broken links or personal home paths', async () => fixture(async (_temp, root) => {
+  const cfg = config([{ id: 'web', name: 'Web', path: '../business' }])
+  // Built-in verify-workspace is ignored even without a registered project id
+  await mkdir(path.join(root, '.agents/skills/verify-workspace'), { recursive: true })
+  await writeFile(path.join(root, '.agents/skills/verify-workspace/SKILL.md'), '---\nname: verify-workspace\ndescription: builtin\n---\n# Builtin\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 0, skills: [] })
+
+  const validSkill = [
+    '---',
+    'name: verify-web',
+    'description: 针对 web 工程的端到端复验',
+    '---',
+    '# 复验 web',
+    '环境路径支持 `~/.local/bin` 与 `../business`。',
+    '## 1. 前置体检（Doctor）',
+    '检查依赖。',
+    '## 2. 功能地图',
+    '- [总览](features/README.md)',
+    '- [冒烟](features/01-smoke.md)',
+    '## 3. 证据留存（Proof）',
+    '保存脱敏输出。',
+    '## 4. 安全清理（Cleanup）',
+    '停止临时进程，保留证据。',
+    '',
+  ].join('\n')
+  const validFeature = [
+    '# 冒烟路径',
+    '## 子功能',
+    '首页加载。',
+    '## 用户视角入口',
+    '访问本地临时端口。',
+    '## 驱动与验收步骤',
+    '1. 运行检查。',
+    '## Gotchas',
+    '勿杀未知进程。',
+    '',
+  ].join('\n')
+
+  const skillDir = path.join(root, '.agents/skills/verify-web')
+  await mkdir(path.join(skillDir, 'features'), { recursive: true })
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
+  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n')
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // 1. Unregistered project ID
+  await assert.rejects(checkVerifySkills(config([]), root), /未对应已登记的业务工程 ID/)
+
+  // 2. Missing Cleanup section in SKILL.md
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 4. 安全清理（Cleanup）', '## 4. 备注'))
+  await assert.rejects(checkVerifySkills(cfg, root), /缺少必备二级章节「安全清理/)
+
+  // 3. Leaked personal home path in SKILL.md
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill + '\n脚本：/Users/alice/work/web/run.sh\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /不得包含本机个人绝对路径.*\/Users\/alice/)
+
+  // 4. Broken relative link into features/
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill + '\n- [缺失](features/99-missing.md)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /引用了不存在的验收文件：features\/99-missing\.md/)
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
+
+  // 5. Missing one of the 4 required H2 headings in features/*.md
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature.replace('## Gotchas', '## 注意'))
+  await assert.rejects(checkVerifySkills(cfg, root), /缺少固定二级标题「## Gotchas」/)
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+}))
+
+test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills and stale unfinished task cards', async () => fixture(async (temp, root) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  git(['init', '-q'], root)
+  await writeFile(path.join(root, '.gitignore'), '/code/projects.local.json\n')
+  await writeFile(path.join(root, 'README.md'), '# Space\n')
+
+  const bizDir = path.join(temp, 'business')
+  git(['init', '-q', '-b', 'master'], bizDir)
+  await writeFile(path.join(bizDir, 'index.js'), 'export const ok = true\n')
+  git(['add', '.'], bizDir)
+  git(['commit', '-qm', 'latest commit'], bizDir)
+
+  // Create an isolated linked worktree inside child repo
+  const childWt = path.join(temp, 'business-wt')
+  git(['worktree', 'add', '-q', '-b', 'feat/old', childWt], bizDir)
+
+  // Create a verify-web skill backdated 20 days behind the child repo's commit
+  const verifyDir = path.join(root, '.agents/skills/verify-web/features')
+  await mkdir(verifyDir, { recursive: true })
+  const skillFile = path.join(root, '.agents/skills/verify-web/SKILL.md')
+  const featFile = path.join(verifyDir, 'README.md')
+  await writeFile(skillFile, '---\nname: verify-web\ndescription: test\n---\n## 前置体检\n## 证据留存\n## 安全清理\n')
+  await writeFile(featFile, '# README\n')
+  const twentyDaysAgo = new Date(Date.now() - 20 * 86_400_000)
+  await utimes(skillFile, twentyDaysAgo, twentyDaysAgo)
+  await utimes(featFile, twentyDaysAgo, twentyDaysAgo)
+
+  // Create one stale unfinished task card and one completed old task card
+  await mkdir(path.join(root, 'harness/tasks'), { recursive: true })
+  const staleCard = path.join(root, 'harness/tasks/2026-10-01-half-done.md')
+  const doneCard = path.join(root, 'harness/tasks/2026-10-01-finished.md')
+  await writeFile(staleCard, '# 任务：半截功能\n- [x] 第一步\n- [ ] 第二步待办\n')
+  await writeFile(doneCard, '# 任务：已结单\n- [x] 全部完成\n')
+  await utimes(staleCard, twentyDaysAgo, twentyDaysAgo)
+  await utimes(doneCard, twentyDaysAgo, twentyDaysAgo)
+
+  await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'HygieneSpace' },
+    roles: ['RD'],
+    projects: [{ id: 'web', name: 'Web', path: '../business' }],
+  }))
+  git(['add', '.'], root)
+  git(['commit', '-qm', 'init'], root)
+
+  const logs = []
+  await startCommand(root, { log: line => logs.push(line) })
+  const out = logs.join('\n')
+  assert.match(out, /检测到关联仓残留 Worktree 分身：web（1 个分身）/)
+  assert.match(out, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
+  assert.match(out, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
+  assert.doesNotMatch(out, /2026-10-01-finished\.md/)
 }))

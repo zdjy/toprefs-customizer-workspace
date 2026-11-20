@@ -43,8 +43,8 @@
 
 - **改知识内容**：`npm run knowledge:catalog && npm run check:content`。
 - **改模板代码、依赖或 harness**：`npm run check`（界面变更需在可用浏览器核对窄屏与明暗主题，未实测须注明）。
-- **改本机代码路径或工程入口**：`npm run workspace:check`（不加入共享 CI）。
-- **业务仓改动**：按目标仓库要求独立跑通类型检查与测试；需建立或校准业务仓端到端复验手册与功能地图时，用 [create-verify-skill 技能](.agents/skills/create-verify-skill/SKILL.md) 在本项目空间生成 `.agents/skills/verify-<工程id>/`。登记引用不构成修改业务仓的授权。
+- **改本机代码路径或工程入口**：`npm run workspace:check`（自动校验关联路径与项目自有的 `.agents/skills/verify-<工程id>/` 结构及无私有路径泄漏；不加入共享 CI）。
+- **业务仓改动**：按目标仓库要求独立跑通类型检查与测试；跨仓或高风险改动交单前用 [code-review 技能](.agents/skills/code-review/SKILL.md) 做爆炸半径核对与零上下文独立评审；需建立或校准业务仓端到端复验手册与功能地图时，用 [create-verify-skill 技能](.agents/skills/create-verify-skill/SKILL.md) 在本项目空间生成 `.agents/skills/verify-<工程id>/`。登记引用不构成修改业务仓的授权。
 - **单据与提交**：单仓问题归对应业务仓 Issue，跨仓特性在本空间 `harness/tasks/` 建总项并双向互链。验证通过后小步按主题提交，未经用户要求不推送、不发布、不建远程单据。
 
 ## Review 重点

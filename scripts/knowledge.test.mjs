@@ -183,22 +183,24 @@ test('headless fallback produces byte-identical catalog on workspace content and
   assert.throws(() => createKnowledgeCatalog({ '03-技术空间/01-架构设计/x.md': document('x', { kind: 'spec' }, '## 方案\n正文。\n') }, { forceHeadless: true }), /第一个二级标题须为「影响摘要」/)
 })
 
-test('lintKnowledge detects orphan current docs, stale updates and stalled drafts while ignoring overviews and archived links', async () => {
+test('lintKnowledge detects orphan current docs, stale updates, stalled drafts and AI slop suspects while ignoring code/anti-examples/archives', async () => {
   const files = {
-    '01-总览.md': document('overview-home', { kind: 'overview', status: '已确认', date: '2026-01-01', updated: '2026-11-01' }, '## 入口\n[活跃规则](02-规则.md)\n'),
+    '01-总览.md': document('overview-home', { kind: 'overview', status: '已确认', date: '2026-01-01', updated: '2026-11-01' }, '## 入口\n[活跃规则](02-规则.md) [空话文](05-套话文.md)\n避免写“赋能与闭环生态”这类套话。\n```md\n赋能 抓手 闭环生态\n```\n'),
     '02-规则.md': document('active-spec', { status: '已确认', date: '2026-01-01', updated: '2026-11-10' }, '## 规则\n正文。\n'),
     '03-孤儿过期草稿.md': document('orphan-stale-draft', { status: '待评审', date: '2026-01-01', updated: '2026-06-01' }, '## 草稿\n无人链接。\n'),
-    '04-归档.md': document('archived-doc', { lifecycle: 'archived', archived_reason: '已废弃', date: '2026-01-01', updated: '2026-01-10' }, '## 旧入口\n[孤儿](03-孤儿过期草稿.md)\n'),
+    '04-归档.md': document('archived-doc', { lifecycle: 'archived', archived_reason: '已废弃', date: '2026-01-01', updated: '2026-01-10' }, '## 旧入口\n[孤儿](03-孤儿过期草稿.md)\n赋能业务抓手，打造闭环生态。\n'),
+    '05-套话文.md': document('slop-doc', { status: '已确认', date: '2026-11-01', updated: '2026-11-15' }, '## 背景\n本模块通过顶层设计赋能核心抓手，打造闭环生态并显著提升整体效率。\n'),
     '06-空间配置/01-配置页.md': document('config-page', { status: '使用指南', date: '2026-01-01', updated: '2026-11-10' }, '## 配置\n管理入口。\n'),
   }
-  const { catalog } = createKnowledgeCatalog(files)
-  const report = lintKnowledge(catalog, { staleDays: 90, draftDays: 30, today: '2026-11-20' })
-  assert.equal(report.scanned, 4)
-  assert.deepEqual(report.counts, { total: 3, orphan: 1, stale: 1, stalledDraft: 1 })
+  const { catalog, documents } = createKnowledgeCatalog(files)
+  const report = lintKnowledge(catalog, { staleDays: 90, draftDays: 30, today: '2026-11-20', documents })
+  assert.equal(report.scanned, 5)
+  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1 })
   assert.deepEqual(report.findings.map(item => [item.code, item.slug]), [
     ['orphan-current', 'orphan-stale-draft'],
     ['stale-current', 'orphan-stale-draft'],
     ['stalled-draft', 'orphan-stale-draft'],
+    ['ai-slop-suspect', 'slop-doc'],
   ])
 
   const root = await mkdtemp(path.join(os.tmpdir(), 'knowledge-lint-'))
@@ -208,7 +210,7 @@ test('lintKnowledge detects orphan current docs, stale updates and stalled draft
     const logs = [], errs = [], io = { log: value => logs.push(value), error: value => errs.push(value) }
     await runKnowledgeCli(['lint', '--root', root, '--stale-days', '90', '--draft-days', '30', '--today', '2026-11-20', '--json'], io, { forceHeadless: true })
     const parsed = JSON.parse(logs[0])
-    assert.deepEqual(parsed.counts, { total: 3, orphan: 1, stale: 1, stalledDraft: 1 })
+    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1 })
     assert.equal(errs.length, 0)
     await assert.rejects(runKnowledgeCli(['lint', '--stale-days', 'abc'], io), /非负整数/)
     await assert.rejects(runKnowledgeCli(['lint', '--today', '2026-02-30'], io), /YYYY-MM-DD/)

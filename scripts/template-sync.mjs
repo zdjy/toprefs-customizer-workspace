@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 export const VERSION_FILE = '.template-version.json'
 
 export const BUILTIN_SKILLS = [
+  'code-review',
   'cover',
   'create-verify-skill',
   'frontend-design',

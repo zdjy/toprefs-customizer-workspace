@@ -8,6 +8,7 @@ import dataSecurityRules from '../../harness/rules/data-security.md?raw'
 import specDevelopmentRules from '../../harness/rules/spec-development.md?raw'
 import verifyWorkspace from '../../.agents/skills/verify-workspace/SKILL.md?raw'
 import createVerifySkill from '../../.agents/skills/create-verify-skill/SKILL.md?raw'
+import codeReviewSkill from '../../.agents/skills/code-review/SKILL.md?raw'
 import grillSkill from '../../.agents/skills/grill/SKILL.md?raw'
 import learnRuleSkill from '../../.agents/skills/learn-rule/SKILL.md?raw'
 import knowledgeLintSkill from '../../.agents/skills/knowledge-lint/SKILL.md?raw'
@@ -33,6 +34,7 @@ export const harnessFiles = [
   ...Object.entries(roleDefinitions).map(([id, role]) => ({ path: `.agents/skills/${role.skill}/SKILL.md`, label: `${id} · ${role.name}技能`, kind: 'skill', template: skills[`../../.agents/skills/${role.skill}/SKILL.md`] || '' })),
   { path: '.agents/skills/verify-workspace/SKILL.md', label: 'QA · 本地编辑保存冲突验收', kind: 'skill', template: verifyWorkspace },
   { path: '.agents/skills/create-verify-skill/SKILL.md', label: 'QA · 业务仓复验技能生成器', kind: 'skill', template: createVerifySkill },
+  { path: '.agents/skills/code-review/SKILL.md', label: '通用 · 跨仓爆炸半径与独立对抗评审', kind: 'skill', template: codeReviewSkill },
   { path: '.agents/skills/grill/SKILL.md', label: '通用 · 决策树澄清与术语对齐', kind: 'skill', template: grillSkill },
   { path: '.agents/skills/learn-rule/SKILL.md', label: '通用 · 纠偏沉淀与经验固化', kind: 'skill', template: learnRuleSkill },
   { path: '.agents/skills/knowledge-lint/SKILL.md', label: '通用 · 知识级联编译与健康巡检', kind: 'skill', template: knowledgeLintSkill },

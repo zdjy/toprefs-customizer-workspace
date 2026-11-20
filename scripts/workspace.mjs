@@ -96,6 +96,162 @@ export async function checkPaths(config, workspaceRoot = root) {
   }
 }
 
+function stripMarkdownCodeFences(raw) {
+  const lines = []
+  let fence = null
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    if (!fence) {
+      const open = line.match(/^\s{0,3}(`{3,}|~{3,})/)
+      if (open) { fence = { ch: open[1][0], len: open[1].length }; continue }
+      lines.push(line)
+    } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
+      fence = null
+    }
+  }
+  return lines.join('\n')
+}
+
+function extractMarkdownH2Headings(raw) {
+  const headings = []
+  for (const line of stripMarkdownCodeFences(raw).split(/\r?\n/)) {
+    const match = line.match(/^\s{0,3}##\s+(.+?)(?:\s+#+)?\s*$/)
+    if (match) headings.push(match[1].trim())
+  }
+  return headings
+}
+
+function findPersonalHomePath(raw) {
+  const unixMatch = String(raw || '').match(/(?:^|[^A-Za-z0-9_.-])(\/(?:Users|home)\/[A-Za-z0-9._-]+\/[^\s`'")>\]]*)/)
+  if (unixMatch) return unixMatch[1]
+  const winMatch = String(raw || '').match(/([A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\[^\s`'")>\]]*)/)
+  return winMatch ? winMatch[1] : null
+}
+
+const REQUIRED_VERIFY_SKILL_SECTIONS = [
+  { label: '前置体检（Doctor）', re: /前置体检|\bDoctor\b/i },
+  { label: '证据留存（Proof）', re: /证据留存|\bProof\b/i },
+  { label: '安全清理（Cleanup）', re: /安全清理|\bCleanup\b/i },
+]
+
+const REQUIRED_VERIFY_FEATURE_HEADINGS = ['子功能', '用户视角入口', '驱动与验收步骤', 'Gotchas']
+
+export async function checkVerifySkills(config, workspaceRoot = root) {
+  const skillsRoot = path.join(workspaceRoot, '.agents/skills')
+  const entries = await readdir(skillsRoot, { withFileTypes: true }).catch(err => {
+    if (err.code === 'ENOENT') return []
+    throw err
+  })
+
+  const knownIds = new Set((config?.projects || []).map(p => p.id))
+  try {
+    const exampleCfg = validateConfig(JSON.parse(await readFile(path.join(workspaceRoot, 'code/projects.example.json'), 'utf8')))
+    for (const item of exampleCfg.projects) knownIds.add(item.id)
+  } catch { /* ignore absent example config in isolated fixtures */ }
+
+  const verifyDirs = entries
+    .filter(entry => entry.name.startsWith('verify-') && entry.name !== 'verify-workspace')
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+
+  const checkedSkills = []
+  for (const entry of verifyDirs) {
+    const skillName = entry.name
+    const projectId = skillName.slice('verify-'.length)
+    const skillDir = path.join(skillsRoot, skillName)
+    if (entry.isSymbolicLink() || !entry.isDirectory()) {
+      throw new Error(`复验技能 .agents/skills/${skillName} 必须为普通目录（不支持符号链接或单文件）`)
+    }
+    if (!projectId || !knownIds.has(projectId)) {
+      throw new Error(`复验技能 ${skillName} 未对应已登记的业务工程 ID（当前已登记：${[...knownIds].join(', ') || '无'}）`)
+    }
+
+    const skillFile = path.join(skillDir, 'SKILL.md')
+    const skillStat = await lstat(skillFile).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+    if (!skillStat || !skillStat.isFile() || skillStat.isSymbolicLink()) {
+      throw new Error(`复验技能 ${skillName} 缺少有效的 SKILL.md 文件`)
+    }
+    const skillRaw = await readFile(skillFile, 'utf8')
+    if (!/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.test(skillRaw)) {
+      throw new Error(`复验技能 ${skillName}/SKILL.md 缺少 YAML frontmatter`)
+    }
+    const meta = parseSkillFrontmatterSummary(skillRaw, '')
+    if (meta.name !== skillName || !meta.description) {
+      throw new Error(`复验技能 ${skillName}/SKILL.md 的 frontmatter name 须为 ${skillName} 且包含非空 description`)
+    }
+    const leakedSkillPath = findPersonalHomePath(skillRaw)
+    if (leakedSkillPath) {
+      throw new Error(`复验技能 ${skillName}/SKILL.md 不得包含本机个人绝对路径（${leakedSkillPath}），请改用工程相对路径或 ~`)
+    }
+
+    const skillHeadings = extractMarkdownH2Headings(skillRaw)
+    for (const section of REQUIRED_VERIFY_SKILL_SECTIONS) {
+      if (!skillHeadings.some(h => section.re.test(h))) {
+        throw new Error(`复验技能 ${skillName}/SKILL.md 缺少必备二级章节「${section.label}」`)
+      }
+    }
+
+    const featuresDir = path.join(skillDir, 'features')
+    const featuresStat = await lstat(featuresDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+    if (!featuresStat || !featuresStat.isDirectory() || featuresStat.isSymbolicLink()) {
+      throw new Error(`复验技能 ${skillName} 缺少 features/ 功能验收目录`)
+    }
+
+    const featureEntries = await readdir(featuresDir, { withFileTypes: true })
+    const readmeInfo = await lstat(path.join(featuresDir, 'README.md')).catch(err => { if (err.code === 'ENOENT') return null; throw err })
+    if (!readmeInfo || !readmeInfo.isFile() || readmeInfo.isSymbolicLink()) {
+      throw new Error(`复验技能 ${skillName}/features/ 缺少索引文件 README.md`)
+    }
+    const readmeRaw = await readFile(path.join(featuresDir, 'README.md'), 'utf8')
+    const leakedReadmePath = findPersonalHomePath(readmeRaw)
+    if (leakedReadmePath) {
+      throw new Error(`复验技能 ${skillName}/features/README.md 不得包含本机个人绝对路径（${leakedReadmePath}）`)
+    }
+
+    const featureDocs = featureEntries
+      .filter(item => item.name.endsWith('.md') && item.name !== 'README.md')
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    if (!featureDocs.length) {
+      throw new Error(`复验技能 ${skillName}/features/ 至少需包含 1 份核心路径验收文档（除 README.md 外）`)
+    }
+
+    for (const docEntry of featureDocs) {
+      if (docEntry.isSymbolicLink() || !docEntry.isFile()) {
+        throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 必须为普通文件`)
+      }
+      const docRaw = await readFile(path.join(featuresDir, docEntry.name), 'utf8')
+      const leakedDocPath = findPersonalHomePath(docRaw)
+      if (leakedDocPath) {
+        throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 不得包含本机个人绝对路径（${leakedDocPath}）`)
+      }
+      const docHeadings = extractMarkdownH2Headings(docRaw)
+      for (const reqHeading of REQUIRED_VERIFY_FEATURE_HEADINGS) {
+        if (!docHeadings.some(h => h === reqHeading || h.startsWith(`${reqHeading} `) || h.startsWith(`${reqHeading}（`))) {
+          throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 缺少固定二级标题「## ${reqHeading}」`)
+        }
+      }
+    }
+
+    const strippedSkill = stripMarkdownCodeFences(skillRaw).replace(/(`+)[\s\S]*?\1/g, ' ')
+    const linkRe = /\[[^\]]+\]\(\s*([^)\s#?]+)(?:[?#][^)]*)?\s*\)/g
+    let match
+    while ((match = linkRe.exec(strippedSkill)) !== null) {
+      const href = match[1]
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue
+      const targetPath = path.resolve(skillDir, decodeURIComponent(href))
+      const relToSkill = path.relative(skillDir, targetPath)
+      if (relToSkill.startsWith('features/') || relToSkill === 'features') {
+        const linkedStat = await lstat(targetPath).catch(() => null)
+        if (!linkedStat || !linkedStat.isFile() || linkedStat.isSymbolicLink()) {
+          throw new Error(`复验技能 ${skillName}/SKILL.md 引用了不存在的验收文件：${href}`)
+        }
+      }
+    }
+
+    checkedSkills.push(skillName)
+  }
+
+  return { checked: checkedSkills.length, skills: checkedSkills }
+}
+
 export async function ensureAgentLinks(workspaceRoot = root) {
   const skillsSource = path.join(workspaceRoot, '.agents/skills')
   try {
@@ -876,6 +1032,79 @@ async function inspectChildProjectStatus(project, exampleProject, context) {
   }
 }
 
+async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays = 14) {
+  let target
+  try {
+    target = await realpath(resolveProjectPath(project.path, workspaceRoot))
+    if (!(await stat(target)).isDirectory()) return { extraWorktrees: 0, staleVerifyDays: null }
+  } catch {
+    return { extraWorktrees: 0, staleVerifyDays: null }
+  }
+
+  let extraWorktrees = 0
+  const wtRes = spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd: target, encoding: 'utf8' })
+  if (wtRes.status === 0) {
+    const count = (wtRes.stdout || '').split(/\r?\n/).filter(line => line.startsWith('worktree ')).length
+    extraWorktrees = Math.max(0, count - 1)
+  }
+
+  let staleVerifyDays = null
+  const skillDir = path.join(workspaceRoot, '.agents/skills', `verify-${project.id}`)
+  const skillFileStat = await stat(path.join(skillDir, 'SKILL.md')).catch(() => null)
+  if (skillFileStat?.isFile()) {
+    let latestVerifyMs = skillFileStat.mtimeMs
+    const featuresDir = path.join(skillDir, 'features')
+    const featureFiles = await readdir(featuresDir, { withFileTypes: true }).catch(() => [])
+    for (const entry of featureFiles) {
+      if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+      const fStat = await stat(path.join(featuresDir, entry.name)).catch(() => null)
+      if (fStat) latestVerifyMs = Math.max(latestVerifyMs, fStat.mtimeMs)
+    }
+    const { lastCommitTs } = readGitLastCommit(target)
+    if (lastCommitTs > 0) {
+      const lagDays = Math.floor((lastCommitTs * 1000 - latestVerifyMs) / 86_400_000)
+      if (lagDays >= verifyStaleDays) staleVerifyDays = lagDays
+    }
+  }
+
+  return { extraWorktrees, staleVerifyDays }
+}
+
+async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14) {
+  const tasksDir = path.join(workspaceRoot, 'harness/tasks')
+  const entries = await readdir(tasksDir, { withFileTypes: true }).catch(err => {
+    if (err.code === 'ENOENT') return []
+    throw err
+  })
+  const candidates = []
+  for (const entry of entries) {
+    if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue
+    if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'README.md') {
+      candidates.push({ rel: `harness/tasks/${entry.name}`, full: path.join(tasksDir, entry.name) })
+    } else if (entry.isDirectory()) {
+      const subTask = path.join(tasksDir, entry.name, 'task.md')
+      const subStat = await lstat(subTask).catch(() => null)
+      if (subStat?.isFile() && !subStat.isSymbolicLink()) {
+        candidates.push({ rel: `harness/tasks/${entry.name}/task.md`, full: subTask })
+      }
+    }
+  }
+
+  const stale = []
+  for (const item of candidates.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))) {
+    const fileStat = await stat(item.full).catch(() => null)
+    if (!fileStat) continue
+    const ageDays = Math.floor(Math.max(0, nowMs - fileStat.mtimeMs) / 86_400_000)
+    if (ageDays < taskStaleDays) continue
+    const raw = await readFile(item.full, 'utf8').catch(() => '')
+    const stripped = stripMarkdownCodeFences(raw)
+    if (/^\s*-\s*\[\s\]\s+/m.test(stripped) && !/^\s*状态\s*[：:]\s*(?:已)?完成\s*$/m.test(stripped)) {
+      stale.push(`${item.rel}（${ageDays}天未更新）`)
+    }
+  }
+  return stale
+}
+
 export async function startCommand(workspaceRoot = root, io = console, options = {}) {
   const mainWorktree = await findMainWorktree(workspaceRoot)
   if (mainWorktree) {
@@ -949,8 +1178,10 @@ export async function startCommand(workspaceRoot = root, io = console, options =
       staleDays: Number.isInteger(options.staleDays) && options.staleDays > 0 ? options.staleDays : 7,
       nowMs: Number.isFinite(options.nowMs) ? options.nowMs : Date.now(),
     }
+    const verifyStaleDays = Number.isInteger(options.verifyStaleDays) && options.verifyStaleDays > 0 ? options.verifyStaleDays : 14
     io.log(`关联业务仓状态（只读${context.fetch ? '，已尝试 fetch 远端' : ''}）：`)
     let hasMissing = false, hasDirty = false, hasOutdatedOrBranch = false
+    const worktreeItems = [], staleVerifyItems = []
     for (const project of projectsToInspect) {
       if (!project || typeof project.id !== 'string' || typeof project.path !== 'string') continue
       const item = await inspectChildProjectStatus(project, exampleById.get(project.id) ?? null, context)
@@ -958,6 +1189,11 @@ export async function startCommand(workspaceRoot = root, io = console, options =
       if (item.missing) hasMissing = true
       if (item.dirty) hasDirty = true
       if (item.branchMismatch || item.behind || item.stale) hasOutdatedOrBranch = true
+      if (!item.missing) {
+        const hygiene = await inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays)
+        if (hygiene.extraWorktrees > 0) worktreeItems.push(`${project.id}（${hygiene.extraWorktrees} 个分身）`)
+        if (hygiene.staleVerifyDays !== null) staleVerifyItems.push(`verify-${project.id}（落后代码提交 ${hygiene.staleVerifyDays} 天）`)
+      }
     }
     const hints = []
     if (hasMissing) hints.push('需要某个缺失业务仓时运行 npm run workspace:clone -- --projects <工程ID>')
@@ -965,7 +1201,20 @@ export async function startCommand(workspaceRoot = root, io = console, options =
     if (hasOutdatedOrBranch) {
       hints.push(`跨仓分析或改码前请核对子仓分支并在子仓拉取最新提交${context.fetch ? '' : '（或运行 npm run task:start -- --fetch 刷新远端计数）'}`)
     }
+    if (worktreeItems.length) {
+      hints.push(`检测到关联仓残留 Worktree 分身：${worktreeItems.join('、')}，已完工分支请用 npm run workspace:worktree -- remove 回收或 rebase`)
+    }
+    if (staleVerifyItems.length) {
+      hints.push(`复验手册待校准：${staleVerifyItems.join('、')}，若路由或端口已变请用 create-verify-skill 同步`)
+    }
     if (hints.length) io.log(`  提示：${hints.join('；')}。`)
+  }
+
+  const nowMsForTasks = Number.isFinite(options.nowMs) ? options.nowMs : Date.now()
+  const taskStaleDays = Number.isInteger(options.taskStaleDays) && options.taskStaleDays > 0 ? options.taskStaleDays : 14
+  const staleTasks = await inspectStaleTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays)
+  if (staleTasks.length) {
+    io.log(`提示：发现 ${staleTasks.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${staleTasks.join('、')}），请核对是否已完工、需 rebase 续接或归档。`)
   }
 
   io.log(`空间：${name}；角色：${selectedRoles}。多人协作开工先同步（本命令）；Agent 先读 AGENTS.md 再动手。`)
@@ -1657,6 +1906,7 @@ async function main(command) {
   }
   validateConfig(config)
   await checkMcpConfig(root)
+  const verifyReport = await checkVerifySkills(config, root)
   if (template) {
     validateSharedExampleConfig(config)
     await checkAgentsProjectsBlock(root, config)
@@ -1664,7 +1914,8 @@ async function main(command) {
     await checkPaths(config)
     await syncLocalWorkspaceFiles(root)
   }
-  console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
+  const verifySuffix = verifyReport.checked ? `（已校验 ${verifyReport.checked} 个业务仓复验技能）` : ''
+  console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用${verifySuffix}。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1 })

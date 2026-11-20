@@ -407,12 +407,39 @@ function daysBetween(older, newer) {
   return Math.floor((toUtcMs(newer) - toUtcMs(older)) / 86_400_000)
 }
 
-export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today = new Date().toISOString().slice(0, 10) } = {}) {
+const AI_SLOP_MARKERS = [
+  { label: '赋能', re: /赋能/ },
+  { label: '抓手', re: /抓手/ },
+  { label: '闭环生态', re: /闭环生态/ },
+  { label: '组合拳', re: /组合拳/ },
+  { label: '顶层设计', re: /顶层设计/ },
+  { label: '显著提升整体', re: /显著提升整体/ },
+  { label: '全方位保障', re: /全方位保障/ },
+  { label: '无缝衔接全链路', re: /无缝衔接[^\n。；]{0,8}全链路/ },
+  { label: '空泛递进套话', re: /不仅[^\n。]{2,20}而且[^\n。]{2,20}更进一步/ },
+  { label: '空泛总结套话', re: /总而言之，通过上述/ },
+]
+
+function detectAiSlopMarkers(rawBody) {
+  if (!text(rawBody)) return []
+  const cleaned = stripFencedCode(rawBody)
+    .replace(/(`+)[\s\S]*?\1/g, ' ')
+    .replace(/(?:避免|禁止|切勿|不要|如|例如|标记|提示|扫描)[^\n]*?[“"「][^”"」\n]{1,36}[”"」]/g, ' ')
+  return AI_SLOP_MARKERS.filter(item => item.re.test(cleaned)).map(item => item.label)
+}
+
+export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today = new Date().toISOString().slice(0, 10), documents = null } = {}) {
   if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('staleDays 必须为非负整数')
   if (!Number.isInteger(draftDays) || draftDays < 0) throw new Error('draftDays 必须为非负整数')
   if (!isKnowledgeDate(today)) throw new Error(`today 必须是有效的 YYYY-MM-DD 日期：${today}`)
 
   const docs = catalog.documents || []
+  const bodyBySlug = new Map()
+  if (Array.isArray(documents)) {
+    for (const item of documents) {
+      if (item?.meta?.slug && typeof item.body === 'string') bodyBySlug.set(item.meta.slug, item.body)
+    }
+  }
   const inLinks = new Map()
   for (const doc of docs) {
     if (doc.meta?.lifecycle === 'archived') continue
@@ -468,6 +495,19 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
         })
       }
     }
+    const slopMarkers = detectAiSlopMarkers(bodyBySlug.get(doc.slug))
+    if (slopMarkers.length >= 2) {
+      findings.push({
+        code: 'ai-slop-suspect',
+        slug: doc.slug,
+        path: doc.path,
+        title: doc.title,
+        owner: meta.owner,
+        updated: meta.updated,
+        markers: slopMarkers,
+        message: `正文中密集出现高频 AI 空泛套话（${slopMarkers.join('、')}），建议改写为明确条件、表格或具体例子`,
+      })
+    }
   }
 
   const counts = {
@@ -475,6 +515,7 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, today =
     orphan: findings.filter(item => item.code === 'orphan-current').length,
     stale: findings.filter(item => item.code === 'stale-current').length,
     stalledDraft: findings.filter(item => item.code === 'stalled-draft').length,
+    aiSlop: findings.filter(item => item.code === 'ai-slop-suspect').length,
   }
   return { today, staleDays, draftDays, scanned: currentDocs.length, counts, findings }
 }
@@ -517,16 +558,16 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     else options.terms.push(arg)
   }
   if (command === 'lint') {
-    const { catalog, warnings } = forceCatalogFallback
+    const { catalog, documents, warnings } = forceCatalogFallback
       ? await loadCatalogDocuments(root, { requireFresh: false })
       : createKnowledgeCatalog(await readKnowledgeFiles(root), { forceHeadless })
     warnings.forEach(issue => io.error(`提示 ${issue.path}：${issue.message}`))
-    const report = lintKnowledge(catalog, lintOptions)
+    const report = lintKnowledge(catalog, { ...lintOptions, documents })
     if (json) io.log(JSON.stringify(report, null, 2))
     else {
-      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft}`)
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop}`)
       for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
-      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核或长期停滞草稿。')
+      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿或高频 AI 套话。')
       io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')
     }
     return report

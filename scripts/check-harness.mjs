@@ -117,10 +117,19 @@ try {
     '.agents/skills/create-verify-skill/SKILL.md',
   ])
   const rdPath = '.agents/skills/workspace-rd/SKILL.md'
-  assertRequiredLinks(rdPath, harnessFiles.find(file => file.path === rdPath).template, ['.agents/skills/grill/SKILL.md'])
+  assertRequiredLinks(rdPath, harnessFiles.find(file => file.path === rdPath).template, [
+    '.agents/skills/grill/SKILL.md',
+    '.agents/skills/code-review/SKILL.md',
+  ])
   assertRequiredLinks(pmPath, harnessFiles.find(file => file.path === pmPath).template, ['.agents/skills/grill/SKILL.md'])
-  assertRequiredLinks('harness/rules/spec-development.md', harnessFiles.find(file => file.path === 'harness/rules/spec-development.md').template, ['.agents/skills/grill/SKILL.md'])
-  for (const name of ['create-verify-skill', 'grill', 'learn-rule', 'knowledge-lint']) {
+  assertRequiredLinks('harness/rules/spec-development.md', harnessFiles.find(file => file.path === 'harness/rules/spec-development.md').template, [
+    '.agents/skills/grill/SKILL.md',
+    '.agents/skills/code-review/SKILL.md',
+  ])
+  assertRequiredLinks('harness/rules/coding-standards.md', harnessFiles.find(file => file.path === 'harness/rules/coding-standards.md').template, [
+    '.agents/skills/code-review/SKILL.md',
+  ])
+  for (const name of ['code-review', 'create-verify-skill', 'grill', 'learn-rule', 'knowledge-lint']) {
     const skillPath = `.agents/skills/${name}/SKILL.md`
     const file = harnessFiles.find(entry => entry.path === skillPath)
     assert(file, `${name} must have an explicit Harness entry`)

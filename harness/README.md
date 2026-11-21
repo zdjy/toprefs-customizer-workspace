@@ -52,15 +52,15 @@ npm run dev
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
 | 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册与搁置任务卡 |
-| 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话 |
+| 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话；回收前用 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动 |
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
 | 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
 | 收到外部 Issue / 飞书文档需求 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 提炼任务卡并定位受影响的权威正文与业务工程 |
 | 长调研 / 会议纪要沉淀或知识库体检 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) / `npm run knowledge:lint` | 级联更新多篇权威正文，或排查孤儿页、超期草稿、未关闭分歧、来源字面量、跨文档矛盾与 AI 套话 |
 | 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md)（手动） | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
 | 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md)（手动） / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
-| 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md)（手动） / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
-| 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council，默认 ≤3 轮、只剩 nit 即停），严守 Full-Stop |
+| 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md)（手动） / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`、端口归属与隔离拒跑约束）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
+| 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（子 Agent 显式带规则上岗；可实跑缺陷须实跑证伪才定级阻塞项，高风险可升多视角 Council，默认 ≤3 轮），严守 Full-Stop |
 | 整仓体检 / 找可删代码与无测试高风险点 | [code-review](../.agents/skills/code-review/SKILL.md) 模式 B | 一次性只读报告，每条附 `文件:行` 与证据等级，不改代码 |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
 | 跨仓进展周报 | [workspace-pom](../.agents/skills/workspace-pom/SKILL.md) | 只读汇总各业务仓提交与任务卡，按修缺陷 / 还技术债 / 新功能归类并列出等你决定的事项 |

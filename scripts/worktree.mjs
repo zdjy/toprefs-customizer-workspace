@@ -339,6 +339,49 @@ function worktreeDirtyLines(wtPath) {
   return (res.stdout || '').trim().split('\n').filter(Boolean)
 }
 
+function inspectWorktreeMergeState(wtPath, mainRepo, branch, savedBaseRef) {
+  const repoForBase = mainRepo || wtPath
+  let compareRef = null
+  if (savedBaseRef && savedBaseRef !== branch && commitExists(repoForBase, savedBaseRef)) {
+    compareRef = savedBaseRef
+  } else if (mainRepo) {
+    try {
+      const resolved = resolveWorktreeBaseRef(mainRepo)
+      if (resolved && resolved !== branch && resolved !== 'HEAD') compareRef = resolved
+      else if (resolved === 'HEAD') {
+        const sym = spawnSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: mainRepo, encoding: 'utf8' })
+        const name = sym.status === 0 ? sym.stdout.trim() : ''
+        if (name && name !== branch) compareRef = name
+      }
+    } catch { /* ignore */ }
+  }
+  if (!compareRef) return { compareRef: null, ahead: null, merged: null }
+  const count = spawnSync('git', ['rev-list', '--count', `${compareRef}..HEAD`], { cwd: wtPath, encoding: 'utf8' })
+  if (count.status !== 0) return { compareRef: null, ahead: null, merged: null }
+  const ahead = Number.parseInt((count.stdout || '').trim(), 10)
+  if (!Number.isFinite(ahead)) return { compareRef: null, ahead: null, merged: null }
+  return { compareRef, ahead, merged: ahead === 0 }
+}
+
+function classifyWorktreeStatus({ exists, dirty, ahead, merged }) {
+  if (!exists) return 'missing'
+  if (dirty > 0) return 'dirty'
+  if (merged === true) return 'removable'
+  if (typeof ahead === 'number' && ahead > 0) return 'unmerged'
+  return 'unknown'
+}
+
+function formatWorktreeStatus(item) {
+  if (item.bucket === 'missing') return '已不存在'
+  if (item.bucket === 'dirty') {
+    const extra = item.ahead > 0 && item.compareRef ? `，另有 ${item.ahead} 个未合提交（相对 ${item.compareRef}）` : ''
+    return `${item.dirty} 处未提交改动${extra}`
+  }
+  if (item.bucket === 'removable') return `干净，已合入 ${item.compareRef}·可回收`
+  if (item.bucket === 'unmerged') return `干净，但相对 ${item.compareRef} 有 ${item.ahead} 个未合提交`
+  return '干净'
+}
+
 export async function listSuites(workspaceRoot = root, io = console) {
   const currentCanonical = await realpath(workspaceRoot)
   const mainRoot = (await findMainWorktree(workspaceRoot)) || currentCanonical
@@ -353,14 +396,18 @@ export async function listSuites(workspaceRoot = root, io = console) {
         const raw = JSON.parse(await readFile(path.join(suitesRoot, entry.name, SUITE_FILE), 'utf8'))
         seenSlugs.add(entry.name)
         const targets = [
-          ...(raw.workspaceWorktree ? [{ label: 'workspace', path: raw.workspaceWorktree }] : []),
-          ...(raw.projects || []).map(p => ({ label: p.id, path: p.worktreePath })),
+          ...(raw.workspaceWorktree ? [{ label: 'workspace', path: raw.workspaceWorktree, mainPath: raw.mainWorkspace || mainRoot, baseRef: null }] : []),
+          ...(raw.projects || []).map(p => ({ label: p.id, path: p.worktreePath, mainPath: p.mainPath || null, baseRef: p.baseRef || null })),
         ]
         const statuses = []
         for (const t of targets) {
           const exists = Boolean(await stat(t.path).catch(() => null))
           const dirty = exists ? worktreeDirtyLines(t.path).length : 0
-          statuses.push({ ...t, exists, dirty })
+          const mergeState = exists
+            ? inspectWorktreeMergeState(t.path, t.mainPath, raw.branch, t.baseRef)
+            : { compareRef: null, ahead: null, merged: null }
+          const bucket = classifyWorktreeStatus({ exists, dirty, ...mergeState })
+          statuses.push({ label: t.label, path: t.path, exists, dirty, ...mergeState, bucket })
         }
         suites.push({ slug: raw.slug || entry.name, branch: raw.branch, statuses })
       } catch { /* ignore incomplete directories */ }
@@ -371,7 +418,7 @@ export async function listSuites(workspaceRoot = root, io = console) {
     for (const suite of suites) {
       io.log(`[${suite.slug}] 分支 ${suite.branch}`)
       for (const item of suite.statuses) {
-        io.log(`  - ${item.label}: ${item.path} (${!item.exists ? '已不存在' : item.dirty ? `${item.dirty} 处未提交改动` : '干净'})`)
+        io.log(`  - ${item.label}: ${item.path} (${formatWorktreeStatus(item)})`)
       }
     }
   }

@@ -13,7 +13,7 @@
 | 架构去腐巡检 | mattpocock `improve-codebase-architecture`、ponytail `ponytail-audit` | 手动调用、只读一次性报告：浅模块 / 可删·可并·可拆 / 高风险无测试 / 负载风险；选一项再接 `grill` 深挖 | 某业务仓出现单文件持续膨胀、同一处反复返工或"越改越难改"的反馈 | 已落地 v0.2.34（2026-11-21 用户点名）：并入 `code-review` 模式 B，未单独建技能 |
 | workspace-op 交互式运维向导 | mattpocock `wizard` | 由 `workspace-op` 生成项目 `tools/` 下的交互式 bash 向导，只带人走"只有人能做"的步骤（凭据、控制台、确认门禁），不落任何密钥值，可重复执行 | 首次部署新环境、交接给新成员、某个人工步骤在群里被反复询问 | 2026-11-21 项目侧先行落地（创意中心 `tools/lan-wizard`：只读体检 + 人工确认门 + 打印命令由人执行）；模板暂不内置，第二个项目出现同类需求再抽通用写法 |
 | full-send 自治授权契约 | tstack `full-send` | 用户显式触发才生效；写清放开项（免询问测试、浏览器、自身分支 rebase）与永不放开项（推主干、生产变更、删数据） | 用户需要通宵/无人值守端到端闭环 | 与"未经要求不推送"交叉，需用户定义边界 |
-| 规则效果评测 | ponytail `benchmarks` | 少量典型场景（随手装依赖、同一修法两连败等）对比有无规则时的 Agent 行为 | 规则继续膨胀、或怀疑某条规则从未改变行为 | 已做[首轮四题对照](#四题规则对照)，另有[两道可复用的问答盲测](#知识问答盲测) |
+| 规则效果评测 | ponytail `benchmarks`、pstack `eval` | 少量典型场景（随手装依赖、同一修法两连败等）盲测对比有无规则时的 Agent 行为：目录/文件名/prompt 禁 `eval`/`test`/`rubric` 等元词，按 transcript 核查实际读取文件与产出形态而非信自述 | 规则继续膨胀、或怀疑某条规则从未改变行为 | 已做[首轮四题对照](#四题规则对照)，另有[两道可复用的问答盲测](#知识问答盲测) |
 | 技能与资料写作规范 | mattpocock `writing-for-agents`、pstack `technical-writing`（Diátaxis） | README 扩展说明补一节 + `check:harness` 最小校验；资料按教程 / 操作指南 / 参考 / 原理解释四类对齐 `kind` | 新增技能频繁、描述误触或漏触，或资料类型混写导致读者找不到入口 | 暂无驱动 |
 | 多方案并行择优 | pstack `arena` | UI / 原型可选流程：并行 N 份候选，选底稿嫁接优点 | 新交互无先例且一次成稿易锁死错误形态 | 暂无驱动 |
 | 跨会话决策地图 | mattpocock `wayfinder` | 超出单会话的大任务先在 `harness/tasks/` 拆成待决问题卡（每卡一问、规模按一次会话），逐卡解决直至路径清晰再转 Spec | 某项跨仓改造三次以上会话仍未收敛、或交接后方向反复 | 暂无驱动 |
@@ -26,6 +26,7 @@
 - v0.2.36（2026-11-21）第四批：跨仓进展周报（workspace-pom）、结论核验三态（编码规范 §4）、learn-rule 手动复盘模式、知识治理瘦身（删容量条款、自进化闭环去重，11.1→约10 KB）。「技能写作规范」的描述长度上限 `check:harness` 早已校验（自研 ≤220、外部引入 ≤1000），无需新增；「规则效果评测」仅做了条款去重，未做有无规则的 Agent 行为对比，仍待真实评测。
 - v0.2.37（2026-11-21）第五批：pre-push 钩子增加强推与删远端引用拦截，对所有 Agent 生效，补齐原先仅 Claude Code 读取的 deny 清单缺口（mattpocock `git-guardrails`；普通快进推送钩子无法判断是否被要求，仍由文字规则约束，`--no-verify` 可绕过）；编码规范 §4 增加先红后绿、`code-review` 测试真伪核验增加返回空与修复前失败证据（ub-mode TDD、mattpocock `tdd`）；`grill` 增加可选逻辑原型参考（mattpocock `prototype` 逻辑分支）。
 - v0.2.38（2026-11-21）：pre-push 钩子只在 `package.json` 声明了 `check:workspace` / `check:content` 时才跑检查，`workspace:hooks` 新增 `--dir <仓库路径>` 以便给业务仓安装（钩子在本机 `.git` 内，换机器或重新克隆后需重装）。
+- v0.2.40（2026-11-21）第六批补齐：`create-verify-skill` 补端口归属/版本核验、并发隔离评估（不可双开显式拒跑）、坏仓先停手、稳定驱动句柄与严禁按进程名杀进程（pstack `create-verification-skill`）；`code-review` 补评审子 Agent 显式带规则与证据等级上岗（ponytail subagent 思路）及 Mode A 实跑证伪硬分层（pstack `interrogate`）；`learn-rule` 补从 `git log`/`revert`/`shortcut:` 聚类重复错因并在真实历史错例上先证变红 + 机械检查临时例外到期日（pstack `correct`）；`workspace:worktree list` 增加只读合并态分桶（`已合入·可回收` / `未合提交` / `未提交改动`，pstack `worktree-cleanup` 思路）；`knowledge.mjs` 固化来源字面量正则覆盖边界注释（karpathy-llm-wiki `check_evidence.py`）；本卡「规则效果评测」补 `pstack/eval` 防泄漏盲测纪律。
 - 刻意未做 / 未实测项 / 已知风险：其余项以表内逐项状态为准。质量量化门禁（重复度、复杂度、变异测试）需新增依赖，须用户逐仓批准，未做；决策日志与 `full-send` 待通宵无人值守的真实需求。
 - 下一步：出现触发条件时，从对应行开始，先读来源技能原文再按本模板约定改编。
 

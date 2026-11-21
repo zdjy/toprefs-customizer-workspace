@@ -21,7 +21,7 @@
 }
 ```
 
-4. 运行 `npm run workspace:check` 验证路径。在附加 `git worktree` 中运行时，若当前工作树尚未创建 `projects.local.json`，会自动继承主工作树配置并将相对路径解析为真实绝对路径；若需隔离待修改的业务代码仓（避免多窗口共改同一份源码或受未完成分支干扰），优先运行 `npm run workspace:worktree -- isolate <任务标识> --projects <id> [--base <分支>]`——直接在已授权业务仓内部的 `.worktrees/<任务标识>` 基于干净主干（优先 `origin/<默认分支>`）切出分身，当前对话无需重开即可直接读写（若已在外部工具切好的空间 Worktree 内，`isolate` 可省略 `<任务标识>` 自动对齐分支并更新该工作树本地配置）；需连同知识空间一起分身时运行 `npm run workspace:worktree -- create <任务标识> --projects <id>`，完工提交后用 `npm run workspace:worktree -- remove <任务标识>` 回收。
+4. 运行 `npm run workspace:check` 验证路径。在附加 `git worktree` 中运行时，若当前工作树尚未创建 `projects.local.json`，会自动继承主工作树配置并将相对路径解析为真实绝对路径；若需隔离待修改的业务代码仓（避免多窗口共改同一份源码或受未完成分支干扰），优先运行 `npm run workspace:worktree -- isolate <任务标识> --projects <id> [--base <分支>]`——直接在已授权业务仓内部的 `.worktrees/<任务标识>` 基于干净主干（优先 `origin/<默认分支>`）切出分身，当前对话无需重开即可直接读写（若已在外部工具切好的空间 Worktree 内，`isolate` 可省略 `<任务标识>` 自动对齐分支并更新该工作树本地配置）；需连同知识空间一起分身时运行 `npm run workspace:worktree -- create <任务标识> --projects <id>`，完工提交后先跑 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动，再用 `npm run workspace:worktree -- remove <任务标识>` 回收。
 
 支持当前操作系统的绝对路径、`~/`，以及相对 workspace 根目录的路径。路径必须指向 workspace 之外的目录，符号链接按真实位置判断。不同工程的 ID 和真实路径必须唯一；名称可以相同。空列表表示尚未关联工程，可以先做设计和资料管理。
 

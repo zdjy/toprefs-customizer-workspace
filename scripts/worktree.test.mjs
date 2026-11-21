@@ -208,3 +208,46 @@ test('isolateProjects also works inside externally-created worktrees (Codex / Cl
   await removeSuite('fix-api-bug', space, { log: () => {} })
   assert.equal(await readFile(path.join(api, '.venv/lib/site.py'), 'utf8'), '# py\n')
 }))
+
+test('listSuites classifies clean worktrees by merge status (unmerged vs removable) and dirty state', () => makeMultiRepoFixture(async ({ space, web }) => {
+  const mainBranch = git(['symbolic-ref', '--short', 'HEAD'], web).trim()
+  const isolated = await isolateProjects('merge-check', { projects: 'web' }, space, { log: () => {} })
+  const wtPath = isolated.projects[0].worktreePath
+
+  // 1. New commit in worktree (clean working tree, not yet merged into mainline) -> unmerged
+  await writeFile(path.join(wtPath, 'feature.js'), 'export const ok = true\n')
+  git(['add', 'feature.js'], wtPath)
+  git(['commit', '-qm', 'add feature'], wtPath)
+
+  const logsUnmerged = []
+  const listUnmerged = await listSuites(space, { log: line => logsUnmerged.push(line) })
+  const stUnmerged = listUnmerged[0].statuses.find(s => s.label === 'web')
+  assert.equal(stUnmerged.bucket, 'unmerged')
+  assert.equal(stUnmerged.ahead, 1)
+  assert.equal(stUnmerged.merged, false)
+  assert.equal(stUnmerged.compareRef, mainBranch)
+  assert.match(logsUnmerged.join('\n'), /1 个未合提交/)
+
+  // 2. Uncommitted change alongside unmerged commit -> dirty (still reports ahead count)
+  await writeFile(path.join(wtPath, 'draft.txt'), 'wip\n')
+  const logsDirty = []
+  const listDirty = await listSuites(space, { log: line => logsDirty.push(line) })
+  const stDirty = listDirty[0].statuses.find(s => s.label === 'web')
+  assert.equal(stDirty.bucket, 'dirty')
+  assert.equal(stDirty.dirty, 1)
+  assert.equal(stDirty.ahead, 1)
+  assert.match(logsDirty.join('\n'), /1 处未提交改动.*1 个未合提交/)
+
+  // 3. Clean working tree and merge branch into mainline -> removable
+  await rm(path.join(wtPath, 'draft.txt'))
+  git(['merge', '--ff-only', 'wt/merge-check'], web)
+  const logsMerged = []
+  const listMerged = await listSuites(space, { log: line => logsMerged.push(line) })
+  const stMerged = listMerged[0].statuses.find(s => s.label === 'web')
+  assert.equal(stMerged.bucket, 'removable')
+  assert.equal(stMerged.ahead, 0)
+  assert.equal(stMerged.merged, true)
+  assert.match(logsMerged.join('\n'), /已合入.*可回收/)
+
+  await removeSuite('merge-check', space, { log: () => {} })
+}))

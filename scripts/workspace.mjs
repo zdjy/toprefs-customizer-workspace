@@ -1919,7 +1919,7 @@ export const PUSH_GUARD_SCRIPT = [
   '  while read -r local_ref local_sha remote_ref remote_sha; do',
   '    [ -n "$local_ref" ] || continue',
   '    if [ "$local_sha" = "$zero" ]; then',
-  '      echo "[ai-workspace] 已拦截：删除远端引用 $remote_ref（确需执行请设 AI_WORKSPACE_ALLOW_FORCE_PUSH=1）" >&2',
+  '      echo "[ai-workspace] 已拦截：删除远端引用 ${remote_ref}（确需执行请设 AI_WORKSPACE_ALLOW_FORCE_PUSH=1）" >&2',
   '      exit 1',
   '    fi',
   '    if [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then',
@@ -1967,9 +1967,14 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
     PRE_PUSH_MARKER,
     'set -e',
     PUSH_GUARD_SCRIPT,
-    'echo "[ai-workspace] 推送前自动校验空间配置与文档链接..."',
-    'npm run check:workspace',
-    'npm run check:content',
+    '# 业务仓没有这些脚本时只做上面的强推拦截，不因缺脚本而阻断推送',
+    'if grep -q \'"check:workspace"\' package.json 2>/dev/null; then',
+    '  echo "[ai-workspace] 推送前自动校验空间配置与文档链接..."',
+    '  npm run check:workspace',
+    'fi',
+    'if grep -q \'"check:content"\' package.json 2>/dev/null; then',
+    '  npm run check:content',
+    'fi',
     '',
   ].join('\n')
   await writeFile(hookPath, script, { mode: 0o755 })
@@ -2027,7 +2032,7 @@ async function main(command) {
     return
   }
   if (command === 'hooks') {
-    await installGitHooks(root, {
+    await installGitHooks(dirs[0] ? path.resolve(dirs[0]) : root, {
       remove: flags.has('--remove'),
       force: flags.has('--force'),
     }, console)
@@ -2056,7 +2061,7 @@ async function main(command) {
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--remove]|start [--fetch]|debt [--json]|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch]|debt [--json]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

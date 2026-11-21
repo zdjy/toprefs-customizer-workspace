@@ -941,9 +941,33 @@ test('pre-push guard blocks history rewrite and ref deletion but lets fast-forwa
   const rewrite = run(`refs/heads/side ${forked} refs/heads/main ${second}\n`)
   assert.equal(rewrite.status, 1, 'non-fast-forward is blocked')
   assert.match(rewrite.stderr, /改写远端历史/)
-  assert.equal(run(`(delete) ${zero} refs/heads/main ${second}\n`).status, 1, 'deletion is blocked')
+  const del = run(`(delete) ${zero} refs/heads/main ${second}\n`)
+  assert.equal(del.status, 1, 'deletion is blocked')
+  assert.match(del.stderr, /删除远端引用 refs\/heads\/main/, 'message names the ref')
   assert.equal(run(`refs/heads/side ${forked} refs/heads/main ${'f'.repeat(40)}\n`).status, 1, 'unknown remote commit is blocked')
   assert.equal(run(`refs/heads/side ${forked} refs/heads/main ${second}\n`, { AI_WORKSPACE_ALLOW_FORCE_PUSH: '1' }).status, 0, 'explicit override passes')
+}))
+
+
+test('installed pre-push hook in a business repo without check scripts allows normal push and blocks force push', async () => fixture(async (temp) => {
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8', stdio: 'pipe' })
+  const remote = path.join(temp, 'remote.git')
+  const work = path.join(temp, 'biz')
+  execFileSync('git', ['init', '-q', '--bare', remote])
+  execFileSync('git', ['init', '-q', '-b', 'main', work])
+  git(work, 'remote', 'add', 'origin', remote)
+  await installGitHooks(work, {}, { log: () => {} })
+  await writeFile(path.join(work, 'package.json'), '{"scripts":{}}')
+  const commit = async (name) => { await writeFile(path.join(work, name), name); git(work, 'add', '.'); git(work, 'commit', '-q', '-m', name) }
+  await commit('a')
+  git(work, 'push', '-q', 'origin', 'main')
+  await commit('b')
+  git(work, 'push', '-q', 'origin', 'main')
+  git(work, 'reset', '-q', '--hard', 'HEAD~1')
+  await commit('c')
+  assert.throws(() => git(work, 'push', '-q', '--force', 'origin', 'main'), /改写远端历史/)
+  assert.throws(() => git(work, 'push', '-q', 'origin', '--delete', 'main'), /删除远端引用/)
+  assert.doesNotThrow(() => execFileSync('git', ['push', '-q', '--force', 'origin', 'main'], { cwd: work, stdio: 'pipe', env: { ...process.env, AI_WORKSPACE_ALLOW_FORCE_PUSH: '1' } }))
 }))
 
 

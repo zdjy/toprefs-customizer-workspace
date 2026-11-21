@@ -25,5 +25,6 @@
 - 已完成和成果位置：本卡登记。v0.2.35（2026-11-21）另吸收第三批：knowledge-lint 多来源调研查反方与问答快照（karpathy-llm-wiki）、提交三段式（ub-mode / tstack `file-pr` / mattpocock `pr`）、跟上进度（pstack `ketchup` / mattpocock `wait-what`）、缺陷先复现（pstack benny）。
 - v0.2.36（2026-11-21）第四批：跨仓进展周报（workspace-pom）、结论核验三态（编码规范 §4）、learn-rule 手动复盘模式、知识治理瘦身（删容量条款、自进化闭环去重，11.1→约10 KB）。「技能写作规范」的描述长度上限 `check:harness` 早已校验（自研 ≤220、外部引入 ≤1000），无需新增；「规则效果评测」仅做了条款去重，未做有无规则的 Agent 行为对比，仍待真实评测。
 - v0.2.37（2026-11-21）第五批：pre-push 钩子增加强推与删远端引用拦截，对所有 Agent 生效，补齐原先仅 Claude Code 读取的 deny 清单缺口（mattpocock `git-guardrails`；普通快进推送钩子无法判断是否被要求，仍由文字规则约束，`--no-verify` 可绕过）；编码规范 §4 增加先红后绿、`code-review` 测试真伪核验增加返回空与修复前失败证据（ub-mode TDD、mattpocock `tdd`）；`grill` 增加可选逻辑原型参考（mattpocock `prototype` 逻辑分支）。
+- v0.2.38（2026-11-21）：pre-push 钩子只在 `package.json` 声明了 `check:workspace` / `check:content` 时才跑检查，`workspace:hooks` 新增 `--dir <仓库路径>` 以便给业务仓安装（钩子在本机 `.git` 内，换机器或重新克隆后需重装）。
 - 刻意未做 / 未实测项 / 已知风险：其余选装项全部未实施。质量量化门禁（重复度、复杂度、变异测试）需新增依赖，须用户逐仓批准，未做；决策日志与 `full-send` 待通宵无人值守的真实需求。
 - 下一步：出现触发条件时，从对应行开始，先读来源技能原文再按本模板约定改编。

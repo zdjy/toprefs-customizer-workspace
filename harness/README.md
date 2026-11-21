@@ -127,7 +127,7 @@ npm run dev
 | 规则 | 出处 | 执行方式 |
 | --- | --- | --- |
 | 不执行强推、硬重置、强制清理、强删分支、清空暂存等破坏性 git 命令 | `.claude/settings.json` | deny 拦截（仅 Claude Code 读取）+ `npm run check:harness` 守护清单 |
-| 不强推、不删除远端分支或标签（对所有 Agent 与手敲命令生效） | `npm run workspace:hooks` 安装的 pre-push 钩子 | `npm run workspace:hooks`（需本机各仓自行启用；`--no-verify` 可绕过，确需强推设 `AI_WORKSPACE_ALLOW_FORCE_PUSH=1`） |
+| 不强推、不删除远端分支或标签（对所有 Agent 与手敲命令生效） | `npm run workspace:hooks` 安装的 pre-push 钩子 | `npm run workspace:hooks`（需本机各仓自行启用，业务仓用 `-- --dir <仓库路径>`，无检查脚本的仓只做拦截；`--no-verify` 可绕过，确需强推设 `AI_WORKSPACE_ALLOW_FORCE_PUSH=1`） |
 | 未经用户要求不推送、不发布、不建远程单据 | 根 `AGENTS.md`「验证与完成」 | 仅文字 |
 | 技能 description 精简、流程技能写明何时不启用、重流程仅手动调用 | 本表 | `npm run check:harness` |
 | 根 `AGENTS.md` 扣除受管工程块后不超过 10 KB | 本表 | `npm run check:harness` |

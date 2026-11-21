@@ -142,6 +142,7 @@ function findPlaintextSecret(raw) {
 
 const REQUIRED_VERIFY_SKILL_SECTIONS = [
   { label: '前置体检（Doctor）', re: /前置体检|\bDoctor\b/i },
+  { label: '隔离启动与驱动方式（Launch/Drive）', re: /启动|驱动|\bLaunch\b|\bDrive\b/i },
   { label: '证据留存（Proof）', re: /证据留存|\bProof\b/i },
   { label: '安全清理（Cleanup）', re: /安全清理|\bCleanup\b/i },
 ]

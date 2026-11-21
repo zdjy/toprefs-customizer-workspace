@@ -1072,12 +1072,14 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
     '环境路径支持 `~/.local/bin` 与 `../business`。',
     '## 1. 前置体检（Doctor）',
     '检查依赖。',
-    '## 2. 功能地图',
+    '## 2. 隔离启动与驱动方式',
+    '从空白临时目录启动并在就绪后用 curl 驱动。',
+    '## 3. 功能地图',
     '- [总览](features/README.md)',
     '- [冒烟](features/01-smoke.md)',
-    '## 3. 证据留存（Proof）',
+    '## 4. 证据留存（Proof）',
     '保存脱敏输出。',
-    '## 4. 安全清理（Cleanup）',
+    '## 5. 安全清理（Cleanup）',
     '停止临时进程，保留证据。',
     '',
   ].join('\n')
@@ -1104,9 +1106,17 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
   // 1. Unregistered project ID
   await assert.rejects(checkVerifySkills(config([]), root), /未对应已登记的业务工程 ID/)
 
-  // 2. Missing Cleanup section in SKILL.md
-  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 4. 安全清理（Cleanup）', '## 4. 备注'))
+  // 2. Missing Cleanup or Launch/Drive section in SKILL.md
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 5. 安全清理（Cleanup）', '## 5. 备注'))
   await assert.rejects(checkVerifySkills(cfg, root), /缺少必备二级章节「安全清理/)
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 2. 隔离启动与驱动方式', '## 2. 备注'))
+  await assert.rejects(checkVerifySkills(cfg, root), /缺少必备二级章节「隔离启动与驱动/)
+  // CLI-style Drive or Launch heading variants are accepted
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 2. 隔离启动与驱动方式', '## 2. 驱动方式（Drive）'))
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('## 2. 隔离启动与驱动方式', '## 1.1 Launch 与就绪判据'))
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
 
   // 3. Leaked personal home path in SKILL.md
   await writeFile(path.join(skillDir, 'SKILL.md'), validSkill + '\n脚本：/Users/alice/work/web/run.sh\n')

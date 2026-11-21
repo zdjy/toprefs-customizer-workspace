@@ -106,15 +106,15 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
-| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、未被正文引用的 reference 资料、术语表缺口嫌疑与所引正文已更新的问答快照 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、原始资料的入链情况（无人引用、仅收录、现行正文引用）、术语表缺口嫌疑与所引正文已更新的问答快照 |
 | `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
-| `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
-| `npm run check:database` | 检查全量/每日 SQL、BaseEntity、简单 SQL、存量兼容及新增表命名、注释、主键、索引和表选项 |
 | `npm run test:harness` | 修改本地引用脚本后 |
 | `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查真实目录、Agent 入口与已有工程契约 |
+
+本页和根 README 中直接给出的 `npm run` 命令由 `check:harness` 对照本仓脚本清单检查。业务工程专属命令请注明目标仓，写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
 
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
@@ -158,12 +158,7 @@ npm run dev
 
 Harness 中选择 **PM · 产品设计技能**，入口为 [.agents/skills/workspace-pm/SKILL.md](../.agents/skills/workspace-pm/SKILL.md)。入口按图表、可维护逻辑和交互原型分别路由 Visual Explainer、Mermaid Diagrams、专用 PM 原型技能（shadcn + Tailwind），并约定当前 workspace 的中文排版、彩色手绘评审风格与组件状态。
 
-外部技能安装在项目 `.agents/skills/`，固定版本、许可与检查范围记录在 [product-design-skills.json](product-design-skills.json)。`CLAUDE.md`（`@AGENTS.md`）与 `.claude/settings.json` 随仓库版本化共享；`.claude/skills` 由 `npm run workspace:init` 在本机自动创建（macOS/Linux 相对软链、Windows 目录联接 Junction），避免跨平台软链失效与两份规则漂移。新会话从本 workspace 启动后可发现；已运行会话按路径读取更新规则。没有修改个人全局技能。
+技能随项目 `.agents/skills/` 分发。`CLAUDE.md`（`@AGENTS.md`）与 `.claude/settings.json` 随仓库版本化共享；`.claude/skills` 由 `npm run workspace:init` 在本机自动创建（macOS/Linux 相对软链、Windows 目录联接 Junction），避免跨平台软链失效与两份规则漂移。新会话从本 workspace 启动后可发现；已运行会话按路径读取更新规则。没有修改个人全局技能。
 需求、文章、课程和技术封面使用项目内[封面技能](../.agents/skills/cover/SKILL.md)。模型依据内容和实际页面自动选择场景、原图、比例、配色与背景，直接生成后检查；不要求用户逐项选择设计参数。当前需求广场按 16:9 生成无字封面。素材、目录与准备脚本随技能保存，不依赖个人全局技能。
 
-
-[产品可视化设计指南](../src/content/01-产品空间/01-产品设计/05-产品可视化设计指南.md) 汇总产物、预览及维护方式。现有图表以 JSON 为唯一编辑源，SVG 和 Mermaid 由 `npm run visuals:render` 一起生成；`npm run check:visuals` 检查两种输出未过期，已接入综合 `check`。这不替代浏览器视觉检查和业务语义评审。
-
-PM 原型默认采用彩色手绘外观，保留 shadcn/ui 组件语义与 Tailwind CSS，独立规范在 `.agents/skills/workspace-pm-prototype/SKILL.md`。当前离线 HTML 使用等价语义组件和实际编译的 Tailwind；业务 Vue 工程沿用现有 shadcn-vue / Reka UI，不为原型切换 React。`npm run prototype:build` 与 `check:prototype` 维护原型源码/派生文件一致性。旧 Fireworks 已移到 `harness/vendor-archive/`，不再作为默认技能发现。
-
-产品详设按任务扩展目录：场景、正常/异常工作流、界面示意、字段与选项、校验、文案、PC/WAP 差异、验收逐项写明。当前有通用规则及 19 个功能专题；图源分别位于业务图和 `detail/sources/diagrams.json`，统一使用 `visuals:render` / `check:visuals`。新增参数待评审，不把静态图或模拟原型当作业务已实现。
+原型按 [PM 原型技能](../.agents/skills/workspace-pm-prototype/SKILL.md) 的步骤生成；图表按 [PM 产品设计技能](../.agents/skills/workspace-pm/SKILL.md) 选择渲染方式。工作空间不提供统一的图表或原型 npm 脚本；生成产物后仍须实际打开检查。

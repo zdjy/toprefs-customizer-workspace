@@ -332,7 +332,7 @@
         ],
         "title": "知识管理指南",
         "topic": "knowledge-governance",
-        "updated": "2026-11-20"
+        "updated": "2026-11-21"
       },
       "headings": [
         "一份主题，一处当前依据",
@@ -364,7 +364,7 @@
           "heading": "保存与发布的区别"
         }
       ],
-      "content_hash": "5ef7201711a46dc4da13d401962a29b7d794762fbf83024ac3d8923caf07536a"
+      "content_hash": "653d4b4b91460b44172397d16c0b80117c64212611366bfb0998ec9380e43f6d"
     },
     {
       "slug": "local-editor",
@@ -384,7 +384,7 @@
         ],
         "title": "本地编辑与媒体",
         "topic": "本地编辑",
-        "updated": "2026-11-19"
+        "updated": "2026-11-21"
       },
       "headings": [
         "连接项目文件夹",
@@ -397,7 +397,7 @@
         "保存与发布的区别"
       ],
       "links": [],
-      "content_hash": "417c03ec9a7cdb80944af5d6e05df201bad0c43de043dc8c7fc862e5dd393dfe"
+      "content_hash": "aa5149c823a436f562f0deb02561631906d0f461b8aa8d5e1ae1c2cf41c91382"
     },
     {
       "slug": "mvp-scope",

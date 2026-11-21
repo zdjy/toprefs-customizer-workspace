@@ -206,6 +206,17 @@ try {
     return { rows: rows.length, textOnly }
   }
   const packageScripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts ?? {}
+  // In these entry guides bare npm run means this workspace; examples for other repos use npm --prefix.
+  function checkGuideCommands(file, raw, scripts) {
+    for (const [index, line] of raw.split(/\r?\n/).entries()) {
+      for (const [, name] of line.matchAll(/\bnpm[ \t]+run[ \t]+([a-zA-Z0-9@][\w.:/@-]*)/g)) {
+        assert(Object.hasOwn(scripts, name), `${file}:${index + 1}：不存在的本仓命令 npm run ${name}；修正文档，其他仓的命令用 npm --prefix <仓库路径> run 标明位置`)
+      }
+    }
+  }
+  assert.throws(() => checkGuideCommands('指南', 'npm run check && npm run missing', { check: '' }), /指南:1.*npm run missing/)
+  checkGuideCommands('指南', 'npm --prefix ../other run external', {})
+  for (const file of ['README.md', 'harness/README.md']) checkGuideCommands(file, readFileSync(new URL(file, root), 'utf8'), packageScripts)
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)
   const sampleTable = '## 规则与执行方式对照\n\n| 规则 | 出处 | 执行方式 |\n| --- | --- | --- |\n'

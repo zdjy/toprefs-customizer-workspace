@@ -615,20 +615,21 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
   }
 
   const isQuerySnapshot = doc => doc.meta?.lifecycle === 'reference' && Array.isArray(doc.meta?.tags) && doc.meta.tags.includes(QUERY_SNAPSHOT_TAG)
+  const referenceUsage = []
   for (const doc of docs) {
     if (doc.meta?.lifecycle !== 'reference' || doc.meta?.kind === 'template' || isQuerySnapshot(doc) || doc.path.startsWith('src/content/08-提示词/')) continue
-    if ((inLinks.get(doc.slug)?.size || 0) === 0) {
-      findings.push({
-        code: 'unreferenced-reference',
-        slug: doc.slug,
-        path: doc.path,
-        title: doc.title,
-        kind: doc.meta.kind,
-        owner: doc.meta.owner,
-        updated: doc.meta.updated,
-        message: '已入库为 reference 原始资料却无任何非归档文档链接，建议通过 knowledge-lint 级联编译进权威正文或评估归档',
-      })
-    }
+    const incoming = [...(inLinks.get(doc.slug) || [])].sort(compare)
+    const citedBy = incoming.filter(slug => {
+      const { lifecycle, kind } = docsBySlug.get(slug).meta
+      return lifecycle === 'current' && kind !== 'overview' && kind !== 'template'
+    })
+    const status = citedBy.length ? 'cited' : incoming.length ? 'listed-only' : 'unlinked'
+    referenceUsage.push({ slug: doc.slug, status, citedBy })
+    if (!citedBy.length) findings.push({
+      code: incoming.length ? 'listed-only-reference' : 'unreferenced-reference',
+      slug: doc.slug, path: doc.path, title: doc.title, owner: doc.meta.owner, kind: doc.meta.kind, updated: doc.meta.updated,
+      message: incoming.length ? `仅被收录（${incoming.join('、')}），未找到现行正文引用；按需核对，不必为消除提示写正文` : '未找到任何非归档文档引用；请按需提炼或保留原稿',
+    })
   }
 
   // Query snapshots are point-in-time answers: never cascade-updated, so flag when a cited authority changed afterwards.
@@ -694,10 +695,11 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
     openDisputed: findings.filter(item => item.code === 'open-disputed').length,
     sourceFidelity: findings.filter(item => item.code === 'source-fidelity-suspect').length,
     unreferencedReference: findings.filter(item => item.code === 'unreferenced-reference').length,
+    listedOnlyReference: findings.filter(item => item.code === 'listed-only-reference').length,
     glossaryGap: findings.filter(item => item.code === 'glossary-gap-suspect').length,
     snapshotStale: findings.filter(item => item.code === 'snapshot-source-stale').length,
   }
-  return { today, staleDays, draftDays, glossaryMinDocs, scanned: currentDocs.length, counts, findings }
+  return { today, staleDays, draftDays, glossaryMinDocs, scanned: currentDocs.length, counts, findings, referenceUsage }
 }
 
 const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
@@ -746,7 +748,8 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     const report = lintKnowledge(catalog, { ...lintOptions, documents })
     if (json) io.log(JSON.stringify(report, null, 2))
     else {
-      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity} · 未消化资料 ${report.counts.unreferencedReference} · 术语表缺口嫌疑 ${report.counts.glossaryGap} · 过时问答快照 ${report.counts.snapshotStale}`)
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity} · 无入链原稿 ${report.counts.unreferencedReference} · 仅收录 ${report.counts.listedOnlyReference} · 术语表缺口嫌疑 ${report.counts.glossaryGap} · 过时问答快照 ${report.counts.snapshotStale}`)
+      for (const ref of report.referenceUsage) if (ref.status === 'cited') io.log(`- [正文引用] ${ref.slug} ← ${ref.citedBy.join('、')}`)
       for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
       if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题、来源字面量待复核、未消化资料、术语表缺口嫌疑或过时问答快照。')
       io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')

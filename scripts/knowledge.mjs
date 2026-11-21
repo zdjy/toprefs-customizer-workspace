@@ -511,6 +511,8 @@ function extractGlossaryIdentifierCandidates(rawBody) {
   return seen
 }
 
+export const QUERY_SNAPSHOT_TAG = '问答快照'
+
 export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossaryMinDocs = 3, today = new Date().toISOString().slice(0, 10), documents = null } = {}) {
   if (!Number.isInteger(staleDays) || staleDays < 0) throw new Error('staleDays 必须为非负整数')
   if (!Number.isInteger(draftDays) || draftDays < 0) throw new Error('draftDays 必须为非负整数')
@@ -612,8 +614,9 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
     }
   }
 
+  const isQuerySnapshot = doc => doc.meta?.lifecycle === 'reference' && Array.isArray(doc.meta?.tags) && doc.meta.tags.includes(QUERY_SNAPSHOT_TAG)
   for (const doc of docs) {
-    if (doc.meta?.lifecycle !== 'reference' || doc.meta?.kind === 'template' || doc.path.startsWith('src/content/08-提示词/')) continue
+    if (doc.meta?.lifecycle !== 'reference' || doc.meta?.kind === 'template' || isQuerySnapshot(doc) || doc.path.startsWith('src/content/08-提示词/')) continue
     if ((inLinks.get(doc.slug)?.size || 0) === 0) {
       findings.push({
         code: 'unreferenced-reference',
@@ -624,6 +627,28 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
         owner: doc.meta.owner,
         updated: doc.meta.updated,
         message: '已入库为 reference 原始资料却无任何非归档文档链接，建议通过 knowledge-lint 级联编译进权威正文或评估归档',
+      })
+    }
+  }
+
+  // Query snapshots are point-in-time answers: never cascade-updated, so flag when a cited authority changed afterwards.
+  for (const doc of docs.filter(isQuerySnapshot)) {
+    if (!isKnowledgeDate(doc.meta?.updated)) continue
+    const changed = [...new Set((doc.links || []).filter(link => link.type === 'document' && link.slug && link.slug !== doc.slug).map(link => link.slug))]
+      .map(slug => docsBySlug.get(slug))
+      .filter(target => target && target.meta?.lifecycle !== 'archived' && isKnowledgeDate(target.meta?.updated) && target.meta.updated > doc.meta.updated)
+      .map(target => `${target.slug}（updated=${target.meta.updated}）`)
+      .sort(compare)
+    if (changed.length) {
+      findings.push({
+        code: 'snapshot-source-stale',
+        slug: doc.slug,
+        path: doc.path,
+        title: doc.title,
+        owner: doc.meta.owner,
+        updated: doc.meta.updated,
+        sources: changed,
+        message: `问答快照引用的正文在快照之后有实质更新：${changed.join('、')}；快照只代表当时结论，请复核后另存新快照或归档本快照，不要改写旧快照`,
       })
     }
   }
@@ -670,6 +695,7 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
     sourceFidelity: findings.filter(item => item.code === 'source-fidelity-suspect').length,
     unreferencedReference: findings.filter(item => item.code === 'unreferenced-reference').length,
     glossaryGap: findings.filter(item => item.code === 'glossary-gap-suspect').length,
+    snapshotStale: findings.filter(item => item.code === 'snapshot-source-stale').length,
   }
   return { today, staleDays, draftDays, glossaryMinDocs, scanned: currentDocs.length, counts, findings }
 }
@@ -677,7 +703,7 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
 const help = `知识治理工具（本地读取 src/content，不依赖网络；未安装前端依赖时自动启用原生解析）
   npm run knowledge:catalog                      校验并生成稳定机器目录
   npm run check:knowledge                        校验元数据、权威唯一性、替代关系及目录漂移
-  npm run knowledge:lint                         只读巡检孤儿文档、超期未复核、停滞草稿、标注块、来源字面量、未消化资料与术语表缺口嫌疑
+  npm run knowledge:lint                         只读巡检孤儿文档、超期未复核、停滞草稿、标注块、来源字面量、未消化资料、术语表缺口嫌疑与过时问答快照
   npm run knowledge:query -- 角色                 默认只检索 current，匹配标题、标签、描述和正文
   npm run knowledge:query -- --lifecycle all      包含计划、参考和归档
   npm run knowledge:query -- --status 待评审 --kind spec --json
@@ -720,9 +746,9 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
     const report = lintKnowledge(catalog, { ...lintOptions, documents })
     if (json) io.log(JSON.stringify(report, null, 2))
     else {
-      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity} · 未消化资料 ${report.counts.unreferencedReference} · 术语表缺口嫌疑 ${report.counts.glossaryGap}`)
+      io.log(`已巡检 ${report.scanned} 篇 current 文档（基准日期 ${report.today}）：孤儿文档 ${report.counts.orphan} · 超期未复核 ${report.counts.stale} · 停滞草稿 ${report.counts.stalledDraft} · AI 套话嫌疑 ${report.counts.aiSlop} · 标注块格式错误 ${report.counts.statusBlockMalformed} · 未关闭分歧 ${report.counts.openDisputed} · 来源字面量待复核 ${report.counts.sourceFidelity} · 未消化资料 ${report.counts.unreferencedReference} · 术语表缺口嫌疑 ${report.counts.glossaryGap} · 过时问答快照 ${report.counts.snapshotStale}`)
       for (const item of report.findings) io.log(`- [${item.code}] ${item.path}（${item.title}，owner=${item.owner}，updated=${item.updated}）：${item.message}`)
-      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题、来源字面量待复核、未消化资料或术语表缺口嫌疑项。')
+      if (!report.findings.length) io.log('未发现结构级孤儿页、超期未复核、长期停滞草稿、高频 AI 套话、标注块问题、来源字面量待复核、未消化资料、术语表缺口嫌疑或过时问答快照。')
       io.log('本巡检为只读诊断，不替代跨文档语义矛盾审查；深度巡检可使用 knowledge-lint 技能。')
     }
     return report

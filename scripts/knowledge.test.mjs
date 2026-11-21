@@ -195,7 +195,7 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
   const { catalog, documents } = createKnowledgeCatalog(files)
   const report = lintKnowledge(catalog, { staleDays: 90, draftDays: 30, today: '2026-11-20', documents })
   assert.equal(report.scanned, 5)
-  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0 })
+  assert.deepEqual(report.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0, snapshotStale: 0 })
   assert.deepEqual(report.findings.map(item => [item.code, item.slug]), [
     ['orphan-current', 'orphan-stale-draft'],
     ['stale-current', 'orphan-stale-draft'],
@@ -210,7 +210,7 @@ test('lintKnowledge detects orphan current docs, stale updates, stalled drafts a
     const logs = [], errs = [], io = { log: value => logs.push(value), error: value => errs.push(value) }
     await runKnowledgeCli(['lint', '--root', root, '--stale-days', '90', '--draft-days', '30', '--today', '2026-11-20', '--json'], io, { forceHeadless: true })
     const parsed = JSON.parse(logs[0])
-    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0 })
+    assert.deepEqual(parsed.counts, { total: 4, orphan: 1, stale: 1, stalledDraft: 1, aiSlop: 1, statusBlockMalformed: 0, openDisputed: 0, sourceFidelity: 0, unreferencedReference: 0, glossaryGap: 0, snapshotStale: 0 })
     assert.equal(errs.length, 0)
     await assert.rejects(runKnowledgeCli(['lint', '--stale-days', 'abc'], io), /非负整数/)
     await assert.rejects(runKnowledgeCli(['lint', '--today', '2026-02-30'], io), /YYYY-MM-DD/)
@@ -282,4 +282,25 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge reports undigeste
   const withoutGlossary = createKnowledgeCatalog(Object.fromEntries(Object.entries(files).filter(([name]) => name !== 'glossary.md')), { forceHeadless })
   assert.equal(lintKnowledge(withoutGlossary.catalog, { today: '2026-11-20', documents: withoutGlossary.documents }).counts.glossaryGap, 0)
   await assert.rejects(runKnowledgeCli(['lint', '--glossary-min-docs', '0']), /正整数/)
+})
+
+for (const forceHeadless of [false, true]) test(`lintKnowledge flags query snapshots whose cited authorities changed later, and exempts them from undigested-reference (headless=${forceHeadless})`, () => {
+  const nav = document('nav', { kind: 'overview', topic: 'nav', updated: '2026-11-01' }, '## 入口\n[规则](rule.md) [定价](price.md)\n')
+  const rule = document('rule', { topic: 'rule', updated: '2026-11-15' }, '## 规则\n正文。\n')
+  const price = document('price', { topic: 'price', updated: '2026-11-05' }, '## 定价\n正文。\n')
+  const snapshot = (slug, updated, body) => document(slug, { lifecycle: 'reference', kind: 'record', topic: slug, tags: ['问答快照'], updated }, body)
+  const files = {
+    'nav.md': nav,
+    'rule.md': rule,
+    'price.md': price,
+    'stale.md': snapshot('stale-snap', '2026-11-10', '## 回答\n依据 [规则](rule.md) 与 [定价](price.md)。\n'),
+    'fresh.md': snapshot('fresh-snap', '2026-11-16', '## 回答\n依据 [规则](rule.md)。\n'),
+    'plain.md': document('plain-ref', { lifecycle: 'reference', kind: 'record', topic: 'plain', updated: '2026-11-01' }, '## 原文\n[规则](rule.md)\n'),
+  }
+  const { catalog, documents } = createKnowledgeCatalog(files, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-20', documents })
+  const pick = code => report.findings.filter(item => item.code === code)
+  assert.deepEqual(pick('snapshot-source-stale').map(item => [item.slug, item.sources]), [['stale-snap', ['rule（updated=2026-11-15）']]])
+  assert.equal(report.counts.snapshotStale, 1)
+  assert.deepEqual(pick('unreferenced-reference').map(item => item.slug), ['plain-ref'])
 })

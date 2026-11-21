@@ -64,6 +64,9 @@ npm run dev
 | 整仓体检 / 找可删代码与无测试高风险点 | [code-review](../.agents/skills/code-review/SKILL.md) 模式 B | 一次性只读报告，每条附 `文件:行` 与证据等级，不改代码 |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
 | 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
+| 调研一个主题并沉淀 / 把某个回答存下来 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) 多来源调研 / 问答快照 | 核心结论必查反方、逐篇串行编译；快照只新建不合并，所引正文变化由 `knowledge:lint` 提示 |
+| 修业务仓缺陷 | [task-intake](../.agents/skills/task-intake/SKILL.md) + `verify-<工程id>` | 先按复验手册在真实应用复现留证，再四步排障，修后同路径复验 |
+| 用户回来问进展 / 说没看懂 | [知识治理规则「跟上进度」](rules/knowledge-governance.md#跟上进度) | 大白话说清变化 + 「等你决定」清单 |
 
 ## 任务闭环
 
@@ -102,7 +105,7 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
-| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、未被正文引用的 reference 资料与术语表缺口嫌疑 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、未被正文引用的 reference 资料、术语表缺口嫌疑与所引正文已更新的问答快照 |
 | `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run check:engineering` | 校验当前架构的工程契约、正文与知识关联，不读取个人配置 |
@@ -134,6 +137,10 @@ npm run dev
 | 设计、接口、部署契约变更同步权威正文 | [知识治理规则](rules/knowledge-governance.md) | 仅文字（`workspace:check` 只拦截服务漏记与端口漂移） |
 | 不吞错、解释魔法数字、测试测行为 | [通用编码规范](rules/coding-standards.md) §3–4 | 仅文字（业务仓 Lint 与测试可兜底） |
 | 交付关键结论标注证据等级，安全性依赖的事实至少到 ④ 级 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
+| 问答快照只新建不改写，所引正文更新后复核 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | `npm run knowledge:lint`（只报告） |
+| 调研核心结论先查反方证据 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | 仅文字 |
+| 提交与 PR 说明写清为什么 / 改了什么 / 怎么证明 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
+| 缺陷先按复验手册复现再修 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 仅文字 |
 
 ## 为另一个项目复制模板
 

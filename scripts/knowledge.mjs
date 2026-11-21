@@ -644,13 +644,35 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
     })
   }
 
-  // Query snapshots are point-in-time answers: never cascade-updated, so flag when a cited authority changed afterwards.
+  // Query snapshots are point-in-time answers: never cascade-updated, so flag when a cited authority changed or was archived/superseded.
+  const resolveSuccessor = slug => {
+    const seen = new Set([slug])
+    let current = docsBySlug.get(slug)
+    let latest = ''
+    while (current && text(current.meta?.superseded_by)) {
+      const nextSlug = current.meta.superseded_by.trim()
+      if (seen.has(nextSlug)) break
+      seen.add(nextSlug)
+      latest = nextSlug
+      current = docsBySlug.get(nextSlug)
+    }
+    return latest
+  }
   for (const doc of docs.filter(isQuerySnapshot)) {
     if (!isKnowledgeDate(doc.meta?.updated)) continue
     const changed = [...new Set((doc.links || []).filter(link => link.type === 'document' && link.slug && link.slug !== doc.slug).map(link => link.slug))]
       .map(slug => docsBySlug.get(slug))
-      .filter(target => target && target.meta?.lifecycle !== 'archived' && isKnowledgeDate(target.meta?.updated) && target.meta.updated > doc.meta.updated)
-      .map(target => `${target.slug}（updated=${target.meta.updated}）`)
+      .filter(Boolean)
+      .flatMap(target => {
+        if (target.meta?.lifecycle === 'archived') {
+          const successor = resolveSuccessor(target.slug)
+          return [successor ? `${target.slug}（已归档，替代文档：${successor}）` : `${target.slug}（已归档）`]
+        }
+        if (isKnowledgeDate(target.meta?.updated) && target.meta.updated > doc.meta.updated) {
+          return [`${target.slug}（updated=${target.meta.updated}）`]
+        }
+        return []
+      })
       .sort(compare)
     if (changed.length) {
       findings.push({
@@ -661,7 +683,7 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
         owner: doc.meta.owner,
         updated: doc.meta.updated,
         sources: changed,
-        message: `问答快照引用的正文在快照之后有实质更新：${changed.join('、')}；快照只代表当时结论，请复核后另存新快照或归档本快照，不要改写旧快照`,
+        message: `问答快照引用的正文已更新或归档：${changed.join('、')}；快照只代表当时结论，请复核后另存新快照或归档本快照，不要改写旧快照`,
       })
     }
   }

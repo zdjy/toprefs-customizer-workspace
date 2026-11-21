@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/media-dimensions.mjs --ensure
       - run: npm run check:workspace
       - run: npm run test:harness
       - run: npm run check:harness

@@ -106,7 +106,7 @@ npm run dev
 | 命令 | 使用时机 |
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
-| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、原始资料的入链情况（无人引用、仅收录、现行正文引用）、术语表缺口嫌疑与所引正文已更新的问答快照 |
+| `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、原始资料的入链情况（无人引用、仅收录、现行正文引用）、术语表缺口嫌疑与所引正文已更新或归档替代的问答快照 |
 | `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run test:harness` | 修改本地引用脚本后 |

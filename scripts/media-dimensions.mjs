@@ -75,6 +75,15 @@ export async function checkMediaManifest(workspaceRoot = process.cwd()) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check')
-  const { count } = check ? await checkMediaManifest(process.cwd()) : await generateMediaManifest(process.cwd())
-  console.log(`${check ? 'Verified' : 'Generated'} intrinsic sizes for ${count} PNG/SVG assets.`)
+  const ensure = process.argv.includes('--ensure')
+  if (check) {
+    const { count } = await checkMediaManifest(process.cwd())
+    console.log(`Verified intrinsic sizes for ${count} PNG/SVG assets.`)
+  } else if (ensure) {
+    const created = await ensureMediaManifest(process.cwd())
+    console.log(created ? 'Generated missing media dimensions manifest.' : 'Media dimensions manifest already present (unchanged).')
+  } else {
+    const { count } = await generateMediaManifest(process.cwd())
+    console.log(`Generated intrinsic sizes for ${count} PNG/SVG assets.`)
+  }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
-import { parse as parseYaml } from 'yaml'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { parseDocument } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
 import { BUILTIN_SKILLS } from './template-sync.mjs'
 import { createServer } from 'vite'
@@ -148,20 +148,32 @@ try {
   ])
   // Heavy, explicitly requested flows stay out of auto-invocation (Agents without the field ignore it safely).
   const manualOnlySkills = new Set(['cover', 'create-verify-skill', 'repo-onboard', 'spec-dev', 'verify-workspace'])
-  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary, manualOnly = false }) {
+  function parseSkillFrontmatter(name, raw) {
     const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
     assert(match, `${name} 技能缺少 YAML frontmatter`)
-    const meta = parseYaml(match[1])
-    assert.equal(meta?.name, name, `${name} 技能 frontmatter.name 与目录名不一致`)
+    const doc = parseDocument(match[1], { strict: true, uniqueKeys: true })
+    assert.equal(
+      doc.errors.length,
+      0,
+      `${name} 技能 YAML frontmatter 解析失败（含冒号空格等特殊字符的值请加引号）：${doc.errors[0]?.message.split('\n')[0]}`,
+    )
+    const meta = doc.toJS()
+    assert(meta && typeof meta === 'object' && !Array.isArray(meta), `${name} 技能 frontmatter 必须为 YAML 键值对象`)
+    assert.equal(meta.name, name, `${name} 技能 frontmatter.name 与目录名不一致`)
+    const desc = typeof meta.description === 'string' ? meta.description.trim() : ''
+    assert(desc.length > 0, `${name} 技能缺少 description`)
+    return { meta, desc }
+  }
+  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary, manualOnly = false }) {
+    const { meta, desc } = parseSkillFrontmatter(name, raw)
     if (manualOnly) assert.equal(meta?.['disable-model-invocation'], true, `${name} 属于仅手动调用的重流程技能，frontmatter 须加 disable-model-invocation: true`)
     else assert.notEqual(meta?.['disable-model-invocation'], true, `${name} 不在手动调用清单，勿加 disable-model-invocation（如确需手动化，先登记到 check-harness 的 manualOnlySkills）`)
-    const desc = typeof meta?.description === 'string' ? meta.description.trim() : ''
-    assert(desc.length > 0, `${name} 技能缺少 description`)
     assert(desc.length <= maxLen, `${name} 技能 description 过长（${desc.length} > ${maxLen}），请精简常驻上下文指针`)
     if (requireNegativeBoundary) {
       assert.match(desc, /(不启用|不用于|不替代|不自动启用|不承担)/, `${name} 流程编排技能 description 须明示负触发边界（何时不启用）`)
     }
   }
+  const builtinSkillSet = new Set(BUILTIN_SKILLS)
   for (const name of BUILTIN_SKILLS) {
     const raw = readFileSync(new URL(`.agents/skills/${name}/SKILL.md`, root), 'utf8')
     assertSkillPointer(name, raw, {
@@ -170,6 +182,15 @@ try {
       manualOnly: manualOnlySkills.has(name),
     })
   }
+  // Strictly parse YAML frontmatter for project-owned skills (e.g. verify-*) so unquoted colons never silently break registration.
+  for (const entry of readdirSync(new URL('.agents/skills/', root), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || builtinSkillSet.has(entry.name)) continue
+    const skillFile = new URL(`.agents/skills/${entry.name}/SKILL.md`, root)
+    if (!statSync(skillFile, { throwIfNoEntry: false })?.isFile()) continue
+    parseSkillFrontmatter(entry.name, readFileSync(skillFile, 'utf8'))
+  }
+  assert.throws(() => parseSkillFrontmatter('demo', '---\nname: demo\ndescription: 复验 demo: 包含登录\n---\nbody'), /YAML frontmatter 解析失败/)
+  assert.throws(() => parseSkillFrontmatter('demo', '---\nname: demo\ndescription: a\ndescription: b\n---\nbody'), /YAML frontmatter 解析失败/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false, manualOnly: true }), /disable-model-invocation: true/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\ndisable-model-invocation: true\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /手动调用清单/)
   // Baseline guardrail: history-destroying git commands are denied at the tool layer (plain push stays rule-governed).

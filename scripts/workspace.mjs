@@ -326,86 +326,120 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       }
     }
 
-    if (process.platform !== 'win32' && scriptModes.size) {
-      const INTERPRETER_RE = /^(?:sh|bash|zsh|dash|ksh|fish|python(?:\d+(?:\.\d+)*)?|node|deno|bun|ruby|perl|pwsh|powershell|source|\.)$/i
-      const escapedSkill = skillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const skillPrefixRe = new RegExp(`^(?:\\.\\/)?\\.agents\\/skills\\/${escapedSkill}\\/scripts\\/([^/\\s"'` + '`' + `]+)$`)
-      const parseDirectSegment = (segment, { allowBare, allowParent }) => {
-        let rest = segment.trim().replace(/^\$\s+/, '')
-        if (!rest || rest.startsWith('#')) return null
-        let hadEnv = false
-        while (true) {
-          const envMatch = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s]*)\s+/)
-          if (envMatch) { hadEnv = true; rest = rest.slice(envMatch[0].length); continue }
-          const wrapMatch = rest.match(/^(?:exec|time|nohup|sudo|env)\s+(?:-[^\s]+\s+)*/)
-          if (wrapMatch) { rest = rest.slice(wrapMatch[0].length); continue }
+    const INTERPRETER_RE = /^(?:sh|bash|zsh|dash|ksh|fish|python(?:\d+(?:\.\d+)*)?|node|deno|bun|ruby|perl|pwsh|powershell|source|\.)$/i
+    const escapedSkill = skillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const skillPrefixRe = new RegExp(`^(?:\\.\\/)?\\.agents\\/skills\\/${escapedSkill}\\/scripts\\/([^/\\s"'` + '`' + `]+)$`)
+    const PLACEHOLDER_RE = /[<>$*?{}]/
+    const matchSkillScriptToken = (token, { allowBare, allowParent }) => {
+      if (!token || PLACEHOLDER_RE.test(token)) return null
+      let m = token.match(/^\.\/scripts\/([^/\s"'`]+)$/)
+      if (m) return { scriptName: m[1], invocation: token, explicit: true }
+      if (allowParent) {
+        m = token.match(/^\.\.\/scripts\/([^/\s"'`]+)$/)
+        if (m) return { scriptName: m[1], invocation: token, explicit: true }
+      }
+      m = token.match(skillPrefixRe)
+      if (m) return { scriptName: m[1], invocation: token, explicit: true }
+      if (allowBare) {
+        m = token.match(/^scripts\/([^/\s"'`]+)$/)
+        if (m) return { scriptName: m[1], invocation: token, explicit: false }
+      }
+      return null
+    }
+    const parseScriptSegment = (segment, { allowBareDirect, allowBareInterpreter, allowParent }) => {
+      let rest = segment.trim().replace(/^\$\s+/, '')
+      if (!rest || rest.startsWith('#')) return null
+      let hadEnv = false
+      while (true) {
+        const envMatch = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s]*)\s+/)
+        if (envMatch) { hadEnv = true; rest = rest.slice(envMatch[0].length); continue }
+        const wrapMatch = rest.match(/^(?:exec|time|nohup|sudo|env)\s+(?:-[^\s]+\s+)*/)
+        if (wrapMatch) { rest = rest.slice(wrapMatch[0].length); continue }
+        break
+      }
+      const tokens = rest.split(/\s+/).map(t => t.replace(/^["']|["']$/g, '')).filter(Boolean)
+      if (!tokens.length) return null
+      const firstToken = tokens[0]
+      if (INTERPRETER_RE.test(path.basename(firstToken))) {
+        const isBareInterpreter = !/[\\/]/.test(firstToken)
+        let argToken = null
+        for (let i = 1; i < tokens.length; i++) {
+          const tok = tokens[i]
+          if (tok === '--') { argToken = tokens[i + 1] || null; break }
+          if (/^-[cm]$/.test(tok)) return null
+          if (tok.startsWith('-')) continue
+          argToken = tok
           break
         }
-        const firstToken = (rest.split(/\s+/)[0] || '').replace(/^["']|["']$/g, '')
-        if (!firstToken) return null
-        if (INTERPRETER_RE.test(path.basename(firstToken))) return null
-        let m = firstToken.match(/^\.\/scripts\/([^/\s"'`]+)$/)
-        if (!m && allowParent) m = firstToken.match(/^\.\.\/scripts\/([^/\s"'`]+)$/)
-        if (!m) m = firstToken.match(skillPrefixRe)
-        if (!m && (allowBare || hadEnv)) m = firstToken.match(/^scripts\/([^/\s"'`]+)$/)
-        if (!m || !scriptModes.has(m[1])) return null
-        return { scriptName: m[1], invocation: firstToken }
+        const hit = matchSkillScriptToken(argToken, { allowBare: allowBareInterpreter && isBareInterpreter, allowParent })
+        if (!hit) return null
+        return { ...hit, direct: false, checkMissing: hit.explicit || !allowParent }
       }
-      const collectDirectInvocations = (raw, allowParent) => {
-        const found = []
-        const lines = String(raw || '').split(/\r?\n/)
-        let fence = null
-        let fenceLang = ''
-        const nonFenceLines = []
-        for (const line of lines) {
-          if (!fence) {
-            const open = line.match(/^\s{0,3}(`{3,}|~{3,})\s*([^\s]*)/)
-            if (open) { fence = { ch: open[1][0], len: open[1].length }; fenceLang = (open[2] || '').toLowerCase(); continue }
-            nonFenceLines.push(line)
-          } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
-            fence = null
-            fenceLang = ''
-          } else if (!fenceLang || /^(?:sh|bash|zsh|shell|console)$/.test(fenceLang)) {
-            for (const seg of line.split(/&&|\|\||[;|]/)) {
-              const hit = parseDirectSegment(seg, { allowBare: true, allowParent })
-              if (hit) found.push(hit)
-            }
-          }
-        }
-        const prose = nonFenceLines.join('\n')
-        const inlineCodeRe = /(`+)([^`\r\n]+)\1/g
-        let codeMatch
-        while ((codeMatch = inlineCodeRe.exec(prose)) !== null) {
-          for (const seg of codeMatch[2].split(/&&|\|\||[;|]/)) {
-            const hit = parseDirectSegment(seg, { allowBare: false, allowParent })
+      const hit = matchSkillScriptToken(firstToken, { allowBare: allowBareDirect || hadEnv, allowParent })
+      if (!hit) return null
+      return { ...hit, direct: true, checkMissing: hit.explicit || !allowParent }
+    }
+    const collectScriptInvocations = (raw, allowParent) => {
+      const found = []
+      const lines = String(raw || '').split(/\r?\n/)
+      let fence = null
+      let fenceLang = ''
+      const nonFenceLines = []
+      for (const line of lines) {
+        if (!fence) {
+          const open = line.match(/^\s{0,3}(`{3,}|~{3,})\s*([^\s]*)/)
+          if (open) { fence = { ch: open[1][0], len: open[1].length }; fenceLang = (open[2] || '').toLowerCase(); continue }
+          nonFenceLines.push(line)
+        } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
+          fence = null
+          fenceLang = ''
+        } else if (!fenceLang || /^(?:sh|bash|zsh|shell|console)$/.test(fenceLang)) {
+          for (const seg of line.split(/&&|\|\||[;|]/)) {
+            const hit = parseScriptSegment(seg, { allowBareDirect: true, allowBareInterpreter: !allowParent, allowParent })
             if (hit) found.push(hit)
           }
         }
-        const plainProse = prose
-          .replace(/(`+)[^`\r\n]+\1/g, ' ')
-          .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
-        const plainDirectRe = new RegExp(`(?:^|[\\s(\"'（【；;])((?:\\.\\/|\\.\\.\\/)?(?:\\.agents\\/skills\\/${escapedSkill}\\/)?scripts\\/[^/\\s\"'\\)\\]）】；;,。]+)`, 'g')
-        let pm
-        while ((pm = plainDirectRe.exec(plainProse)) !== null) {
-          const token = pm[1]
-          if (!token.startsWith('./') && !token.startsWith('../')) continue
-          const before = plainProse.slice(0, pm.index).trimEnd().split(/\s+/).pop() || ''
-          if (INTERPRETER_RE.test(path.basename(before))) continue
-          const hit = parseDirectSegment(token, { allowBare: false, allowParent })
+      }
+      const prose = nonFenceLines.join('\n')
+      const inlineCodeRe = /(`+)([^`\r\n]+)\1/g
+      let codeMatch
+      while ((codeMatch = inlineCodeRe.exec(prose)) !== null) {
+        for (const seg of codeMatch[2].split(/&&|\|\||[;|]/)) {
+          const hit = parseScriptSegment(seg, { allowBareDirect: false, allowBareInterpreter: !allowParent, allowParent })
           if (hit) found.push(hit)
         }
-        return found
       }
-      const docsToCheck = [
-        { label: 'SKILL.md', raw: skillRaw, allowParent: false },
-        ...await Promise.all(featureDocs.map(async docEntry => ({
-          label: `features/${docEntry.name}`,
-          raw: await readFile(path.join(featuresDir, docEntry.name), 'utf8'),
-          allowParent: true,
-        }))),
-      ]
-      for (const doc of docsToCheck) {
-        for (const { scriptName, invocation } of collectDirectInvocations(doc.raw, doc.allowParent)) {
+      const plainProse = prose
+        .replace(/(`+)[^`\r\n]+\1/g, ' ')
+        .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
+      const plainDirectRe = new RegExp(`(?:^|[\\s(\"'（【；;])((?:\\.\\/|\\.\\.\\/)?(?:\\.agents\\/skills\\/${escapedSkill}\\/)?scripts\\/[^/\\s\"'\\)\\]）】；;,。]+)`, 'g')
+      let pm
+      while ((pm = plainDirectRe.exec(plainProse)) !== null) {
+        const token = pm[1]
+        if (!token.startsWith('./') && !token.startsWith('../')) continue
+        const before = plainProse.slice(0, pm.index).trimEnd().split(/\s+/).pop() || ''
+        const hit = matchSkillScriptToken(token, { allowBare: false, allowParent })
+        if (hit) found.push({ ...hit, direct: !INTERPRETER_RE.test(path.basename(before)), checkMissing: true })
+      }
+      return found
+    }
+    const docsToCheck = [
+      { label: 'SKILL.md', raw: skillRaw, allowParent: false },
+      ...await Promise.all(featureDocs.map(async docEntry => ({
+        label: `features/${docEntry.name}`,
+        raw: await readFile(path.join(featuresDir, docEntry.name), 'utf8'),
+        allowParent: true,
+      }))),
+    ]
+    for (const doc of docsToCheck) {
+      for (const { scriptName, invocation, direct, checkMissing } of collectScriptInvocations(doc.raw, doc.allowParent)) {
+        if (!scriptModes.has(scriptName)) {
+          if (checkMissing) {
+            throw new Error(`复验技能 ${skillName}/${doc.label} 调用了不存在的脚本 ${invocation}（缺少 scripts/${scriptName}）`)
+          }
+          continue
+        }
+        if (process.platform !== 'win32' && direct) {
           const mode = scriptModes.get(scriptName)
           if ((mode & 0o111) === 0) {
             throw new Error(`复验技能 ${skillName}/${doc.label} 以直接执行方式调用了 ${invocation}，但 scripts/${scriptName} 缺少可执行权限（请执行 chmod +x 或在手册中改为显式解释器调用如 sh scripts/${scriptName}）`)

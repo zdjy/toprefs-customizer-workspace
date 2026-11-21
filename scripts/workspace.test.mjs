@@ -1379,3 +1379,76 @@ test('checkVerifySkills enforces execute permission only when manuals invoke scr
   await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '```sh\nsh scripts/smoke.sh\n```\n')
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))
+
+test('media-dimensions --ensure creates missing manifest without overwriting stale ones', async () => fixture(async (_temp, root) => {
+  await mkdir(path.join(root, 'public/media'), { recursive: true })
+  await writeFile(path.join(root, 'public/media/sample.svg'), '<svg width="80" height="40"></svg>\n')
+  const manifestPath = path.join(root, 'src/generated/media-dimensions.json')
+  const scriptPath = fileURLToPath(new URL('./media-dimensions.mjs', import.meta.url))
+
+  const ensureCreated = spawnSync(process.execPath, [scriptPath, '--ensure'], { cwd: root, encoding: 'utf8' })
+  assert.equal(ensureCreated.status, 0, ensureCreated.stderr)
+  assert.deepEqual(JSON.parse(await readFile(manifestPath, 'utf8')), { './media/sample.svg': { width: 80, height: 40 } })
+  const checkFresh = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
+  assert.equal(checkFresh.status, 0, checkFresh.stderr)
+
+  await writeFile(manifestPath, '{}\n')
+  const ensureExisting = spawnSync(process.execPath, [scriptPath, '--ensure'], { cwd: root, encoding: 'utf8' })
+  assert.equal(ensureExisting.status, 0, ensureExisting.stderr)
+  assert.equal(await readFile(manifestPath, 'utf8'), '{}\n')
+  const checkStale = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
+  assert.notEqual(checkStale.status, 0)
+  assert.match(checkStale.stderr, /stale/i)
+}))
+
+test('checkVerifySkills rejects missing or misspelled invoked scripts without false-positiving business repo scripts', async () => fixture(async (_temp, root) => {
+  const cfg = config([{ id: 'web', name: 'Web', path: '../business' }])
+  const skillDir = path.join(root, '.agents/skills/verify-web')
+  await mkdir(path.join(skillDir, 'features'), { recursive: true })
+  const baseSkill = [
+    '---',
+    'name: verify-web',
+    'description: Web 复验',
+    '---',
+    '# verify-web',
+    '## 前置体检（Doctor）',
+    '## 隔离启动与驱动方式（Launch/Drive）',
+    '## 证据留存（Proof）',
+    '## 安全清理（Cleanup）',
+  ].join('\n') + '\n'
+  const baseFeature = '## 子功能\n- a\n## 用户视角入口\n- /\n## 驱动与验收步骤\n- ok\n## Gotchas\n- 无\n'
+  await writeFile(path.join(skillDir, 'features/README.md'), '- [冒烟](01-smoke.md)\n')
+
+  // Even when scripts/ directory does not exist at all, explicit invocation must fail
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `bash .agents/skills/verify-web/scripts/missing.sh`\n')
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature)
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md.*不存在.*missing\.sh/)
+
+  await mkdir(path.join(skillDir, 'scripts'), { recursive: true })
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/bin/sh\necho ok\n')
+  await chmod(path.join(skillDir, 'scripts/doctor.sh'), 0o755)
+
+  // Misspelled direct execution ./scripts/doctro.sh must fail
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `./scripts/doctro.sh`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md.*不存在.*doctro\.sh/)
+
+  // Misspelled interpreter invocation sh scripts/doctro.sh in SKILL.md must fail
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `sh scripts/doctro.sh`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md.*不存在.*doctro\.sh/)
+
+  // Misspelled interpreter invocation in features/*.md must fail for ../scripts/ and .agents/skills/verify-web/scripts/
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `sh scripts/doctor.sh`\n')
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '- 执行 `bash -e ../scripts/missing.sh`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md.*不存在.*missing\.sh/)
+
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '- 执行 `../repo/.venv/bin/python .agents/skills/verify-web/scripts/missing.py`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md.*不存在.*missing\.py/)
+
+  // Business-repo bare script invocation, placeholder examples, and plain prose mentions must NOT false-positive
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + [
+    '- 业务仓脚本：`PUB_API_BASE=http://127.0.0.1:2104 .venv/bin/python scripts/workbench_smoke.py`',
+    '- 占位示例：`./scripts/<脚本名>.sh`',
+    '- 普通说明：日志输出见 scripts/output.log。',
+  ].join('\n') + '\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+}))

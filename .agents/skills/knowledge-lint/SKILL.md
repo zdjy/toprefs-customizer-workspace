@@ -31,7 +31,7 @@ description: 面向知识空间的原始资料级联编译（Ingest）与知识�
 
 - 新建一篇 `lifecycle: reference`、`kind: record`、`tags` 含 `问答快照` 的文档，文件名与 title 写问题主题；正文链接回答所依据的权威正文小节。
 - **只新建、不合并**进已有正文，也**不随正文级联更新**：快照只代表当时结论；结论中若有正文尚未覆盖的新事实，应走模式 A 合入权威正文。
-- `knowledge:lint` 以 `snapshot-source-stale` 提示「所引正文在快照后有更新」；处理方式是复核后另存新快照或归档旧快照，不改写旧快照。
+- `knowledge:lint` 以 `snapshot-source-stale` 提示「所引正文在快照后有更新或已归档替代」；处理方式是复核后另存新快照或归档旧快照，不改写旧快照。
 
 ## 模式 B：知识库健康与语义巡检（Lint）
 
@@ -51,7 +51,7 @@ description: 面向知识空间的原始资料级联编译（Ingest）与知识�
    - **标注块格式错误（`status-block-malformed`）/ 未关闭分歧（`open-disputed`）**：`Disputed` / `Outdated` 标注缺日期、来源或说明（`Disputed` 另检待确认人），以及仍待拍板的 `Disputed`；
    - **原稿引用状态**：`unreferenced-reference` 无非归档入链；`listed-only-reference` 仅导航、模板、规划或参考页收录；有 `current` 非导航、非模板正文链接的原稿在 `referenceUsage[].citedBy` 列出引用方 slug，不列为告警。模板、问答快照与提示词归档不计。只表示链接关系，不等于事实获批，无新增不硬写正文；
    - **术语缺口嫌疑（`glossary-gap-suspect`）**：行内代码英文标识在 ≥3 篇 `current` 文档出现（`--glossary-min-docs` 可调）却未收入 `slug: project-glossary` 术语表，确属项目概念才补词条，命令/变量名可忽略；
-   - **过时问答快照（`snapshot-source-stale`）**：`tags` 含 `问答快照` 的快照所引正文在快照之后有实质更新，复核后另存新快照或归档；
+   - **过时问答快照（`snapshot-source-stale`）**：`tags` 含 `问答快照` 的快照所引正文在快照之后有实质更新，或已被归档（含 `superseded_by` 替代文档），复核后另存新快照或归档；
    - **来源字面量待复核（`source-fidelity-suspect`）**：引用 `reference` 资料的同一行里，日期、带单位数字、千分位数字、长引语在来源原文中找不到——只是嫌疑，逐条对照原文判断，衍生值写清组成项，**绝不按脚本结论自动改事实**。
 
 2. **再做语义与写作纪律巡检**（聚焦重点或近期变更领域）：

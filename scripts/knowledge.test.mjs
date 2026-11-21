@@ -317,3 +317,30 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge flags query snaps
   assert.equal(report.counts.snapshotStale, 1)
   assert.deepEqual(pick('unreferenced-reference').map(item => item.slug), ['plain-ref'])
 })
+
+for (const forceHeadless of [false, true]) test(`lintKnowledge flags query snapshots whose cited authorities were archived or superseded (headless=${forceHeadless})`, () => {
+  const nav = document('nav', { kind: 'overview', topic: 'nav', updated: '2026-11-01' }, '## 入口\n[新规](new-rule.md)\n')
+  const oldRule = document('old-rule', { lifecycle: 'archived', archived_reason: '已由新规替代', superseded_by: 'mid-rule', topic: 'rule-old', updated: '2026-11-01' }, '## 旧规\n正文。\n')
+  const midRule = document('mid-rule', { lifecycle: 'archived', archived_reason: '再升级', superseded_by: 'new-rule', topic: 'rule-mid', updated: '2026-11-05' }, '## 过渡\n正文。\n')
+  const newRule = document('new-rule', { topic: 'rule-new', updated: '2026-11-15' }, '## 新规\n正文。\n')
+  const retired = document('retired', { lifecycle: 'archived', archived_reason: '已下线', topic: 'retired', updated: '2026-11-01' }, '## 下线\n正文。\n')
+  const snapshot = (slug, updated, body) => document(slug, { lifecycle: 'reference', kind: 'record', topic: slug, tags: ['问答快照'], updated }, body)
+  const files = {
+    'nav.md': nav,
+    'old-rule.md': oldRule,
+    'mid-rule.md': midRule,
+    'new-rule.md': newRule,
+    'retired.md': retired,
+    'snap-superseded.md': snapshot('snap-superseded', '2026-11-10', '## 回答\n依据 [旧规](old-rule.md)。\n'),
+    'snap-retired.md': snapshot('snap-retired', '2026-11-10', '## 回答\n依据 [下线](retired.md)。\n'),
+    'snap-fresh.md': snapshot('snap-fresh', '2026-11-16', '## 回答\n依据 [新规](new-rule.md)。\n'),
+  }
+  const { catalog, documents } = createKnowledgeCatalog(files, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-20', documents })
+  const stale = report.findings.filter(item => item.code === 'snapshot-source-stale').map(item => [item.slug, item.sources])
+  assert.deepEqual(stale, [
+    ['snap-retired', ['retired（已归档）']],
+    ['snap-superseded', ['old-rule（已归档，替代文档：new-rule）']],
+  ])
+  assert.equal(report.counts.snapshotStale, 2)
+})

@@ -112,13 +112,13 @@ npm run dev
 | `npm run test:harness` | 修改本地引用脚本后 |
 | `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
-| `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查真实目录、Agent 入口与已有工程契约 |
+| `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查本机工程引用路径、配置与业务仓复验技能结构 |
 
 本页和根 README 中直接给出的 `npm run` 命令由 `check:harness` 对照本仓脚本清单检查。业务工程专属命令请注明目标仓，写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
 
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
-`project_contract` 维护在唯一 current 架构 spec 的 frontmatter 中，不另建服务清单副本。当前 `pnpm-vite-apps` 适配检查应用包名、目录及 Vite 开发/预览端口，静态读取配置而不执行业务脚本。未登记契约的工程只检查目录和入口并提示覆盖范围；没有关联工程的设计型 workspace 仍可使用共享检查。
+`workspace:check` 不执行关联业务仓的测试，也不比对业务架构正文或数据库结构；各项目应记录自己的契约和验证入口。
 
 ## 规则与执行方式对照
 

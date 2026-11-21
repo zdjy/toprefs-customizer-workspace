@@ -5,7 +5,7 @@ import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } 
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { utimes } from 'node:fs/promises'
-import { startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
+import { PUSH_GUARD_SCRIPT, startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -919,6 +919,31 @@ test('installGitHooks manages pre-push gate safely without clobbering custom hoo
   await assert.rejects(() => installGitHooks(root, { remove: true }, { log: () => {} }), /并非由 ai-workspace 创建/)
   await installGitHooks(root, { force: true }, { log: () => {} })
   assert.match(await readFile(installed.hookPath, 'utf8'), /Managed by ai-workspace/)
+}))
+
+
+test('pre-push guard blocks history rewrite and ref deletion but lets fast-forward through', async () => fixture(async (temp) => {
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim()
+  const remote = path.join(temp, 'remote.git')
+  const work = path.join(temp, 'work')
+  execFileSync('git', ['init', '-q', '--bare', remote])
+  execFileSync('git', ['init', '-q', work])
+  const commit = async (name) => { await writeFile(path.join(work, name), name); git(work, 'add', '.'); git(work, 'commit', '-q', '-m', name); return git(work, 'rev-parse', 'HEAD') }
+  const zero = '0'.repeat(40)
+  const run = (line, env = {}) => spawnSync('sh', ['-c', PUSH_GUARD_SCRIPT], { cwd: work, input: line, encoding: 'utf8', env: { ...process.env, ...env } })
+  const first = await commit('a')
+  const second = await commit('b')
+  git(work, 'checkout', '-q', '-b', 'side', first)
+  const forked = await commit('c')
+
+  assert.equal(run(`refs/heads/main ${second} refs/heads/main ${zero}\n`).status, 0, 'new branch passes')
+  assert.equal(run(`refs/heads/main ${second} refs/heads/main ${first}\n`).status, 0, 'fast-forward passes')
+  const rewrite = run(`refs/heads/side ${forked} refs/heads/main ${second}\n`)
+  assert.equal(rewrite.status, 1, 'non-fast-forward is blocked')
+  assert.match(rewrite.stderr, /改写远端历史/)
+  assert.equal(run(`(delete) ${zero} refs/heads/main ${second}\n`).status, 1, 'deletion is blocked')
+  assert.equal(run(`refs/heads/side ${forked} refs/heads/main ${'f'.repeat(40)}\n`).status, 1, 'unknown remote commit is blocked')
+  assert.equal(run(`refs/heads/side ${forked} refs/heads/main ${second}\n`, { AI_WORKSPACE_ALLOW_FORCE_PUSH: '1' }).status, 0, 'explicit override passes')
 }))
 
 

@@ -1910,6 +1910,26 @@ export async function discoverPersonalSkills(workspaceRoot = root, options = {},
 
 const PRE_PUSH_MARKER = '# Managed by ai-workspace: pre-push gate'
 
+// 与 .claude/settings.json 的 deny 清单同源，但在 git 层拦截，对所有 Agent 与手敲命令生效。
+// 只拦不可逆动作（改写远端历史、删除远端引用）；普通快进推送是否该做仍由“未经要求不推送”规则约束，钩子无从判断。
+// 远端提交本地缺失时也会拦截（无法证明是快进），先 git fetch 即可。
+export const PUSH_GUARD_SCRIPT = [
+  'if [ "$AI_WORKSPACE_ALLOW_FORCE_PUSH" != "1" ]; then',
+  '  zero=0000000000000000000000000000000000000000',
+  '  while read -r local_ref local_sha remote_ref remote_sha; do',
+  '    [ -n "$local_ref" ] || continue',
+  '    if [ "$local_sha" = "$zero" ]; then',
+  '      echo "[ai-workspace] 已拦截：删除远端引用 $remote_ref（确需执行请设 AI_WORKSPACE_ALLOW_FORCE_PUSH=1）" >&2',
+  '      exit 1',
+  '    fi',
+  '    if [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then',
+  '      echo "[ai-workspace] 已拦截：推送 $remote_ref 将改写远端历史或本地缺少远端提交（先 git fetch；确需强推请设 AI_WORKSPACE_ALLOW_FORCE_PUSH=1）" >&2',
+  '      exit 1',
+  '    fi',
+  '  done',
+  'fi',
+].join('\n')
+
 export async function installGitHooks(workspaceRoot = root, options = {}, io = console) {
   const res = spawnSync('git', ['rev-parse', '--git-path', 'hooks'], { cwd: workspaceRoot, encoding: 'utf8' })
   if (res.status !== 0 || !(res.stdout || '').trim()) {
@@ -1946,6 +1966,7 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
     '#!/bin/sh',
     PRE_PUSH_MARKER,
     'set -e',
+    PUSH_GUARD_SCRIPT,
     'echo "[ai-workspace] 推送前自动校验空间配置与文档链接..."',
     'npm run check:workspace',
     'npm run check:content',
@@ -1953,7 +1974,7 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
   ].join('\n')
   await writeFile(hookPath, script, { mode: 0o755 })
   await chmod(hookPath, 0o755)
-  io.log('已启用 Git pre-push 自动门禁（推送前自动跑 check:workspace 与 check:content；卸载运行 npm run workspace:hooks -- --remove）。')
+  io.log('已启用 Git pre-push 自动门禁（拦截强推与删除远端引用，并自动跑 check:workspace 与 check:content；卸载运行 npm run workspace:hooks -- --remove）。')
   return { installed: true, hookPath }
 }
 

@@ -63,6 +63,7 @@ npm run dev
 | 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council，默认 ≤3 轮、只剩 nit 即停），严守 Full-Stop |
 | 整仓体检 / 找可删代码与无测试高风险点 | [code-review](../.agents/skills/code-review/SKILL.md) 模式 B | 一次性只读报告，每条附 `文件:行` 与证据等级，不改代码 |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
+| 跨仓进展周报 | [workspace-pom](../.agents/skills/workspace-pom/SKILL.md) | 只读汇总各业务仓提交与任务卡，按修缺陷 / 还技术债 / 新功能归类并列出等你决定的事项 |
 | 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
 | 调研一个主题并沉淀 / 把某个回答存下来 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) 多来源调研 / 问答快照 | 核心结论必查反方、逐篇串行编译；快照只新建不合并，所引正文变化由 `knowledge:lint` 提示 |
 | 修业务仓缺陷 | [task-intake](../.agents/skills/task-intake/SKILL.md) + `verify-<工程id>` | 先按复验手册在真实应用复现留证，再四步排障，修后同路径复验 |
@@ -141,6 +142,8 @@ npm run dev
 | 调研核心结论先查反方证据 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | 仅文字 |
 | 提交与 PR 说明写清为什么 / 改了什么 / 怎么证明 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
 | 缺陷先按复验手册复现再修 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 仅文字 |
+| “修好了 / 变快了”类结论只写已证实 / 未证实 / 无法判断 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
+| 跨仓进展周报只读、基于提交与任务卡、不含个人邮箱与路径 | [workspace-pom](../.agents/skills/workspace-pom/SKILL.md) | 仅文字 |
 
 ## 为另一个项目复制模板
 

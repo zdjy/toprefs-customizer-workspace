@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
+import { chmod, copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { utimes } from 'node:fs/promises'
@@ -1301,4 +1301,80 @@ test('workspace:debt scans the space and linked repos, honours .gitignore and sk
   const startLogs = []
   await startCommand(root, { log: line => startLogs.push(line) })
   assert.match(startLogs.join('\n'), /2 条 shortcut 捷径债（1 条未写升级触发条件）/)
+}))
+
+test('initConfig generates missing media-dimensions manifest without overwriting stale ones', async () => fixture(async (_temp, root) => {
+  await mkdir(path.join(root, 'public/media'), { recursive: true })
+  await writeFile(path.join(root, 'public/media/sample.svg'), '<svg width="120" height="60"></svg>\n')
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([])))
+  const manifestPath = path.join(root, 'src/generated/media-dimensions.json')
+  const scriptPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), 'media-dimensions.mjs')
+
+  // Missing manifest before init must give an actionable error on --check
+  const missingCheck = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
+  assert.notEqual(missingCheck.status, 0)
+  assert.match(missingCheck.stderr, /missing|workspace:init|media:manifest/i)
+
+  // First init creates the missing manifest
+  assert.equal(await initConfig(root), true)
+  const generated = JSON.parse(await readFile(manifestPath, 'utf8'))
+  assert.deepEqual(generated, { './media/sample.svg': { width: 120, height: 60 } })
+  const freshCheck = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
+  assert.equal(freshCheck.status, 0, freshCheck.stderr)
+
+  // Existing stale manifest must NOT be silently overwritten by re-running initConfig
+  await writeFile(manifestPath, '{}\n')
+  assert.equal(await initConfig(root), false)
+  assert.equal(await readFile(manifestPath, 'utf8'), '{}\n')
+  const staleCheck = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
+  assert.notEqual(staleCheck.status, 0)
+  assert.match(staleCheck.stderr, /stale/i)
+}))
+
+test('checkVerifySkills enforces execute permission only when manuals invoke scripts directly', { skip: process.platform === 'win32' }, async () => fixture(async (_temp, root) => {
+  const cfg = config([{ id: 'web', name: 'Web', path: '../business' }])
+  const skillDir = path.join(root, '.agents/skills/verify-web')
+  await mkdir(path.join(skillDir, 'features'), { recursive: true })
+  await mkdir(path.join(skillDir, 'scripts'), { recursive: true })
+  const baseSkill = [
+    '---',
+    'name: verify-web',
+    'description: Web 复验',
+    '---',
+    '# verify-web',
+    '## 前置体检（Doctor）',
+    '## 隔离启动与驱动方式（Launch/Drive）',
+    '## 证据留存（Proof）',
+    '## 安全清理（Cleanup）',
+  ].join('\n') + '\n'
+  const baseFeature = '## 子功能\n- a\n## 用户视角入口\n- /\n## 驱动与验收步骤\n- ok\n## Gotchas\n- 无\n'
+  await writeFile(path.join(skillDir, 'features/README.md'), '- [冒烟](01-smoke.md)\n')
+  await writeFile(path.join(skillDir, 'scripts/doctor.sh'), '#!/bin/sh\necho ok\n')
+  await writeFile(path.join(skillDir, 'scripts/smoke.sh'), '#!/bin/sh\necho ok\n')
+  await chmod(path.join(skillDir, 'scripts/doctor.sh'), 0o644)
+  await chmod(path.join(skillDir, 'scripts/smoke.sh'), 0o644)
+
+  // Interpreter invocations and prose mentions do not require +x
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `sh scripts/doctor.sh` 与 `PORT=2107 bash .agents/skills/verify-web/scripts/smoke.sh`，产物见 `scripts/smoke.sh`。\n')
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '- 执行 `bash ../scripts/smoke.sh`\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // Direct execution ./scripts/doctor.sh without +x must fail
+  await writeFile(path.join(skillDir, 'SKILL.md'), baseSkill + '- 运行 `./scripts/doctor.sh`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md.*scripts\/doctor\.sh.*缺少可执行权限/)
+
+  // Adding +x makes direct execution pass
+  await chmod(path.join(skillDir, 'scripts/doctor.sh'), 0o755)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // Direct execution inside features/*.md (../scripts/smoke.sh or fenced scripts/smoke.sh) without +x must fail
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '- 执行 `../scripts/smoke.sh`\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md.*scripts\/smoke\.sh.*缺少可执行权限/)
+
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '```sh\nscripts/smoke.sh\n```\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md.*scripts\/smoke\.sh.*缺少可执行权限/)
+
+  // Switching back to sh scripts/smoke.sh passes without +x
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), baseFeature + '```sh\nsh scripts/smoke.sh\n```\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))

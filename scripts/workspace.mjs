@@ -297,6 +297,7 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       }
     }
 
+    const scriptModes = new Map()
     const scriptsDir = path.join(skillDir, 'scripts')
     const scriptsStat = await lstat(scriptsDir).catch(err => { if (err.code === 'ENOENT') return null; throw err })
     if (scriptsStat) {
@@ -310,7 +311,10 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
         if (scriptEntry.isSymbolicLink() || !scriptEntry.isFile()) {
           throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 必须为普通文件`)
         }
-        const scriptRaw = await readFile(path.join(scriptsDir, scriptEntry.name), 'utf8')
+        const scriptPath = path.join(scriptsDir, scriptEntry.name)
+        const scriptFileStat = await stat(scriptPath)
+        scriptModes.set(scriptEntry.name, scriptFileStat.mode)
+        const scriptRaw = await readFile(scriptPath, 'utf8')
         const leakedScriptPath = findPersonalHomePath(scriptRaw)
         if (leakedScriptPath) {
           throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 不得包含本机个人绝对路径（${leakedScriptPath}）`)
@@ -318,6 +322,94 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
         const leakedSecret = findPlaintextSecret(scriptRaw)
         if (leakedSecret) {
           throw new Error(`复验技能 ${skillName}/scripts/${scriptEntry.name} 疑似包含明文凭据（${leakedSecret}），请改用环境变量引用`)
+        }
+      }
+    }
+
+    if (process.platform !== 'win32' && scriptModes.size) {
+      const INTERPRETER_RE = /^(?:sh|bash|zsh|dash|ksh|fish|python(?:\d+(?:\.\d+)*)?|node|deno|bun|ruby|perl|pwsh|powershell|source|\.)$/i
+      const escapedSkill = skillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const skillPrefixRe = new RegExp(`^(?:\\.\\/)?\\.agents\\/skills\\/${escapedSkill}\\/scripts\\/([^/\\s"'` + '`' + `]+)$`)
+      const parseDirectSegment = (segment, { allowBare, allowParent }) => {
+        let rest = segment.trim().replace(/^\$\s+/, '')
+        if (!rest || rest.startsWith('#')) return null
+        let hadEnv = false
+        while (true) {
+          const envMatch = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s]*)\s+/)
+          if (envMatch) { hadEnv = true; rest = rest.slice(envMatch[0].length); continue }
+          const wrapMatch = rest.match(/^(?:exec|time|nohup|sudo|env)\s+(?:-[^\s]+\s+)*/)
+          if (wrapMatch) { rest = rest.slice(wrapMatch[0].length); continue }
+          break
+        }
+        const firstToken = (rest.split(/\s+/)[0] || '').replace(/^["']|["']$/g, '')
+        if (!firstToken) return null
+        if (INTERPRETER_RE.test(path.basename(firstToken))) return null
+        let m = firstToken.match(/^\.\/scripts\/([^/\s"'`]+)$/)
+        if (!m && allowParent) m = firstToken.match(/^\.\.\/scripts\/([^/\s"'`]+)$/)
+        if (!m) m = firstToken.match(skillPrefixRe)
+        if (!m && (allowBare || hadEnv)) m = firstToken.match(/^scripts\/([^/\s"'`]+)$/)
+        if (!m || !scriptModes.has(m[1])) return null
+        return { scriptName: m[1], invocation: firstToken }
+      }
+      const collectDirectInvocations = (raw, allowParent) => {
+        const found = []
+        const lines = String(raw || '').split(/\r?\n/)
+        let fence = null
+        let fenceLang = ''
+        const nonFenceLines = []
+        for (const line of lines) {
+          if (!fence) {
+            const open = line.match(/^\s{0,3}(`{3,}|~{3,})\s*([^\s]*)/)
+            if (open) { fence = { ch: open[1][0], len: open[1].length }; fenceLang = (open[2] || '').toLowerCase(); continue }
+            nonFenceLines.push(line)
+          } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
+            fence = null
+            fenceLang = ''
+          } else if (!fenceLang || /^(?:sh|bash|zsh|shell|console)$/.test(fenceLang)) {
+            for (const seg of line.split(/&&|\|\||[;|]/)) {
+              const hit = parseDirectSegment(seg, { allowBare: true, allowParent })
+              if (hit) found.push(hit)
+            }
+          }
+        }
+        const prose = nonFenceLines.join('\n')
+        const inlineCodeRe = /(`+)([^`\r\n]+)\1/g
+        let codeMatch
+        while ((codeMatch = inlineCodeRe.exec(prose)) !== null) {
+          for (const seg of codeMatch[2].split(/&&|\|\||[;|]/)) {
+            const hit = parseDirectSegment(seg, { allowBare: false, allowParent })
+            if (hit) found.push(hit)
+          }
+        }
+        const plainProse = prose
+          .replace(/(`+)[^`\r\n]+\1/g, ' ')
+          .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
+        const plainDirectRe = new RegExp(`(?:^|[\\s(\"'（【；;])((?:\\.\\/|\\.\\.\\/)?(?:\\.agents\\/skills\\/${escapedSkill}\\/)?scripts\\/[^/\\s\"'\\)\\]）】；;,。]+)`, 'g')
+        let pm
+        while ((pm = plainDirectRe.exec(plainProse)) !== null) {
+          const token = pm[1]
+          if (!token.startsWith('./') && !token.startsWith('../')) continue
+          const before = plainProse.slice(0, pm.index).trimEnd().split(/\s+/).pop() || ''
+          if (INTERPRETER_RE.test(path.basename(before))) continue
+          const hit = parseDirectSegment(token, { allowBare: false, allowParent })
+          if (hit) found.push(hit)
+        }
+        return found
+      }
+      const docsToCheck = [
+        { label: 'SKILL.md', raw: skillRaw, allowParent: false },
+        ...await Promise.all(featureDocs.map(async docEntry => ({
+          label: `features/${docEntry.name}`,
+          raw: await readFile(path.join(featuresDir, docEntry.name), 'utf8'),
+          allowParent: true,
+        }))),
+      ]
+      for (const doc of docsToCheck) {
+        for (const { scriptName, invocation } of collectDirectInvocations(doc.raw, doc.allowParent)) {
+          const mode = scriptModes.get(scriptName)
+          if ((mode & 0o111) === 0) {
+            throw new Error(`复验技能 ${skillName}/${doc.label} 以直接执行方式调用了 ${invocation}，但 scripts/${scriptName} 缺少可执行权限（请执行 chmod +x 或在手册中改为显式解释器调用如 sh scripts/${scriptName}）`)
+          }
         }
       }
     }
@@ -857,9 +949,26 @@ export async function checkAgentsProjectsBlock(workspaceRoot = root, preloadedCo
   return true
 }
 
+async function ensureMediaManifestIfMissing(workspaceRoot = root) {
+  const mediaDir = path.join(workspaceRoot, 'public/media')
+  const manifestPath = path.join(workspaceRoot, 'src/generated/media-dimensions.json')
+  const mediaStat = await stat(mediaDir).catch(err => (err.code === 'ENOENT' ? null : Promise.reject(err)))
+  if (!mediaStat || !mediaStat.isDirectory()) return false
+  const existing = await lstat(manifestPath).catch(err => (err.code === 'ENOENT' ? null : Promise.reject(err)))
+  if (existing) return false
+  try {
+    const { ensureMediaManifest } = await import('./media-dimensions.mjs')
+    return await ensureMediaManifest(workspaceRoot)
+  } catch (error) {
+    if (error.code === 'ERR_MODULE_NOT_FOUND') return false
+    throw error
+  }
+}
+
 async function initConfigWithDetails(workspaceRoot = root) {
   const agentLinksChanged = await ensureAgentLinks(workspaceRoot)
   await syncAgentsProjectsBlock(workspaceRoot)
+  await ensureMediaManifestIfMissing(workspaceRoot)
   const localPath = path.join(workspaceRoot, 'code/projects.local.json')
   const inherited = await loadInheritedConfig(workspaceRoot)
   let created = false

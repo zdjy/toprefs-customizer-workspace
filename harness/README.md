@@ -61,6 +61,7 @@ npm run dev
 | 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md)（手动） / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
 | 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md)（手动） / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
 | 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（高风险可升多视角 Council，默认 ≤3 轮、只剩 nit 即停），严守 Full-Stop |
+| 整仓体检 / 找可删代码与无测试高风险点 | [code-review](../.agents/skills/code-review/SKILL.md) 模式 B | 一次性只读报告，每条附 `文件:行` 与证据等级，不改代码 |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |
 | 对话纠偏或踩坑复盘固化 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | 按 4 层唯一落点沉淀为权威正文、项目规则、单仓速查或反向测试 |
 
@@ -114,6 +115,25 @@ npm run dev
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
 `project_contract` 维护在唯一 current 架构 spec 的 frontmatter 中，不另建服务清单副本。当前 `pnpm-vite-apps` 适配检查应用包名、目录及 Vite 开发/预览端口，静态读取配置而不执行业务脚本。未登记契约的工程只检查目录和入口并提示覆盖范围；没有关联工程的设计型 workspace 仍可使用共享检查。
+
+## 规则与执行方式对照
+
+按“机械拦截优先于文字规则”维护：每条关键规则写明由什么兜底，没有就写「仅文字」。`check:harness` 校验表中 `npm run` 命令真实存在，并提示「仅文字」条数；用户纠正的错误若落在「仅文字」行，优先升级为检查（见 [learn-rule](../.agents/skills/learn-rule/SKILL.md)）。项目自有规则可在表尾追加行。
+
+| 规则 | 出处 | 执行方式 |
+| --- | --- | --- |
+| 不执行强推、硬重置、强制清理、强删分支、清空暂存等破坏性 git 命令 | `.claude/settings.json` | deny 拦截（仅 Claude Code 读取）+ `npm run check:harness` 守护清单 |
+| 未经用户要求不推送、不发布、不建远程单据 | 根 `AGENTS.md`「验证与完成」 | 仅文字 |
+| 技能 description 精简、流程技能写明何时不启用、重流程仅手动调用 | 本表 | `npm run check:harness` |
+| 根 `AGENTS.md` 扣除受管工程块后不超过 10 KB | 本表 | `npm run check:harness` |
+| 文档元数据完整、同主题唯一 current、派生目录同步 | [知识治理规则](rules/knowledge-governance.md) | `npm run check:content` |
+| 孤儿文档、超期复核、标注块格式、来源字面量 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | `npm run knowledge:lint`（只报告） |
+| 项目空间不直改模板拥有的文件 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | `npm run template:check` |
+| 关联工程路径有效、共享配置无本机私有路径 | 根 `AGENTS.md`「验证与完成」 | `npm run workspace:check` |
+| 临时捷径用 `shortcut:` 注释写清上限与升级条件 | [通用编码规范](rules/coding-standards.md) §1 | `npm run workspace:debt`（只提示） |
+| 设计、接口、部署契约变更同步权威正文 | [知识治理规则](rules/knowledge-governance.md) | 仅文字（`workspace:check` 只拦截服务漏记与端口漂移） |
+| 不吞错、解释魔法数字、测试测行为 | [通用编码规范](rules/coding-standards.md) §3–4 | 仅文字（业务仓 Lint 与测试可兜底） |
+| 交付关键结论标注证据等级，安全性依赖的事实至少到 ④ 级 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
 
 ## 为另一个项目复制模板
 

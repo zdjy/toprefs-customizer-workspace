@@ -175,10 +175,44 @@ try {
   // Baseline guardrail: history-destroying git commands are denied at the tool layer (plain push stays rule-governed).
   const claudeSettings = JSON.parse(readFileSync(new URL('.claude/settings.json', root), 'utf8'))
   const denied = new Set(claudeSettings.permissions?.deny ?? [])
-  for (const rule of ['Bash(git push --force*)', 'Bash(git push -f*)', 'Bash(git reset --hard*)', 'Bash(git clean -f*)', 'Bash(git branch -D*)']) {
+  for (const rule of ['Bash(git push --force*)', 'Bash(git push -f*)', 'Bash(git reset --hard*)', 'Bash(git clean -f*)', 'Bash(git branch -D*)',
+    'Bash(git checkout -- *)', 'Bash(git stash clear*)', 'Bash(git -C * restore .)']) {
     assert(denied.has(rule), `.claude/settings.json 缺少危险 git 命令拦截：${rule}`)
   }
   assert(![...denied].some(rule => /^Bash\(git push\*?\)$/.test(rule)), '.claude/settings.json 不应整体禁止 git push，普通推送由“未经要求不推送”规则约束')
+  // Always-loaded entry budget: generated managed-projects block grows per project, so it is excluded.
+  function agentsEntryBytes(raw) {
+    return Buffer.byteLength(raw.replace(/<!-- BEGIN ai-workspace managed projects -->[\s\S]*?<!-- END ai-workspace managed projects -->/g, ''), 'utf8')
+  }
+  const agentsLimit = 10 * 1024
+  const agentsBytes = agentsEntryBytes(readFileSync(new URL('AGENTS.md', root), 'utf8'))
+  assert(agentsBytes <= agentsLimit, `根 AGENTS.md 扣除受管工程块后 ${agentsBytes} 字节，超过 ${agentsLimit}；把细则下沉到 harness/rules 或技能，入口只留指针`)
+  assert.equal(agentsEntryBytes(`a<!-- BEGIN ai-workspace managed projects -->${'x'.repeat(20000)}<!-- END ai-workspace managed projects -->`), 1)
+  // Rule → enforcer table: every `npm run` enforcer must exist; text-only rows are surfaced, not failed.
+  function checkRuleEnforcerTable(readme, scripts) {
+    const section = readme.split(/^## 规则与执行方式对照[ \t]*$/m)[1]?.split(/^## /m)[0]
+    assert(section, 'harness/README.md 缺少「规则与执行方式对照」小节')
+    const rows = section.split(/\r?\n/).filter(line => line.startsWith('|') && !/^\|\s*(规则\s*\||-)/.test(line))
+    assert(rows.length > 0, '「规则与执行方式对照」表不能为空')
+    let textOnly = 0
+    for (const row of rows) {
+      const cells = row.split('|').slice(1, -1).map(cell => cell.trim())
+      assert.equal(cells.length, 3, `对照表每行须为 3 列：${row}`)
+      if (cells[2].startsWith('仅文字')) textOnly++
+      for (const [, name] of cells[2].matchAll(/npm run ([\w:-]+)/g)) {
+        assert(Object.hasOwn(scripts, name), `对照表引用了不存在的命令 npm run ${name}（${cells[0]}）`)
+      }
+    }
+    return { rows: rows.length, textOnly }
+  }
+  const packageScripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts ?? {}
+  const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
+  console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)
+  const sampleTable = '## 规则与执行方式对照\n\n| 规则 | 出处 | 执行方式 |\n| --- | --- | --- |\n'
+  assert.throws(() => checkRuleEnforcerTable(`${sampleTable}| 示例 | 本表 | \`npm run not-a-script\` |\n`, packageScripts), /不存在的命令/)
+  assert.throws(() => checkRuleEnforcerTable('# 无对照表\n', packageScripts), /缺少/)
+  assert.throws(() => checkRuleEnforcerTable(`${sampleTable}| 缺列 | 本表 |\n`, packageScripts), /3 列/)
+  assert.deepEqual(checkRuleEnforcerTable(`${sampleTable}| 示例 | 本表 | 仅文字 |\n\n## 下一节\n| a | b | \`npm run nope\` |\n`, {}), { rows: 1, textOnly: 1 })
   assert.throws(() => assertSkillPointer('demo', `---\nname: demo\ndescription: ${'长'.repeat(221)}\n---\nbody`, { maxLen: 220, requireNegativeBoundary: false }), /description 过长/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 用于执行某流程。\n---\nbody', { maxLen: 220, requireNegativeBoundary: true }), /负触发边界/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: other\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /目录名不一致/)

@@ -90,7 +90,7 @@ npm run dev
 
 内容修改后运行 `npm run knowledge:catalog` 更新目录；`check:content` 检查元数据、唯一权威、替代关系及派生目录同步。规则适用于产品、视觉、研发、测试、运维与项目管理，角色只决定责任范围。
 
-自进化依靠每次任务“读取依据、实现与知识同步、验证、提炼经验”的闭环。程序可以拦截服务漏记、端口漂移和入口失效，不能自动判断任意设计语义，也不能证明 Agent 已读文件。当前没有后台守护程序自动重写设计；不以自动生成目录冒充知识更新。
+自进化依靠每次任务“读取依据、实现与知识同步、验证、提炼经验”的闭环。`npm run workspace:check` 检查本机工程配置、已登记的仓库路径和复验技能结构；通过不代表所有服务均已登记、实际端口与部署一致，或业务契约与正文相符。当前没有后台守护程序自动重写设计；不以自动生成目录冒充知识更新。
 
 ## 资料和模板
 
@@ -136,7 +136,7 @@ npm run dev
 | 项目空间不直改模板拥有的文件 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | `npm run template:check` |
 | 关联工程路径有效、共享配置无本机私有路径 | 根 `AGENTS.md`「验证与完成」 | `npm run workspace:check` |
 | 临时捷径用 `shortcut:` 注释写清上限与升级条件 | [通用编码规范](rules/coding-standards.md) §1 | `npm run workspace:debt`（只提示） |
-| 设计、接口、部署契约变更同步权威正文 | [知识治理规则](rules/knowledge-governance.md) | 仅文字（`workspace:check` 只拦截服务漏记与端口漂移） |
+| 设计、接口、部署契约变更同步权威正文 | [知识治理规则](rules/knowledge-governance.md) | 仅文字：变更时对照实际实现与权威正文人工核验 |
 | 不吞错、解释魔法数字、测试测行为 | [通用编码规范](rules/coding-standards.md) §3–4 | 仅文字（业务仓 Lint 与测试可兜底） |
 | 交付关键结论标注证据等级，安全性依赖的事实至少到 ④ 级 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
 | 问答快照只新建不改写，所引正文更新后复核 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | `npm run knowledge:lint`（只报告） |

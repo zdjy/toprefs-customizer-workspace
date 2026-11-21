@@ -1168,6 +1168,32 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
     '',
   ].join('\n'))
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // 8. features/*.md local links inside skillDir must resolve (e.g., ../scripts/*, sibling docs); external/out-of-skill/code links are ignored
+  await writeFile(path.join(skillDir, 'scripts/export-smoke.sh'), '#!/usr/bin/env bash\necho ok\n')
+  const featureWithLinks = [
+    validFeature,
+    '执行 [`export-smoke.sh`](../scripts/export-smoke.sh) 与 [检索](02-search.md)，参考 [外部正文](../../../../src/content/not-checked.md)。',
+    '行内示例 `[假脚本](../scripts/inline-ghost.sh)` 不计。',
+    '```md',
+    '[代码块脚本](../scripts/fence-ghost.sh)',
+    '```',
+    '',
+  ].join('\n')
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), featureWithLinks)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // Deleting the linked script must fail and report both the feature file and the broken link
+  await rm(path.join(skillDir, 'scripts/export-smoke.sh'))
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md 存在失效链接：\.\.\/scripts\/export-smoke\.sh/)
+
+  // Restoring the script passes again; a broken sibling link in another feature doc must also fail
+  await writeFile(path.join(skillDir, 'scripts/export-smoke.sh'), '#!/usr/bin/env bash\necho ok\n')
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+  await writeFile(path.join(skillDir, 'features/02-search.md'), validFeature + '\n参见 [缺失页](99-gone.md)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/02-search\.md 存在失效链接：99-gone\.md/)
+  await writeFile(path.join(skillDir, 'features/02-search.md'), validFeature)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))
 
 test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills and stale unfinished task cards', async () => fixture(async (temp, root) => {

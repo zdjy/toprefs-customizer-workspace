@@ -281,6 +281,19 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
           throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 缺少固定二级标题「## ${reqHeading}」`)
         }
       }
+      const brokenDocLinks = []
+      for (const href of extractLocalLinks(docRaw)) {
+        const targetPath = path.resolve(featuresDir, safeDecode(href))
+        const relToSkill = path.relative(skillDir, targetPath).split(path.sep).join('/')
+        if (relToSkill.startsWith('..') || path.isAbsolute(relToSkill)) continue
+        const linkedStat = await lstat(targetPath).catch(() => null)
+        if (!linkedStat || !linkedStat.isFile() || linkedStat.isSymbolicLink()) {
+          brokenDocLinks.push(href)
+        }
+      }
+      if (brokenDocLinks.length) {
+        throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 存在失效链接：${brokenDocLinks.join('、')}`)
+      }
     }
 
     const scriptsDir = path.join(skillDir, 'scripts')

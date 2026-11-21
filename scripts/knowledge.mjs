@@ -433,9 +433,10 @@ function detectAiSlopMarkers(rawBody) {
   return AI_SLOP_MARKERS.filter(item => item.re.test(cleaned)).map(item => item.label)
 }
 
-// 标注块约定：`> **Disputed（YYYY-MM-DD）**：分歧说明；来源：出处；待确认人：角色`，Outdated 同形。
+// 标注块约定：`> **Disputed（YYYY-MM-DD）**：分歧说明；来源：出处；待确认人：角色`，Outdated 同形（不强制待确认人）。
 const STATUS_BLOCK_RE = /^\s{0,3}>\s*(?:\[![A-Z]+\]\s*)?(?:\*\*)?\s*(Disputed|Outdated)\b/i
 const ISO_DATE_RE = /\b\d{4}-\d{2}-\d{2}\b/
+const OWNER_FIELD_RE = /(?:待确认人|待确认角色|待确认|owner)\s*[:：]\s*\S/i
 
 function inspectStatusBlocks(rawBody) {
   const blocks = []
@@ -447,7 +448,12 @@ function inspectStatusBlocks(rawBody) {
     const missing = []
     if (!ISO_DATE_RE.test(line)) missing.push('日期')
     if (!/(?:来源|source)\s*[:：]\s*\S/i.test(line)) missing.push('来源')
-    const explanation = line.replace(/^[^：:]*[：:]/, '').replace(/(?:来源|source)\s*[:：][\s\S]*$/i, '').replace(/[；;]\s*$/, '').trim()
+    if (kind === 'Disputed' && !OWNER_FIELD_RE.test(line)) missing.push('待确认人')
+    const explanation = line
+      .replace(/^[^：:]*[：:]/, '')
+      .replace(/(?:来源|source|待确认人|待确认角色|待确认|owner)\s*[:：][\s\S]*$/i, '')
+      .replace(/[；;]\s*$/, '')
+      .trim()
     if (!explanation) missing.push('说明')
     blocks.push({ kind, line: index + 1, missing, text: line.trim().slice(0, 160) })
   })
@@ -604,8 +610,11 @@ export function lintKnowledge(catalog, { staleDays = 90, draftDays = 30, glossar
     const base = { slug: doc.slug, path: doc.path, title: doc.title, owner: doc.meta?.owner, updated: doc.meta?.updated }
     for (const block of inspectStatusBlocks(bodyBySlug.get(doc.slug))) {
       if (block.missing.length) {
+        const formatHint = block.kind === 'Disputed'
+          ? '> **Disputed（YYYY-MM-DD）**：说明；来源：出处；待确认人：角色'
+          : '> **Outdated（YYYY-MM-DD）**：说明；来源：出处'
         findings.push({ ...base, code: 'status-block-malformed', line: block.line, block: block.kind, missing: block.missing,
-          message: `第 ${block.line} 行 ${block.kind} 标注缺少${block.missing.join('、')}；格式：> **${block.kind}（YYYY-MM-DD）**：说明；来源：出处` })
+          message: `第 ${block.line} 行 ${block.kind} 标注缺少${block.missing.join('、')}；格式：${formatHint}` })
       } else if (block.kind === 'Disputed') {
         findings.push({ ...base, code: 'open-disputed', line: block.line, text: block.text,
           message: `第 ${block.line} 行仍有未关闭的 Disputed 分歧，请由待确认人拍板后改写正文并移除标注` })

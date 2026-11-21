@@ -1097,7 +1097,7 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
   const skillDir = path.join(root, '.agents/skills/verify-web')
   await mkdir(path.join(skillDir, 'features'), { recursive: true })
   await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
-  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n')
+  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n\n- [冒烟](01-smoke.md)\n')
   await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature)
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 
@@ -1139,6 +1139,34 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
   await assert.rejects(checkVerifySkills(cfg, root), /引用了不存在的验收文件：scripts\/missing\.sh/)
 
   await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // 7. features/README.md must stay in sync with actual features/*.md (broken links & omitted docs)
+  await writeFile(path.join(skillDir, 'features/02-search.md'), validFeature)
+  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n\n- [冒烟](01-smoke.md)\n- [已下线](retired.md)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), err => {
+    assert.match(err.message, /失效链接.*retired\.md/)
+    assert.match(err.message, /漏列.*02-search\.md/)
+    return true
+  })
+
+  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n\n- [冒烟](01-smoke.md)\n- [检索](02-search.md)\n- [已下线](retired.md)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /失效链接.*retired\.md/)
+
+  await writeFile(path.join(skillDir, 'features/README.md'), '# 验收索引\n\n- [冒烟](01-smoke.md)\n')
+  await assert.rejects(checkVerifySkills(cfg, root), /漏列.*02-search\.md/)
+
+  // Valid relative link into scripts/ (including backtick label) and example links inside code fences/inline code do not false-positive
+  await writeFile(path.join(skillDir, 'features/README.md'), [
+    '# 验收索引',
+    '脚本入口：[`scripts/doctor.sh`](../scripts/doctor.sh)，行内示例 `[假链接](ghost.md)` 不计数。',
+    '- [冒烟](01-smoke.md)',
+    '- [检索](02-search.md)',
+    '```md',
+    '- [代码块示例](code-ghost.md)',
+    '```',
+    '',
+  ].join('\n'))
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))
 

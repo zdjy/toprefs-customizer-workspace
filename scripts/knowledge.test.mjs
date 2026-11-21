@@ -224,6 +224,7 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge validates Dispute
   const rule = document('rule', { topic: 'rule' }, [
     '## 规则',
     '> **Disputed（2026-11-20）**：上限取 50 还是 100 未定；来源：评审会纪要；待确认人：PM',
+    '> **Disputed（2026-11-20）**：重试次数取 2 还是 3 未定；来源：评审会纪要',
     '> **Outdated**：旧阈值作废',
     '> **Outdated（2026-11-01）**：被新阈值替代；来源：[价格](price.md)',
     '```md',
@@ -244,14 +245,18 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge validates Dispute
   const pick = code => report.findings.filter(item => item.code === code)
   assert.deepEqual(pick('open-disputed').map(item => [item.slug, item.line]), [['rule', 2]])
   const malformed = pick('status-block-malformed')
-  assert.equal(malformed.length, 1)
-  assert.deepEqual(malformed[0].missing, ['日期', '来源'])
+  assert.equal(malformed.length, 2)
+  assert.deepEqual(malformed.map(item => [item.line, item.block, item.missing]), [
+    [3, 'Disputed', ['待确认人']],
+    [4, 'Outdated', ['日期', '来源']],
+  ])
+  assert.match(malformed[0].message, /待确认人/)
   const fidelity = pick('source-fidelity-suspect')
   assert.equal(fidelity.length, 1)
   assert.equal(fidelity[0].line, 3)
   assert.deepEqual(fidelity[0].missing.sort(), ['42,000', '2026-10-08', '每个账号每日最多生成一百条视频'].sort())
   assert.equal(report.counts.openDisputed, 1)
-  assert.equal(report.counts.statusBlockMalformed, 1)
+  assert.equal(report.counts.statusBlockMalformed, 2)
   assert.equal(report.counts.sourceFidelity, 1)
 })
 

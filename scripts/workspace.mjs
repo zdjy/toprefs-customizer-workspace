@@ -226,6 +226,46 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       throw new Error(`复验技能 ${skillName}/features/ 至少需包含 1 份核心路径验收文档（除 README.md 外）`)
     }
 
+    const extractLocalLinks = raw => {
+      const stripped = stripMarkdownCodeFences(raw).replace(/(`+)[\s\S]*?\1/g, m => ' '.repeat(m.length))
+      const linkRe = /(?<!!)\[[^\]]+\]\(\s*(?:<([^>\r\n]+)>|([^)\s#?]+))(?:[?#][^)]*)?\s*\)/g
+      const hrefs = []
+      let match
+      while ((match = linkRe.exec(stripped)) !== null) {
+        const href = (match[1] || match[2] || '').trim()
+        if (!href || href.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue
+        hrefs.push(href)
+      }
+      return hrefs
+    }
+    const safeDecode = value => { try { return decodeURIComponent(value) } catch { return value } }
+
+    const indexedFeatures = new Set()
+    const brokenReadmeLinks = []
+    for (const href of extractLocalLinks(readmeRaw)) {
+      const targetPath = path.resolve(featuresDir, safeDecode(href))
+      const relToSkill = path.relative(skillDir, targetPath).split(path.sep).join('/')
+      if (relToSkill.startsWith('..') || path.isAbsolute(relToSkill)) continue
+      const linkedStat = await lstat(targetPath).catch(() => null)
+      if (!linkedStat || !linkedStat.isFile() || linkedStat.isSymbolicLink()) {
+        brokenReadmeLinks.push(href)
+        continue
+      }
+      if (path.dirname(targetPath) === featuresDir && path.basename(targetPath).endsWith('.md') && path.basename(targetPath) !== 'README.md') {
+        indexedFeatures.add(path.basename(targetPath))
+      }
+    }
+    const missingFromIndex = featureDocs.map(doc => doc.name).filter(name => !indexedFeatures.has(name))
+    if (brokenReadmeLinks.length && missingFromIndex.length) {
+      throw new Error(`复验技能 ${skillName}/features/README.md 索引与用例不一致：失效链接（${brokenReadmeLinks.join('、')}）；漏列用例（${missingFromIndex.join('、')}）`)
+    }
+    if (brokenReadmeLinks.length) {
+      throw new Error(`复验技能 ${skillName}/features/README.md 存在失效链接：${brokenReadmeLinks.join('、')}`)
+    }
+    if (missingFromIndex.length) {
+      throw new Error(`复验技能 ${skillName}/features/README.md 漏列了验收用例：${missingFromIndex.join('、')}`)
+    }
+
     for (const docEntry of featureDocs) {
       if (docEntry.isSymbolicLink() || !docEntry.isFile()) {
         throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 必须为普通文件`)
@@ -268,13 +308,8 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       }
     }
 
-    const strippedSkill = stripMarkdownCodeFences(skillRaw).replace(/(`+)[\s\S]*?\1/g, ' ')
-    const linkRe = /\[[^\]]+\]\(\s*([^)\s#?]+)(?:[?#][^)]*)?\s*\)/g
-    let match
-    while ((match = linkRe.exec(strippedSkill)) !== null) {
-      const href = match[1]
-      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue
-      const targetPath = path.resolve(skillDir, decodeURIComponent(href))
+    for (const href of extractLocalLinks(skillRaw)) {
+      const targetPath = path.resolve(skillDir, safeDecode(href))
       const relToSkill = path.relative(skillDir, targetPath).split(path.sep).join('/')
       if (relToSkill.startsWith('features/') || relToSkill === 'features' || relToSkill.startsWith('scripts/') || relToSkill === 'scripts') {
         const linkedStat = await lstat(targetPath).catch(() => null)

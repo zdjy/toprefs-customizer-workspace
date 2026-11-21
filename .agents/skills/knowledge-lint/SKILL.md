@@ -48,7 +48,7 @@ description: 面向知识空间的原始资料级联编译（Ingest）与知识�
    - **超期未复核（`stale-current`）**：`updated` 超过阈值（默认 90 天，可用 `--stale-days` 调整）的 `current` 文档；
    - **长期停滞草稿（`stalled-draft`）**：状态仍为草稿/待评审且久未推进的 `current` 文档；
    - **AI 套话嫌疑（`ai-slop-suspect`）**：正文中密集出现空洞修饰词簇（如“赋能”“抓手”“闭环生态”“显著提升整体”等）且缺乏具体约束或量化指标的段落。
-   - **标注块格式错误（`status-block-malformed`）/ 未关闭分歧（`open-disputed`）**：`Disputed` / `Outdated` 标注缺日期、来源或说明，以及仍待拍板的 `Disputed`；
+   - **标注块格式错误（`status-block-malformed`）/ 未关闭分歧（`open-disputed`）**：`Disputed` / `Outdated` 标注缺日期、来源或说明（`Disputed` 另检待确认人），以及仍待拍板的 `Disputed`；
    - **原稿引用状态**：`unreferenced-reference` 无非归档入链；`listed-only-reference` 仅导航、模板、规划或参考页收录；有 `current` 非导航、非模板正文链接的原稿在 `referenceUsage[].citedBy` 列出引用方 slug，不列为告警。模板、问答快照与提示词归档不计。只表示链接关系，不等于事实获批，无新增不硬写正文；
    - **术语缺口嫌疑（`glossary-gap-suspect`）**：行内代码英文标识在 ≥3 篇 `current` 文档出现（`--glossary-min-docs` 可调）却未收入 `slug: project-glossary` 术语表，确属项目概念才补词条，命令/变量名可忽略；
    - **过时问答快照（`snapshot-source-stale`）**：`tags` 含 `问答快照` 的快照所引正文在快照之后有实质更新，复核后另存新快照或归档；

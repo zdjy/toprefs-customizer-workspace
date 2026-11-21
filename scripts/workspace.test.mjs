@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { chmod, copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { utimes } from 'node:fs/promises'
 import { PUSH_GUARD_SCRIPT, startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
@@ -1308,7 +1309,7 @@ test('initConfig generates missing media-dimensions manifest without overwriting
   await writeFile(path.join(root, 'public/media/sample.svg'), '<svg width="120" height="60"></svg>\n')
   await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([])))
   const manifestPath = path.join(root, 'src/generated/media-dimensions.json')
-  const scriptPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), 'media-dimensions.mjs')
+  const scriptPath = fileURLToPath(new URL('./media-dimensions.mjs', import.meta.url))
 
   // Missing manifest before init must give an actionable error on --check
   const missingCheck = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })

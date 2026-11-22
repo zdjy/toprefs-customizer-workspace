@@ -68,6 +68,7 @@ npm run dev
 | 调研一个主题并沉淀 / 把某个回答存下来 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) 多来源调研 / 问答快照 | 核心结论必查反方、逐篇串行编译；快照只新建不合并，所引正文变化由 `knowledge:lint` 提示 |
 | 修业务仓缺陷 | [task-intake](../.agents/skills/task-intake/SKILL.md) + `verify-<工程id>` | 先按复验手册在真实应用复现留证，再四步排障，修后同路径复验 |
 | 用户回来问进展 / 说没看懂 | [知识治理规则「跟上进度」](rules/knowledge-governance.md#跟上进度) | 大白话说清变化 + 「等你决定」清单 |
+| 怎么向 Agent 描述需求/排障，或评估新提示词要不要收录 | [prompt-recipes.md](templates/prompt-recipes.md) | 按需参考：仅问怎么写提示词时帮忙填空拼装，或作新提示词去重与防开倒车闸门；不作为默认规则 |
 
 ## 任务闭环
 
@@ -98,6 +99,7 @@ npm run dev
 - `templates/decision.md`：方案选择、依据、影响和替代方案。
 - `templates/verification.md`：环境、用例、实际结果、证据与缺陷。
 - `templates/task.md`：上下文、计划、进度、验证和交接。
+- `templates/prompt-recipes.md`：高阶提问填空样例、内置能力指路与新提示词准入规则（按需查阅，不复制到 `src/content/`）。
 
 带 frontmatter 的模板复制到 `src/content/` 后，替换所有占位内容与 slug，再建立相对文档链接。视觉成果放既有视觉分类，并链接关联需求与验收。任务日志保留在 `harness/tasks/`，不自动发布到资料网站。
 

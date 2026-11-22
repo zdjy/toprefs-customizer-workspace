@@ -1205,6 +1205,34 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
   await assert.rejects(checkVerifySkills(cfg, root), /features\/02-search\.md 存在失效链接：99-gone\.md/)
   await writeFile(path.join(skillDir, 'features/02-search.md'), validFeature)
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // 9. Required sections in SKILL.md and features/*.md must not be empty or placeholder-only, while honest blocker notes and concise entries pass
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature.replace('1. 运行检查。', ''))
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md 的「## 驱动与验收步骤」内容为空/)
+
+  for (const placeholder of ['TODO', '- TBD', '待补充。', '<填写步骤>', '<!-- 稍后补 -->', '```sh\n# TODO\n```', '无']) {
+    await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature.replace('1. 运行检查。', placeholder))
+    await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md 的「## 驱动与验收步骤」(?:内容为空|仅包含占位内容)/, `placeholder should fail: ${placeholder}`)
+  }
+
+  // Honest blocker notes (even mentioning TODO) and concise 1-line entries or Gotchas "暂无" must pass
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature
+    .replace('1. 运行检查。', '阻塞：缺少外部测试账号 TEST_USER，暂无法跑通（TODO：待开通后补跑）。')
+    .replace('勿杀未知进程。', '暂无'))
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+
+  // Gotchas still rejects empty or pure TODO
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature.replace('勿杀未知进程。', 'TODO'))
+  await assert.rejects(checkVerifySkills(cfg, root), /features\/01-smoke\.md 的「## Gotchas」仅包含占位内容/)
+  await writeFile(path.join(skillDir, 'features/01-smoke.md'), validFeature)
+
+  // SKILL.md required sections also reject empty or placeholder-only bodies
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('检查依赖。', '待补充'))
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md 的必备二级章节「前置体检（Doctor）」仅包含占位内容/)
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill.replace('停止临时进程，保留证据。', ''))
+  await assert.rejects(checkVerifySkills(cfg, root), /SKILL\.md 的必备二级章节「安全清理（Cleanup）」内容为空/)
+  await writeFile(path.join(skillDir, 'SKILL.md'), validSkill)
+  assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
 }))
 
 test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills and stale unfinished task cards', async () => fixture(async (temp, root) => {
@@ -1392,9 +1420,13 @@ test('checkVerifySkills enforces execute permission only when manuals invoke scr
     '---',
     '# verify-web',
     '## 前置体检（Doctor）',
+    '核对依赖与端口归属。',
     '## 隔离启动与驱动方式（Launch/Drive）',
+    '从空白临时目录启动并驱动。',
     '## 证据留存（Proof）',
+    '保留脱敏输出。',
     '## 安全清理（Cleanup）',
+    '停止本次进程并保留证据。',
   ].join('\n') + '\n'
   const baseFeature = '## 子功能\n- a\n## 用户视角入口\n- /\n## 驱动与验收步骤\n- ok\n## Gotchas\n- 无\n'
   await writeFile(path.join(skillDir, 'features/README.md'), '- [冒烟](01-smoke.md)\n')
@@ -1460,9 +1492,13 @@ test('checkVerifySkills rejects missing or misspelled invoked scripts without fa
     '---',
     '# verify-web',
     '## 前置体检（Doctor）',
+    '核对依赖与端口归属。',
     '## 隔离启动与驱动方式（Launch/Drive）',
+    '从空白临时目录启动并驱动。',
     '## 证据留存（Proof）',
+    '保留脱敏输出。',
     '## 安全清理（Cleanup）',
+    '停止本次进程并保留证据。',
   ].join('\n') + '\n'
   const baseFeature = '## 子功能\n- a\n## 用户视角入口\n- /\n## 驱动与验收步骤\n- ok\n## Gotchas\n- 无\n'
   await writeFile(path.join(skillDir, 'features/README.md'), '- [冒烟](01-smoke.md)\n')

@@ -111,13 +111,71 @@ function stripMarkdownCodeFences(raw) {
   return lines.join('\n')
 }
 
-function extractMarkdownH2Headings(raw) {
-  const headings = []
-  for (const line of stripMarkdownCodeFences(raw).split(/\r?\n/)) {
-    const match = line.match(/^\s{0,3}##\s+(.+?)(?:\s+#+)?\s*$/)
-    if (match) headings.push(match[1].trim())
+function extractMarkdownH2Sections(raw) {
+  const sections = []
+  let fence = null
+  let current = null
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    if (!fence) {
+      const open = line.match(/^\s{0,3}(`{3,}|~{3,})/)
+      if (open) {
+        fence = { ch: open[1][0], len: open[1].length }
+        if (current) current.lines.push({ text: line, inFence: true, isFenceBorder: true })
+        continue
+      }
+      const match = line.match(/^\s{0,3}##\s+(.+?)(?:\s+#+)?\s*$/)
+      if (match) {
+        current = { heading: match[1].trim(), lines: [] }
+        sections.push(current)
+        continue
+      }
+      if (current) current.lines.push({ text: line, inFence: false, isFenceBorder: false })
+    } else {
+      const isClose = new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)
+      if (current) current.lines.push({ text: line, inFence: true, isFenceBorder: isClose })
+      if (isClose) fence = null
+    }
   }
-  return headings
+  return sections
+}
+
+const PURE_PLACEHOLDER_RE = /^(?:(?:todo|tbd|fixme|wip|placeholder|待补充|待填写|待完善|待补|待定|占位)(?:[\s:：\-—]*?(?:todo|tbd|fixme|wip|placeholder|待补充|待填写|待完善|待补|待定|占位|后续补充|稍后补充|暂缺))?|<[^<>\r\n]+>|\[(?:todo|tbd|待补充|待填写|待完善|待补|待定|占位)\]|\.{2,}|…+|[-—–_]+)[。.!！?？:：;；]*$/i
+const BARE_NONE_RE = /^(?:无|暂无|没有|none|n\/a|nil)[。.!！?？:：;；]*$/i
+
+function findEmptySectionReason(lines, { allowNone = false } = {}) {
+  const meaningful = []
+  let inHtmlComment = false
+  for (const entry of lines) {
+    if (entry.isFenceBorder) continue
+    let raw = entry.text
+    if (!entry.inFence) {
+      if (inHtmlComment) {
+        const end = raw.indexOf('-->')
+        if (end === -1) continue
+        raw = raw.slice(end + 3)
+        inHtmlComment = false
+      }
+      raw = raw.replace(/<!--[\s\S]*?-->/g, ' ')
+      const start = raw.indexOf('<!--')
+      if (start !== -1) {
+        raw = raw.slice(0, start)
+        inHtmlComment = true
+      }
+      if (/^\s*#{3,6}\s+/.test(raw) || /^\s*(?:[-*_]\s*){3,}$/.test(raw)) continue
+      raw = raw.replace(/^\s*(?:>\s*)+/, '').replace(/^\s*(?:[-*+]|\d+[.)])\s*(?:\[[ xX]\]\s*)?/, '')
+    } else {
+      raw = raw.replace(/^\s*(?:#|\/\/|\/\*+)\s*/, '').replace(/\s*\*+\/\s*$/, '')
+    }
+    const cleaned = raw.trim()
+    if (cleaned) meaningful.push(cleaned)
+  }
+  if (!meaningful.length) return '内容为空'
+  const isPlaceholder = line => {
+    const unwrapped = line.replace(/^[*_~`]+|[*_~`]+$/g, '').trim()
+    return !unwrapped || PURE_PLACEHOLDER_RE.test(unwrapped) || (!allowNone && BARE_NONE_RE.test(unwrapped))
+  }
+  if (meaningful.every(isPlaceholder)) return '仅包含占位内容（如 TODO/待补充）'
+  return null
 }
 
 function findPersonalHomePath(raw) {
@@ -196,10 +254,15 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       throw new Error(`复验技能 ${skillName}/SKILL.md 不得包含本机个人绝对路径（${leakedSkillPath}），请改用工程相对路径或 ~`)
     }
 
-    const skillHeadings = extractMarkdownH2Headings(skillRaw)
+    const skillSections = extractMarkdownH2Sections(skillRaw)
     for (const section of REQUIRED_VERIFY_SKILL_SECTIONS) {
-      if (!skillHeadings.some(h => section.re.test(h))) {
+      const matched = skillSections.filter(item => section.re.test(item.heading))
+      if (!matched.length) {
         throw new Error(`复验技能 ${skillName}/SKILL.md 缺少必备二级章节「${section.label}」`)
+      }
+      const reasons = matched.map(item => findEmptySectionReason(item.lines))
+      if (reasons.every(Boolean)) {
+        throw new Error(`复验技能 ${skillName}/SKILL.md 的必备二级章节「${section.label}」${reasons[0]}，请补充具体可执行说明或写明阻塞原因`)
       }
     }
 
@@ -276,10 +339,15 @@ export async function checkVerifySkills(config, workspaceRoot = root) {
       if (leakedDocPath) {
         throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 不得包含本机个人绝对路径（${leakedDocPath}）`)
       }
-      const docHeadings = extractMarkdownH2Headings(docRaw)
+      const docSections = extractMarkdownH2Sections(docRaw)
       for (const reqHeading of REQUIRED_VERIFY_FEATURE_HEADINGS) {
-        if (!docHeadings.some(h => h === reqHeading || h.startsWith(`${reqHeading} `) || h.startsWith(`${reqHeading}（`))) {
+        const matched = docSections.filter(item => item.heading === reqHeading || item.heading.startsWith(`${reqHeading} `) || item.heading.startsWith(`${reqHeading}（`))
+        if (!matched.length) {
           throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 缺少固定二级标题「## ${reqHeading}」`)
+        }
+        const reasons = matched.map(item => findEmptySectionReason(item.lines, { allowNone: reqHeading === 'Gotchas' }))
+        if (reasons.every(Boolean)) {
+          throw new Error(`复验技能 ${skillName}/features/${docEntry.name} 的「## ${reqHeading}」${reasons[0]}，请补充具体步骤或写明阻塞原因`)
         }
       }
       const brokenDocLinks = []

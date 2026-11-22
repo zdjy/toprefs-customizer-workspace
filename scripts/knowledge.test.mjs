@@ -282,6 +282,38 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge checks full token
   assert.deepEqual(fidelity[0].missing.sort(), ['2.5%', '2026-11', '3.14', '42K', '5000', '6000'].sort())
 })
 
+for (const forceHeadless of [false, true]) test(`lintKnowledge spot-checks source fidelity for Markdown reference-style links without flagging definitions or inline code (headless=${forceHeadless})`, () => {
+  const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[报告](report.md) [原文](调研原稿.md)\n')
+  const raw = document('raw', { lifecycle: 'reference', kind: 'record', topic: 'raw' }, [
+    '## 原始数据',
+    '于 2026-11-22 实测：峰值 142K QPS，预算 5000万。',
+    '',
+  ].join('\n'))
+  const reportDoc = document('report', { topic: 'report' }, [
+    '## 结论',
+    '据[原稿][来源]，峰值 142K QPS，预算 5000万。',
+    '据[原稿][来源]，峰值 42K QPS。',
+    '据[来源][]，2026-11 预算 5000。',
+    '据[来源]，峰值 99K QPS。',
+    '行内代码示例 `[原稿][来源]` 写 42K 不应触发检查。',
+    '图片引用 ![架构图][来源] 写 42K 不应触发检查。',
+    '',
+    '[来源]: 调研原稿.md "2026-01-01 999K"',
+    '',
+  ].join('\n'))
+  const { catalog, documents } = createKnowledgeCatalog({ 'nav.md': nav, '调研原稿.md': raw, 'report.md': reportDoc }, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-22', documents })
+  const fidelity = report.findings.filter(item => item.code === 'source-fidelity-suspect')
+  assert.deepEqual(
+    fidelity.map(item => [item.line, item.missing.sort()]),
+    [
+      [3, ['42K']],
+      [4, ['2026-11', '5000']],
+      [5, ['99K']],
+    ],
+  )
+})
+
 for (const forceHeadless of [false, true]) test(`lintKnowledge reports undigested reference sources and glossary gap suspects without touching templates or code blocks (headless=${forceHeadless})`, async () => {
   const glossary = document('project-glossary', { kind: 'overview', topic: 'glossary' }, '## 术语\n| 术语 | 标识 |\n| --- | --- |\n| 任务 | `taskId` |\n')
   const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[术语](glossary.md) [甲](a.md) [乙](b.md) [丙](c.md) [已消化](digested.md) [仅目录](listed.md)\n')

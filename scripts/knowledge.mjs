@@ -107,28 +107,40 @@ function stripFencedCode(body) {
   return lines.join('\n')
 }
 
+const REF_DEF_RE = /^\s{0,3}\[([^\[\]]+)\]:\s*(?:<([^>\r\n]*)>|([^\s]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/
+const normalizeRefLabel = value => value.trim().replace(/\s+/g, ' ').toLowerCase()
+
+function extractReferenceDefs(lines) {
+  const refDefs = new Map()
+  const defLineIndexes = new Set()
+  lines.forEach((line, index) => {
+    const def = line.match(REF_DEF_RE)
+    if (!def) return
+    defLineIndexes.add(index)
+    const key = normalizeRefLabel(def[1])
+    if (!refDefs.has(key)) refDefs.set(key, normalizeHref((def[2] ?? def[3] ?? '').trim()))
+  })
+  return { refDefs, defLineIndexes }
+}
+
 function parseHeadlessDocument(docPath, raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
   if (!match) throw new Error('需要完整的 YAML frontmatter（由两行 --- 包围）')
   const meta = parseHeadlessFrontmatter(match[1])
   const body = raw.slice(match[0].length)
   const stripped = stripFencedCode(body)
+  const strippedLines = stripped.split(/\r?\n/)
 
   const headings = []
-  for (const line of stripped.split(/\r?\n/)) {
+  for (const line of strippedLines) {
     const h = line.match(/^\s{0,3}#{1,6}(?:[^\S\n]+(.*?))?(?:[^\S\n]+#+)?[^\S\n]*$/)
     if (h && (/^\s{0,3}#{1,6}$/.test(line.trimEnd()) || /^\s{0,3}#{1,6}\s/.test(line))) {
       headings.push((h[1] || '').trim())
     }
   }
 
-  const refDefs = new Map()
-  const nonDefLines = []
-  for (const line of stripped.split(/\r?\n/)) {
-    const def = line.match(/^\s{0,3}\[([^\[\]]+)\]:\s*(?:<([^>\r\n]*)>|([^\s]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/)
-    if (def) refDefs.set(def[1].trim().replace(/\s+/g, ' ').toLowerCase(), normalizeHref((def[2] ?? def[3] ?? '').trim()))
-    else nonDefLines.push(line)
-  }
+  const { refDefs, defLineIndexes } = extractReferenceDefs(strippedLines)
+  const nonDefLines = strippedLines.filter((_line, index) => !defLineIndexes.has(index))
 
   const noCode = nonDefLines.join('\n').replace(/(`+)[\s\S]*?\1/g, ' ')
   const noImages = noCode
@@ -144,7 +156,7 @@ function parseHeadlessDocument(docPath, raw) {
     },
   )
   withoutInlineLinks.replace(/\[([^\[\]]+)\](?:\[([^\[\]]*)\])?/g, (_m, label, ref) => {
-    const key = (ref || label).trim().replace(/\s+/g, ' ').toLowerCase()
+    const key = normalizeRefLabel(ref || label)
     if (refDefs.has(key)) rawHrefs.push(refDefs.get(key))
     return ''
   })
@@ -472,7 +484,7 @@ const FIDELITY_PATTERNS = [
   /\b\d{4,}\b/g,
 ]
 const FIDELITY_QUOTE_RES = [/“([^”\n]{15,})”/g, /「([^」\n]{15,})」/g, /"([^"\n]{15,})"/g]
-const INLINE_LINK_RE = /(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<([^>\r\n]*)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
+const INLINE_OR_REF_LINK_RE = /(`+)[^\r\n]*?\1|(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<([^>\r\n]*)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)|(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\](?:\[([^\[\]]*)\])?/g
 const normalizeSpace = value => value.replace(/\s+/g, ' ').trim()
 
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -507,15 +519,26 @@ function haystackContainsCandidate(haystack, candidate) {
 function inspectSourceFidelity(doc, rawBody, docsBySlug, bodyBySlug) {
   const suspects = []
   if (!text(rawBody)) return suspects
-  const slugByHref = new Map((doc.links || []).filter(link => link.type === 'document' && link.slug).map(link => [link.href, link.slug]))
-  stripFencedCode(rawBody).split(/\r?\n/).forEach((line, index) => {
+  const slugByHref = new Map((doc.links || []).filter(link => link.type === 'document' && link.slug).map(link => [normalizeHref(link.href), link.slug]))
+  const lines = stripFencedCode(rawBody).split(/\r?\n/)
+  const { refDefs, defLineIndexes } = extractReferenceDefs(lines)
+  lines.forEach((line, index) => {
+    if (defLineIndexes.has(index)) return
     const sources = []
-    const textOnly = line.replace(INLINE_LINK_RE, (_m, image, label, angleHref, bareHref) => {
-      if (!image) {
-        const slug = slugByHref.get(normalizeHref((angleHref ?? bareHref ?? '').trim()))
-        if (slug && slug !== doc.slug && docsBySlug.get(slug)?.meta?.lifecycle === 'reference' && text(bodyBySlug.get(slug))) sources.push(slug)
+    const recordSource = href => {
+      const slug = slugByHref.get(normalizeHref(href))
+      if (slug && slug !== doc.slug && docsBySlug.get(slug)?.meta?.lifecycle === 'reference' && text(bodyBySlug.get(slug))) sources.push(slug)
+    }
+    const textOnly = line.replace(INLINE_OR_REF_LINK_RE, (match, codeFence, inlineImg, inlineLabel, angleHref, bareHref, refImg, refLabel, refId) => {
+      if (codeFence) return ' '
+      if (inlineLabel !== undefined) {
+        if (!inlineImg) recordSource((angleHref ?? bareHref ?? '').trim())
+        return inlineImg ? ' ' : inlineLabel
       }
-      return image ? ' ' : label
+      const key = normalizeRefLabel(refId || refLabel)
+      if (!refDefs.has(key)) return match
+      if (!refImg) recordSource(refDefs.get(key))
+      return refImg ? ' ' : refLabel
     })
     if (!sources.length) return
     const haystack = sources.map(slug => normalizeSpace(stripFrontmatter(bodyBySlug.get(slug)))).join('\n')

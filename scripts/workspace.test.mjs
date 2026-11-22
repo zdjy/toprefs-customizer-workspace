@@ -1208,7 +1208,11 @@ test('checkVerifySkills accepts compliant verify-<id> skills and rejects unregis
 }))
 
 test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills and stale unfinished task cards', async () => fixture(async (temp, root) => {
-  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
+  const git = (args, cwd, env = {}) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  })
   git(['init', '-q'], root)
   await writeFile(path.join(root, '.gitignore'), '/code/projects.local.json\n')
   await writeFile(path.join(root, 'README.md'), '# Space\n')
@@ -1223,25 +1227,19 @@ test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills
   const childWt = path.join(temp, 'business-wt')
   git(['worktree', 'add', '-q', '-b', 'feat/old', childWt], bizDir)
 
-  // Create a verify-web skill backdated 20 days behind the child repo's commit
+  // Commit a verify-web skill and task cards with a 20-day-old Git commit date
   const verifyDir = path.join(root, '.agents/skills/verify-web/features')
   await mkdir(verifyDir, { recursive: true })
   const skillFile = path.join(root, '.agents/skills/verify-web/SKILL.md')
   const featFile = path.join(verifyDir, 'README.md')
   await writeFile(skillFile, '---\nname: verify-web\ndescription: test\n---\n## 前置体检\n## 证据留存\n## 安全清理\n')
   await writeFile(featFile, '# README\n')
-  const twentyDaysAgo = new Date(Date.now() - 20 * 86_400_000)
-  await utimes(skillFile, twentyDaysAgo, twentyDaysAgo)
-  await utimes(featFile, twentyDaysAgo, twentyDaysAgo)
 
-  // Create one stale unfinished task card and one completed old task card
   await mkdir(path.join(root, 'harness/tasks'), { recursive: true })
   const staleCard = path.join(root, 'harness/tasks/2026-10-01-half-done.md')
   const doneCard = path.join(root, 'harness/tasks/2026-10-01-finished.md')
   await writeFile(staleCard, '# 任务：半截功能\n- [x] 第一步\n- [ ] 第二步待办\n')
   await writeFile(doneCard, '# 任务：已结单\n- [x] 全部完成\n')
-  await utimes(staleCard, twentyDaysAgo, twentyDaysAgo)
-  await utimes(doneCard, twentyDaysAgo, twentyDaysAgo)
 
   await writeFile(path.join(root, 'code/projects.local.json'), JSON.stringify({
     version: 1,
@@ -1249,8 +1247,9 @@ test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills
     roles: ['RD'],
     projects: [{ id: 'web', name: 'Web', path: '../business' }],
   }))
+  const twentyDaysAgoIso = new Date(Date.now() - 20 * 86_400_000).toISOString()
   git(['add', '.'], root)
-  git(['commit', '-qm', 'init'], root)
+  git(['commit', '-qm', 'init'], root, { GIT_AUTHOR_DATE: twentyDaysAgoIso, GIT_COMMITTER_DATE: twentyDaysAgoIso })
 
   const logs = []
   await startCommand(root, { log: line => logs.push(line) })
@@ -1259,6 +1258,55 @@ test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills
   assert.match(out, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
   assert.match(out, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
   assert.doesNotMatch(out, /2026-10-01-finished\.md/)
+
+  // A fresh git clone resets all filesystem mtimes to now, but stale warnings must survive via Git commit history.
+  const cloned = path.join(temp, 'cloned-space')
+  git(['clone', '-q', root, cloned], temp)
+  await mkdir(path.join(cloned, 'code'), { recursive: true })
+  await writeFile(path.join(cloned, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'HygieneSpace' },
+    roles: ['RD'],
+    projects: [{ id: 'web', name: 'Web', path: '../business' }],
+  }))
+  const cloneLogs = []
+  await startCommand(cloned, { log: line => cloneLogs.push(line) })
+  const cloneOut = cloneLogs.join('\n')
+  assert.match(cloneOut, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
+  assert.match(cloneOut, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
+
+  // Uncommitted local edits inside verify-web (including scripts/) immediately clear the stale warning without requiring commit.
+  await mkdir(path.join(cloned, '.agents/skills/verify-web/scripts'), { recursive: true })
+  await writeFile(path.join(cloned, '.agents/skills/verify-web/scripts/doctor.sh'), '#!/usr/bin/env sh\necho ok\n')
+  const editedLogs = []
+  await startCommand(cloned, { log: line => editedLogs.push(line) })
+  const editedOut = editedLogs.join('\n')
+  assert.doesNotMatch(editedOut, /复验手册待校准：verify-web/)
+  assert.match(editedOut, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
+
+  // Non-Git workspace falls back to file mtime gracefully.
+  const plain = path.join(temp, 'plain-space')
+  await mkdir(path.join(plain, '.agents/skills/verify-web/features'), { recursive: true })
+  await mkdir(path.join(plain, 'harness/tasks'), { recursive: true })
+  await mkdir(path.join(plain, 'code'), { recursive: true })
+  const plainSkill = path.join(plain, '.agents/skills/verify-web/SKILL.md')
+  const plainCard = path.join(plain, 'harness/tasks/2026-10-01-half-done.md')
+  await writeFile(plainSkill, '---\nname: verify-web\ndescription: test\n---\n## 前置体检\n## 证据留存\n## 安全清理\n')
+  await writeFile(plainCard, '# 任务：半截功能\n- [ ] 待办\n')
+  const twentyDaysAgo = new Date(Date.now() - 20 * 86_400_000)
+  await utimes(plainSkill, twentyDaysAgo, twentyDaysAgo)
+  await utimes(plainCard, twentyDaysAgo, twentyDaysAgo)
+  await writeFile(path.join(plain, 'code/projects.local.json'), JSON.stringify({
+    version: 1,
+    workspace: { name: 'PlainSpace' },
+    roles: ['RD'],
+    projects: [{ id: 'web', name: 'Web', path: '../business' }],
+  }))
+  const plainLogs = []
+  await startCommand(plain, { log: line => plainLogs.push(line) })
+  const plainOut = plainLogs.join('\n')
+  assert.match(plainOut, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
+  assert.match(plainOut, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
 }))
 
 // Build markers at runtime so this test file is not itself counted as shortcut debt.

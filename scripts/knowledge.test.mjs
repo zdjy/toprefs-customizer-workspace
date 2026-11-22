@@ -260,6 +260,28 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge validates Dispute
   assert.equal(report.counts.sourceFidelity, 1)
 })
 
+for (const forceHeadless of [false, true]) test(`lintKnowledge checks full token boundaries for source fidelity numbers and dates while allowing substring quotes (headless=${forceHeadless})`, async () => {
+  const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[报告](report.md) [原文](raw.md)\n')
+  const raw = document('raw', { lifecycle: 'reference', kind: 'record', topic: 'raw' }, [
+    '## 原始数据',
+    '于 2026-11-22 实测：峰值 142K QPS，预算 5000万（另有一项 6000 万），转化率 12.5%，系数 3.1415。',
+    '原文承诺："每个账号每日最多生成五十条视频，超出按队列顺延"。',
+    '',
+  ].join('\n'))
+  const reportDoc = document('report', { topic: 'report' }, [
+    '## 结论',
+    '据[原文](raw.md)，2026-11-22 测得约142K QPS，预算 5000万，系数 3.1415，"每个账号每日最多生成五十条视频"。',
+    '据[原文](raw.md)，2026-11 测得 42K QPS，预算 5000 与 6000，转化率 2.5%，系数 3.14。',
+    '',
+  ].join('\n'))
+  const { catalog, documents } = createKnowledgeCatalog({ 'nav.md': nav, 'raw.md': raw, 'report.md': reportDoc }, { forceHeadless })
+  const report = lintKnowledge(catalog, { today: '2026-11-22', documents })
+  const fidelity = report.findings.filter(item => item.code === 'source-fidelity-suspect')
+  assert.equal(fidelity.length, 1)
+  assert.equal(fidelity[0].line, 3)
+  assert.deepEqual(fidelity[0].missing.sort(), ['2.5%', '2026-11', '3.14', '42K', '5000', '6000'].sort())
+})
+
 for (const forceHeadless of [false, true]) test(`lintKnowledge reports undigested reference sources and glossary gap suspects without touching templates or code blocks (headless=${forceHeadless})`, async () => {
   const glossary = document('project-glossary', { kind: 'overview', topic: 'glossary' }, '## 术语\n| 术语 | 标识 |\n| --- | --- |\n| 任务 | `taskId` |\n')
   const nav = document('nav', { kind: 'overview', topic: 'nav' }, '## 入口\n[术语](glossary.md) [甲](a.md) [乙](b.md) [丙](c.md) [已消化](digested.md) [仅目录](listed.md)\n')

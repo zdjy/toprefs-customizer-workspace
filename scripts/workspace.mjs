@@ -1262,7 +1262,38 @@ async function inspectChildProjectStatus(project, exampleProject, context) {
   }
 }
 
-async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays = 14) {
+function readGitTopLevel(dir) {
+  const res = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' })
+  return res.status === 0 ? (res.stdout || '').trim() || null : null
+}
+
+async function resolvePathUpdatedMs(workspaceRoot, relPath, fallbackMs, gitTopLevel) {
+  if (!gitTopLevel) return fallbackMs
+  const log = spawnSync('git', ['log', '-1', '--format=%ct', '--', relPath], { cwd: workspaceRoot, encoding: 'utf8' })
+  if (log.status !== 0) return fallbackMs
+  const commitTs = Number.parseInt((log.stdout || '').trim(), 10)
+  let latestMs = Number.isFinite(commitTs) && commitTs > 0 ? commitTs * 1000 : 0
+
+  const status = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all', '--', relPath], { cwd: workspaceRoot, encoding: 'utf8' })
+  if (status.status === 0 && status.stdout) {
+    const entries = status.stdout.split('\0')
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i]
+      if (!entry || entry.length < 4) continue
+      const x = entry[0]
+      const entryPath = entry.slice(3)
+      if (x === 'R' || x === 'C') i++
+      const fullPath = path.resolve(gitTopLevel, entryPath)
+      const fStat = await stat(fullPath).catch(() => null)
+      if (fStat) latestMs = Math.max(latestMs, fStat.mtimeMs)
+      else if (latestMs > 0) latestMs = Math.max(latestMs, Date.now())
+    }
+  }
+
+  return latestMs > 0 ? latestMs : fallbackMs
+}
+
+async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays = 14, gitTopLevel = readGitTopLevel(workspaceRoot)) {
   let target
   try {
     target = await realpath(resolveProjectPath(project.path, workspaceRoot))
@@ -1279,17 +1310,21 @@ async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays =
   }
 
   let staleVerifyDays = null
-  const skillDir = path.join(workspaceRoot, '.agents/skills', `verify-${project.id}`)
+  const skillRel = `.agents/skills/verify-${project.id}`
+  const skillDir = path.join(workspaceRoot, skillRel)
   const skillFileStat = await stat(path.join(skillDir, 'SKILL.md')).catch(() => null)
   if (skillFileStat?.isFile()) {
-    let latestVerifyMs = skillFileStat.mtimeMs
-    const featuresDir = path.join(skillDir, 'features')
-    const featureFiles = await readdir(featuresDir, { withFileTypes: true }).catch(() => [])
-    for (const entry of featureFiles) {
-      if (!entry.isFile() || !entry.name.endsWith('.md')) continue
-      const fStat = await stat(path.join(featuresDir, entry.name)).catch(() => null)
-      if (fStat) latestVerifyMs = Math.max(latestVerifyMs, fStat.mtimeMs)
+    let fallbackVerifyMs = skillFileStat.mtimeMs
+    for (const sub of ['features', 'scripts']) {
+      const subDir = path.join(skillDir, sub)
+      const subFiles = await readdir(subDir, { withFileTypes: true }).catch(() => [])
+      for (const entry of subFiles) {
+        if (!entry.isFile() || entry.name.startsWith('.')) continue
+        const fStat = await stat(path.join(subDir, entry.name)).catch(() => null)
+        if (fStat) fallbackVerifyMs = Math.max(fallbackVerifyMs, fStat.mtimeMs)
+      }
     }
+    const latestVerifyMs = await resolvePathUpdatedMs(workspaceRoot, skillRel, fallbackVerifyMs, gitTopLevel)
     const { lastCommitTs } = readGitLastCommit(target)
     if (lastCommitTs > 0) {
       const lagDays = Math.floor((lastCommitTs * 1000 - latestVerifyMs) / 86_400_000)
@@ -1300,7 +1335,7 @@ async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays =
   return { extraWorktrees, staleVerifyDays }
 }
 
-async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14) {
+async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, gitTopLevel = readGitTopLevel(workspaceRoot)) {
   const tasksDir = path.join(workspaceRoot, 'harness/tasks')
   const entries = await readdir(tasksDir, { withFileTypes: true }).catch(err => {
     if (err.code === 'ENOENT') return []
@@ -1324,11 +1359,12 @@ async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14) {
   for (const item of candidates.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))) {
     const fileStat = await stat(item.full).catch(() => null)
     if (!fileStat) continue
-    const ageDays = Math.floor(Math.max(0, nowMs - fileStat.mtimeMs) / 86_400_000)
-    if (ageDays < taskStaleDays) continue
     const raw = await readFile(item.full, 'utf8').catch(() => '')
     const stripped = stripMarkdownCodeFences(raw)
-    if (/^\s*-\s*\[\s\]\s+/m.test(stripped) && !/^\s*状态\s*[：:]\s*(?:已)?完成\s*$/m.test(stripped)) {
+    if (!/^\s*-\s*\[\s\]\s+/m.test(stripped) || /^\s*状态\s*[：:]\s*(?:已)?完成\s*$/m.test(stripped)) continue
+    const updatedMs = await resolvePathUpdatedMs(workspaceRoot, item.rel, fileStat.mtimeMs, gitTopLevel)
+    const ageDays = Math.floor(Math.max(0, nowMs - updatedMs) / 86_400_000)
+    if (ageDays >= taskStaleDays) {
       stale.push(`${item.rel}（${ageDays}天未更新）`)
     }
   }
@@ -1395,6 +1431,7 @@ export async function startCommand(workspaceRoot = root, io = console, options =
     io.log(`提示：无法读取或解析配置，请检查 ${configPath} 的权限、JSON 格式和字段。不会覆盖原文件。`)
   }
 
+  const workspaceGitTopLevel = readGitTopLevel(workspaceRoot)
   if (projectsToInspect.length) {
     const canonicalRoot = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot))
     const workspaceBranch = readGitBranch(workspaceRoot)
@@ -1420,7 +1457,7 @@ export async function startCommand(workspaceRoot = root, io = console, options =
       if (item.dirty) hasDirty = true
       if (item.branchMismatch || item.behind || item.stale) hasOutdatedOrBranch = true
       if (!item.missing) {
-        const hygiene = await inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays)
+        const hygiene = await inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays, workspaceGitTopLevel)
         if (hygiene.extraWorktrees > 0) worktreeItems.push(`${project.id}（${hygiene.extraWorktrees} 个分身）`)
         if (hygiene.staleVerifyDays !== null) staleVerifyItems.push(`verify-${project.id}（落后代码提交 ${hygiene.staleVerifyDays} 天）`)
       }
@@ -1442,7 +1479,7 @@ export async function startCommand(workspaceRoot = root, io = console, options =
 
   const nowMsForTasks = Number.isFinite(options.nowMs) ? options.nowMs : Date.now()
   const taskStaleDays = Number.isInteger(options.taskStaleDays) && options.taskStaleDays > 0 ? options.taskStaleDays : 14
-  const staleTasks = await inspectStaleTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays)
+  const staleTasks = await inspectStaleTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays, workspaceGitTopLevel)
   if (staleTasks.length) {
     io.log(`提示：发现 ${staleTasks.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${staleTasks.join('、')}），请核对是否已完工、需 rebase 续接或归档。`)
   }

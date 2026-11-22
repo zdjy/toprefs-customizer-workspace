@@ -475,12 +475,33 @@ const FIDELITY_QUOTE_RES = [/“([^”\n]{15,})”/g, /「([^」\n]{15,})」/g, 
 const INLINE_LINK_RE = /(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*(?:<([^>\r\n]*)>|([^\s()]+(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
 const normalizeSpace = value => value.replace(/\s+/g, ' ').trim()
 
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 function extractFidelityCandidates(line) {
   let rest = line.replace(/(`+)[\s\S]*?\1/g, ' ')
   const found = []
-  for (const re of FIDELITY_QUOTE_RES) rest = rest.replace(re, (_m, quote) => { found.push(normalizeSpace(quote)); return ' ' })
-  for (const re of FIDELITY_PATTERNS) rest = rest.replace(re, value => { found.push(value.trim()); return ' ' })
-  return [...new Set(found)]
+  const seen = new Set()
+  const add = (kind, raw) => {
+    const value = raw.trim()
+    const key = `${kind}:${value}`
+    if (!value || seen.has(key)) return
+    seen.add(key)
+    found.push({ kind, value })
+  }
+  for (const re of FIDELITY_QUOTE_RES) rest = rest.replace(re, (_m, quote) => { add('quote', normalizeSpace(quote)); return ' ' })
+  for (const [index, re] of FIDELITY_PATTERNS.entries()) {
+    const kind = index === 0 ? 'date' : 'number'
+    rest = rest.replace(re, value => { add(kind, value); return ' ' })
+  }
+  return found
+}
+
+function haystackContainsCandidate(haystack, candidate) {
+  if (candidate.kind === 'quote') return haystack.includes(candidate.value)
+  const monthGuard = candidate.kind === 'date' && candidate.value.length === 7 ? '(?!-\\d{2})' : ''
+  const unitGuard = /\d$/.test(candidate.value) ? '|\\s+(?:[KMB](?![A-Za-z0-9])|[万亿%])' : ''
+  const re = new RegExp(`(?<![\\d.,])${escapeRegExp(candidate.value)}${monthGuard}(?![A-Za-z0-9万亿]|[.,]\\d|%${unitGuard})`)
+  return re.test(haystack)
 }
 
 function inspectSourceFidelity(doc, rawBody, docsBySlug, bodyBySlug) {
@@ -498,7 +519,7 @@ function inspectSourceFidelity(doc, rawBody, docsBySlug, bodyBySlug) {
     })
     if (!sources.length) return
     const haystack = sources.map(slug => normalizeSpace(stripFrontmatter(bodyBySlug.get(slug)))).join('\n')
-    const missing = extractFidelityCandidates(textOnly).filter(value => !haystack.includes(value))
+    const missing = extractFidelityCandidates(textOnly).filter(candidate => !haystackContainsCandidate(haystack, candidate)).map(candidate => candidate.value)
     if (missing.length) suspects.push({ line: index + 1, sources: [...new Set(sources)], missing })
   })
   return suspects

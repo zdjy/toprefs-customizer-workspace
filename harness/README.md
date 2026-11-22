@@ -60,6 +60,7 @@ npm run dev
 | 先评审方案与任务再编码 | [spec-dev](../.agents/skills/spec-dev/SKILL.md)（手动） | 仅在用户明确启用 Spec 模式时走 `Doc → Tasks → Changes → Verify` |
 | 接入存量业务仓 / 纳管本机技能 | [repo-onboard](../.agents/skills/repo-onboard/SKILL.md)（手动） / `npm run workspace:add` | 4 桶盘点去重后建仓入口，不污染业务仓主分支 |
 | 为业务仓建或校准端到端复验手册 | [create-verify-skill](../.agents/skills/create-verify-skill/SKILL.md)（手动） / `npm run workspace:check` | 落盘 `.agents/skills/verify-<id>/`（含可选 `scripts/`、端口归属与隔离拒跑约束）；维护模式源码核对 + 实跑后以 clean/changed/blocked 收口 |
+| 复验知识站本地编辑保存冲突（双模式） | [verify-workspace](../.agents/skills/verify-workspace/SKILL.md)（手动） | 在临时空间用真实浏览器分别复验本地服务与文件夹直连保存冲突，不污染真实资料 |
 | 跨仓或高风险代码交单前评审 | [code-review](../.agents/skills/code-review/SKILL.md) | 爆炸半径核对 + 零上下文独立挑刺（子 Agent 显式带规则上岗；可实跑缺陷须实跑证伪才定级阻塞项，高风险可升多视角 Council，默认 ≤3 轮），严守 Full-Stop |
 | 整仓体检 / 找可删代码与无测试高风险点 | [code-review](../.agents/skills/code-review/SKILL.md) 模式 B | 一次性只读报告，每条附 `文件:行` 与证据等级，不改代码 |
 | 盘点代码中的临时捷径（`shortcut:` 注释） | `npm run workspace:debt` | 汇总本空间与关联业务仓的捷径债，标出未写升级触发条件的 `no-trigger` 条目；`task:start` 只提示计数 |

@@ -198,7 +198,7 @@
         ],
         "title": "知识库技术方案",
         "topic": "技术架构",
-        "updated": "2026-11-12"
+        "updated": "2026-11-22"
       },
       "headings": [
         "影响摘要",
@@ -208,8 +208,15 @@
         "当前边界",
         "后续演进"
       ],
-      "links": [],
-      "content_hash": "1225b706ecc62df1f5d0337e1d54832df22420241dd12c7f678c4f564dc32324"
+      "links": [
+        {
+          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/03-Workspace%E6%8C%87%E5%8D%97/02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md",
+          "type": "document",
+          "slug": "local-editor",
+          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
+        }
+      ],
+      "content_hash": "6c56bdb068f07464e1ddeed8ccde8c1fc3ff362e3385a40168c4590f71bd5a83"
     },
     {
       "slug": "knowledge-base-build-log",

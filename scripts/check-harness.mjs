@@ -8,21 +8,33 @@ import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import MarkdownIt from 'markdown-it'
 const missing = () => Object.assign(new Error('missing'), { name: 'NotFoundError' })
-function directory(name) {
+function directory(name, onWrite) {
   const entries = new Map()
   return {
     name, kind: 'directory', entries,
     queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     async *values() { yield* entries.values() },
+    async removeEntry(entryName) { entries.delete(entryName) },
     async getDirectoryHandle(name, { create = false } = {}) {
-      if (!entries.has(name)) { if (!create) throw missing(); entries.set(name, directory(name)) }
+      if (!entries.has(name)) { if (!create) throw missing(); entries.set(name, directory(name, onWrite)) }
       return entries.get(name)
     },
     async getFileHandle(name, { create = false } = {}) {
       if (!entries.has(name)) {
         if (!create) throw missing()
         let raw = ''
-        entries.set(name, { name, kind: 'file', getFile: async () => ({ text: async () => raw }), createWritable: async () => ({ write: async value => { raw = value }, close: async () => {}, abort: async () => {} }) })
+        entries.set(name, {
+          name, kind: 'file',
+          getFile: async () => ({ size: typeof raw === 'string' ? raw.length : raw.size, text: async () => (typeof raw === 'string' ? raw : await raw.text()) }),
+          createWritable: async () => ({
+            write: async value => {
+              raw = value
+              if (onWrite) await onWrite(name, value)
+            },
+            close: async () => {},
+            abort: async () => {},
+          }),
+        })
       }
       return entries.get(name)
     },
@@ -378,10 +390,62 @@ try {
   const handle = await (await selected.getDirectoryHandle('harness')).getFileHandle('roles.json')
   const stream = await handle.createWritable(); await stream.write('{broken'); await stream.close()
   assert.equal(await api.readHarnessFile('harness/roles.json'), '{broken')
+  // Folder mode document saves: create/collision, update, external edit conflict, and media rollback on mid-save edit.
+  const writeRaw = async (dir, relative, text) => {
+    const segs = relative.split('/')
+    const fileName = segs.pop()
+    let cur = dir
+    for (const seg of segs) cur = await cur.getDirectoryHandle(seg, { create: true })
+    const fileHandle = await cur.getFileHandle(fileName, { create: true })
+    const s = await fileHandle.createWritable(); await s.write(text); await s.close()
+  }
+  const readRaw = async (dir, relative) => {
+    const segs = relative.split('/')
+    const fileName = segs.pop()
+    let cur = dir
+    for (const seg of segs) cur = await cur.getDirectoryHandle(seg)
+    return (await (await cur.getFileHandle(fileName)).getFile()).text()
+  }
+  const docTemplate = (body) => `---\ntitle: '保存冲突验收'\nslug: 'folder-save-probe'\ndescription: '验证文件夹直连防覆盖'\ndate: '2026-11-22'\nupdated: '2026-11-22'\nstatus: '测试'\nlifecycle: current\nkind: guide\nowner: 'QA'\ntopic: '保存冲突测试'\ntags:\n  - 测试\n---\n\n${body}\n`
+  await api.createLocalFolder('', '01-验收')
+  const docV1 = docTemplate('初始内容')
+  const createdDoc = await api.saveLocalDocument('01-验收/probe.md', docV1, undefined, [])
+  assert.equal(createdDoc.id, 'folder-save-probe')
+  assert.equal(await readRaw(selected, 'src/content/01-验收/probe.md'), docV1)
+  await assert.rejects(api.saveLocalDocument('01-验收/probe.md', docTemplate('撞名覆盖'), undefined, []), /同名文档已存在/)
+  assert.equal(await readRaw(selected, 'src/content/01-验收/probe.md'), docV1)
+  const docV2 = docTemplate('正常更新')
+  await api.saveLocalDocument('01-验收/probe.md', docV2, docV1, [])
+  assert.equal(await readRaw(selected, 'src/content/01-验收/probe.md'), docV2)
+  const externalV1 = docTemplate('外部编辑器已改写')
+  await writeRaw(selected, 'src/content/01-验收/probe.md', externalV1)
+  await assert.rejects(api.saveLocalDocument('01-验收/probe.md', docTemplate('陈旧草稿'), docV2, []), /其他编辑器修改/)
+  assert.equal(await readRaw(selected, 'src/content/01-验收/probe.md'), externalV1)
+  let injectMidSave = null
+  const rootWithHook = directory('hooked', async (writtenName) => {
+    if (injectMidSave && writtenName === 'probe-conflict.png') {
+      const fn = injectMidSave; injectMidSave = null; await fn()
+    }
+  })
+  await rootWithHook.getFileHandle('package.json', { create: true })
+  await (await rootWithHook.getDirectoryHandle('src', { create: true })).getDirectoryHandle('content', { create: true })
+  selected = rootWithHook; await api.connectLocalProject()
+  await api.createLocalFolder('', '01-验收')
+  await api.saveLocalDocument('01-验收/probe.md', docV1, undefined, [])
+  const externalMidSave = docTemplate('写媒体期间外部修改')
+  injectMidSave = () => writeRaw(rootWithHook, 'src/content/01-验收/probe.md', externalMidSave)
+  const draftWithMedia = docTemplate('带图草稿\n\n![p](./media/probe-conflict.png)')
+  await assert.rejects(
+    api.saveLocalDocument('01-验收/probe.md', draftWithMedia, docV1, [{ source: './media/probe-conflict.png', file: new File(['png-bytes'], 'probe-conflict.png', { type: 'image/png' }), objectUrl: 'blob:test' }]),
+    /保存期间文件发生变化/,
+  )
+  assert.equal(await readRaw(rootWithHook, 'src/content/01-验收/probe.md'), externalMidSave)
+  const mediaDir = await (await rootWithHook.getDirectoryHandle('public')).getDirectoryHandle('media')
+  assert.equal(mediaDir.entries.has('probe-conflict.png'), false, '保存冲突后须回滚本次写入的媒体文件')
   selected = await project('B'); await api.connectLocalProject()
   await assert.rejects(api.writeHarnessFile('AGENTS.md', '# Old draft', null, id), /workspace 已变化/)
   assert.equal(selected.entries.has('AGENTS.md'), false)
-  console.log('Harness validated: templates, scope, role forms, skill metadata, registered product-design and engineering links, rule creation and updates, conflicts, live role refresh, damaged-file recovery and project isolation.')
+  console.log('Harness validated: templates, scope, role forms, skill metadata, registered product-design and engineering links, rule creation and updates, folder document conflict & rollback, live role refresh, damaged-file recovery and project isolation.')
 } finally {
   if (previousWindow === undefined) delete globalThis.window
   else globalThis.window = previousWindow

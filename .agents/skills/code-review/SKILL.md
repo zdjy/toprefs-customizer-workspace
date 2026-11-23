@@ -12,7 +12,7 @@ description: 对跨仓或高风险代码改动执行改前爆炸半径核对与�
 审视改动前，先只读盘点真实波及面，禁止只看当前修改的单文件：
 
 1. **权威知识与入链**：运行 `npm run knowledge:find -- <模块/字段词>` 或查 `harness/knowledge-catalog.json`，核对受影响的 `current` 接口契约、架构正文及引用它们的上下游文档是否已同步。
-2. **多业务仓上下游调用点**：对照 `code/projects.local.json`（或 `projects.example.json`），检索共享字段、状态枚举、路由路径、环境变量或端口在其他关联业务仓中的实际消费位置。
+2. **多业务仓上下游调用点与非波及隔离**：对照 `code/projects.local.json`（或 `projects.example.json`），检索共享字段、状态枚举、路由路径、环境变量或端口在其他关联业务仓中的实际消费位置；若改动共享包入口、公共样式或公共依赖，另抽检至少 1 个**未引用该能力**的兄弟应用或服务，确认未被间接引入或连带破坏。
 3. **复验路径波及**：检查 `.agents/skills/verify-*/features/` 中哪些端到端验收路径覆盖了本次改动，确认改动后对应路径已重跑或同步校准。
 
 ## 2. 零共享上下文独立挑刺（Adversarial Review）

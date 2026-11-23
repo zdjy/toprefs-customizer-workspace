@@ -1743,6 +1743,7 @@ async function detectRepoLegacyAssets(repoDir) {
     ['.claude/settings.json', 'file', '.claude/settings.json'],
     ['.claude/agents', 'dir', '.claude/agents/'],
     ['.claude/commands', 'dir', '.claude/commands/'],
+    ['.claude/rules', 'dir', '.claude/rules/'],
     ['.mcp.json', 'file', '.mcp.json'],
     ['.cursor/rules', 'dir', '.cursor/rules/'],
   ]

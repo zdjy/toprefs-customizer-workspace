@@ -593,6 +593,7 @@ test('discoverProjects scans sibling and nested git repos read-only, strips URL 
   const legacyDir = path.join(temp, 'Legacy_Order_API')
   await mkdir(path.join(legacyDir, 'docs'), { recursive: true })
   await mkdir(path.join(legacyDir, '.claude/agents'), { recursive: true })
+  await mkdir(path.join(legacyDir, '.claude/rules'), { recursive: true })
   await writeFile(path.join(legacyDir, 'AGENTS.md'), '# Old rules\n')
   await writeFile(path.join(legacyDir, '.claude/settings.json'), '{"hooks":{}}\n')
   await writeFile(path.join(legacyDir, '.mcp.json'), '{"mcpServers":{"x":{"env":{"TOKEN":"never_touch"}}}}\n')
@@ -631,7 +632,7 @@ test('discoverProjects scans sibling and nested git repos read-only, strips URL 
   assert.equal(first.registered, false)
   assert.equal(first.recommended, true)
   assert.equal(first.needsOnboardAudit, true)
-  assert.deepEqual(first.legacyAssets, ['AGENTS.md', 'docs/', '.claude/settings.json', '.claude/agents/', '.mcp.json'])
+  assert.deepEqual(first.legacyAssets, ['AGENTS.md', 'docs/', '.claude/settings.json', '.claude/agents/', '.claude/rules/', '.mcp.json'])
 
   assert.equal(second.id, 'biz-core')
   assert.equal(second.registered, true)

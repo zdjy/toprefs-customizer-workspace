@@ -21,7 +21,8 @@ disable-model-invocation: true
 
 ```text
 .agents/skills/verify-<工程id>/
-├── SKILL.md            # 冷启动 Agent 执行协议
+├── SKILL.md            # 冷启动 Agent 执行协议（frontmatter 含 disable-model-invocation: true）
+├── agents/openai.yaml  # Codex 仅手动调用开关（policy.allow_implicit_invocation: false）
 ├── scripts/            # 可选：高频只读体检/冒烟脚本（如 doctor.sh、smoke.mjs）
 └── features/
     ├── README.md       # 核心验收路径索引与覆盖范围

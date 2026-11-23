@@ -47,7 +47,7 @@ npm run dev
 
 ## 场景速查路由
 
-按当前任务意图快速选用内置技能或命令，避免记混或误触重流程。标「（手动）」的技能带 `disable-model-invocation: true`，支持该字段的 Agent 不会自动加载，需用 `/技能名` 或点名调用（`cover`、`verify-workspace` 同属此类）：
+按当前任务意图快速选用内置技能或命令，避免记混或误触重流程。标「（手动）」的技能同时带 `disable-model-invocation: true` 与 `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`，Claude Code 与 Codex 均不会自动加载，需用 `/技能名` 或点名调用（`cover`、`verify-workspace` 同属此类）：
 
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |

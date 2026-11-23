@@ -274,3 +274,56 @@ test('project-owned skills (.agents/skills/<custom>) and tools/ never drift or b
   assert.match(await readFile(path.join(space, '.agents/skills/creative-audit/SKILL.md'), 'utf8'), /业务自建技能/)
   assert.equal(await readFile(path.join(space, 'tools/sync-ledger.mjs'), 'utf8'), 'console.log("ok")\n')
 }))
+
+test('pull stops before writing when a newly added template skill collides with an existing project skill', () => withFixture(async (template, space) => {
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  await mkdir(path.join(template, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(template, '.agents/skills/new-builtin-skill/SKILL.md'), 'v2-template-skill\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2 adds colliding skill'], template)
+  git(['tag', 'v2'], template)
+
+  // 1. Uncommitted project-owned skill with same name & differing content must not be overwritten
+  await mkdir(path.join(space, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), '项目未提交自建技能\n')
+  await writeFile(path.join(space, 'src/content/intro.md'), '无关业务未提交改动\n')
+  await assert.rejects(pullCommand(space, 'v2'), /撞名|冲突/)
+  assert.equal(await readFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), 'utf8'), '项目未提交自建技能\n')
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v1\n')
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+
+  // 2. Committed project-owned skill with same name & differing content must also stop before writing
+  git(['add', '.agents/skills/new-builtin-skill'], space)
+  git(['commit', '-qm', 'project custom skill'], space)
+  await assert.rejects(pullCommand(space, 'v2'), /撞名|冲突/)
+  assert.equal(await readFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), 'utf8'), '项目未提交自建技能\n')
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v1\n')
+
+  // 3. Excluding the colliding skill in .template-version.json lets pull proceed while preserving project skill and dirty business docs
+  await writeVersionFile({ version: 1, repo: template, base: 'v1', exclude: ['.agents/skills/new-builtin-skill'] }, space)
+  const pulled = await pullCommand(space, 'v2')
+  assert.equal(pulled.applied, 1)
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v2\n')
+  assert.equal(await readFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), 'utf8'), '项目未提交自建技能\n')
+  assert.equal(await readFile(path.join(space, 'src/content/intro.md'), 'utf8'), '无关业务未提交改动\n')
+}))
+
+test('pull stops when project skill dir has extra files under a newly added template skill name, and succeeds when content is identical', () => withFixture(async (template, space) => {
+  await mkdir(path.join(template, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(template, '.agents/skills/new-builtin-skill/SKILL.md'), 'v2-same\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2 skill'], template)
+  git(['tag', 'v2'], template)
+
+  // Identical content with an extra custom file in the same directory still collides
+  await mkdir(path.join(space, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), 'v2-same\n')
+  await writeFile(path.join(space, '.agents/skills/new-builtin-skill/local-notes.md'), '私货\n')
+  await assert.rejects(pullCommand(space, 'v2'), /撞名|冲突/)
+
+  // Removing the extra file leaves identical content, so pull succeeds cleanly
+  await rm(path.join(space, '.agents/skills/new-builtin-skill/local-notes.md'))
+  const pulled = await pullCommand(space, 'v2')
+  assert.equal(pulled.applied, 0)
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v2')
+}))

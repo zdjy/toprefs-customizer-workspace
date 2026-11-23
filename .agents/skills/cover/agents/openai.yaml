@@ -3,4 +3,4 @@ interface:
   short_description: "根据项目内容自动选择构图、比例与配色，生成有辨识度的封面并检查成品"
   default_prompt: "使用 $cover 为当前项目生成个性化封面，自行确定场景、比例和颜色后直接生成。"
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

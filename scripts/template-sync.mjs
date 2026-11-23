@@ -201,13 +201,44 @@ async function readPlainJsonObject(filePath) {
   }
 }
 
-async function buildEffectiveSpec(snapshotDir) {
+const BUILTIN_SKILL_SET = new Set(BUILTIN_SKILLS)
+
+async function listSnapshotSkills(snapshotDir) {
   const snapshotSkills = await readdir(path.join(snapshotDir, '.agents/skills'), { withFileTypes: true }).catch(() => [])
-  const dynamicSkillPaths = snapshotSkills
+  return snapshotSkills
     .filter(item => item.isDirectory() && item.name !== '.DS_Store')
-    .map(item => `.agents/skills/${item.name}`)
+    .map(item => item.name)
+    .sort()
+}
+
+async function buildEffectiveSpec(snapshotDir) {
+  const dynamicSkillPaths = (await listSnapshotSkills(snapshotDir)).map(name => `.agents/skills/${name}`)
   const include = [...new Set([...TEMPLATE_SPEC.include, ...dynamicSkillPaths])]
   return { ...TEMPLATE_SPEC, include }
+}
+
+async function assertNoNewSkillCollisions(workspaceRoot, snapshotDir, plan, extraExclude = []) {
+  const addedSkills = (await listSnapshotSkills(snapshotDir)).filter(name => !BUILTIN_SKILL_SET.has(name))
+  const conflicts = []
+  for (const name of addedSkills) {
+    const prefix = `.agents/skills/${name}`
+    if (matches(prefix, TEMPLATE_SPEC.exclude) || matches(prefix, extraExclude)) continue
+    const info = await lstat(path.join(workspaceRoot, prefix)).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+    if (!info) continue
+    if (!info.isDirectory()) {
+      conflicts.push(`${prefix}（本地存在同名非目录条目）`)
+      continue
+    }
+    const conflictingFiles = [...plan.modified, ...plan.extra].filter(file => file === prefix || file.startsWith(prefix + '/'))
+    if (conflictingFiles.length > 0) {
+      conflicts.push(`${prefix}（冲突文件：${conflictingFiles.join(', ')}）`)
+    }
+  }
+  if (conflicts.length > 0) {
+    throw new Error(
+      `新模板内置技能与项目已有目录撞名且内容不同，已中止拉取（未修改任何文件）：\n  ${conflicts.join('\n  ')}\n请先将项目自建技能改名迁移，或在 ${VERSION_FILE} 的 exclude 中加入对应路径后重试。`
+    )
+  }
 }
 
 async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
@@ -295,11 +326,13 @@ export async function pullCommand(workspaceRoot, target, options = {}) {
   if (!target) throw new Error('缺少 --to <tag> 参数')
   const config = await readVersionFile(workspaceRoot)
   if (!config) throw new Error(`缺少 ${VERSION_FILE}，请先运行 template:init`)
-  await ensureCleanMirror(workspaceRoot, config.exclude.map(normalize))
+  const extraExclude = config.exclude.map(normalize)
+  await ensureCleanMirror(workspaceRoot, extraExclude)
   const sourceRepo = options.repo || config.repo
   const snapshot = await fetchSnapshot(sourceRepo, target)
   try {
-    const plan = await diffSnapshot(workspaceRoot, snapshot, config.exclude.map(normalize))
+    const plan = await diffSnapshot(workspaceRoot, snapshot, extraExclude)
+    await assertNoNewSkillCollisions(workspaceRoot, snapshot, plan, extraExclude)
     const applied = await applySnapshot(workspaceRoot, snapshot, plan)
     await writeVersionFile({ ...config, base: target }, workspaceRoot)
     return { config, plan, applied, target }

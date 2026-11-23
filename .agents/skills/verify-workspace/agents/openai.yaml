@@ -1,0 +1,5 @@
+interface:
+  display_name: "知识站保存冲突复验"
+  short_description: "在临时空间用真实浏览器双模式复验本地编辑器的保存冲突保护"
+policy:
+  allow_implicit_invocation: false

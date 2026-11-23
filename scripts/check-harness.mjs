@@ -176,10 +176,49 @@ try {
     assert(desc.length > 0, `${name} 技能缺少 description`)
     return { meta, desc }
   }
-  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary, manualOnly = false }) {
+  function readOptionalSkillFile(relativePath) {
+    const fileUrl = new URL(relativePath, root)
+    return statSync(fileUrl, { throwIfNoEntry: false })?.isFile() ? readFileSync(fileUrl, 'utf8') : null
+  }
+  function assertSkillInvocationPairing(name, meta, openaiYamlRaw) {
+    const disableModel = meta?.['disable-model-invocation'] === true
+    let allowImplicit
+    if (openaiYamlRaw !== null) {
+      const doc = parseDocument(openaiYamlRaw, { strict: true, uniqueKeys: true })
+      assert.equal(
+        doc.errors.length,
+        0,
+        `${name} 技能 agents/openai.yaml 解析失败：${doc.errors[0]?.message.split('\n')[0]}`,
+      )
+      const parsed = doc.toJS()
+      assert(parsed && typeof parsed === 'object' && !Array.isArray(parsed), `${name} 技能 agents/openai.yaml 必须为 YAML 键值对象`)
+      if (parsed.policy !== undefined) {
+        assert(parsed.policy && typeof parsed.policy === 'object' && !Array.isArray(parsed.policy), `${name} 技能 agents/openai.yaml 的 policy 必须为键值对象`)
+        allowImplicit = parsed.policy.allow_implicit_invocation
+        if (allowImplicit !== undefined) {
+          assert.equal(typeof allowImplicit, 'boolean', `${name} 技能 agents/openai.yaml 的 policy.allow_implicit_invocation 必须为布尔值`)
+        }
+      }
+    }
+    if (disableModel) {
+      assert.equal(
+        allowImplicit,
+        false,
+        `${name} 技能已声明 disable-model-invocation: true，须在 agents/openai.yaml 设置 policy.allow_implicit_invocation: false 以保持 Codex 与 Claude Code 一致`,
+      )
+    } else {
+      assert.notEqual(
+        allowImplicit,
+        false,
+        `${name} 技能未声明 disable-model-invocation: true，但 agents/openai.yaml 设置了 policy.allow_implicit_invocation: false，两处调用策略不一致`,
+      )
+    }
+  }
+  function assertSkillPointer(name, raw, { maxLen, requireNegativeBoundary, manualOnly = false, openaiYamlRaw = null }) {
     const { meta, desc } = parseSkillFrontmatter(name, raw)
     if (manualOnly) assert.equal(meta?.['disable-model-invocation'], true, `${name} 属于仅手动调用的重流程技能，frontmatter 须加 disable-model-invocation: true`)
     else assert.notEqual(meta?.['disable-model-invocation'], true, `${name} 不在手动调用清单，勿加 disable-model-invocation（如确需手动化，先登记到 check-harness 的 manualOnlySkills）`)
+    assertSkillInvocationPairing(name, meta, openaiYamlRaw)
     assert(desc.length <= maxLen, `${name} 技能 description 过长（${desc.length} > ${maxLen}），请精简常驻上下文指针`)
     if (requireNegativeBoundary) {
       assert.match(desc, /(不启用|不用于|不替代|不自动启用|不承担)/, `${name} 流程编排技能 description 须明示负触发边界（何时不启用）`)
@@ -188,23 +227,34 @@ try {
   const builtinSkillSet = new Set(BUILTIN_SKILLS)
   for (const name of BUILTIN_SKILLS) {
     const raw = readFileSync(new URL(`.agents/skills/${name}/SKILL.md`, root), 'utf8')
+    const openaiYamlRaw = readOptionalSkillFile(`.agents/skills/${name}/agents/openai.yaml`)
     assertSkillPointer(name, raw, {
       maxLen: externalVendoredSkills.has(name) ? 1000 : 220,
       requireNegativeBoundary: workflowNegativeBoundarySkills.has(name),
       manualOnly: manualOnlySkills.has(name),
+      openaiYamlRaw,
     })
   }
-  // Strictly parse YAML frontmatter for project-owned skills (e.g. verify-*) so unquoted colons never silently break registration.
+  // Strictly parse YAML frontmatter for project-owned skills (e.g. verify-*) so unquoted colons never silently break registration,
+  // and keep Claude Code / Codex manual-invocation switches paired.
   for (const entry of readdirSync(new URL('.agents/skills/', root), { withFileTypes: true })) {
     if (entry.name.startsWith('.') || builtinSkillSet.has(entry.name)) continue
     const skillFile = new URL(`.agents/skills/${entry.name}/SKILL.md`, root)
     if (!statSync(skillFile, { throwIfNoEntry: false })?.isFile()) continue
-    parseSkillFrontmatter(entry.name, readFileSync(skillFile, 'utf8'))
+    const { meta } = parseSkillFrontmatter(entry.name, readFileSync(skillFile, 'utf8'))
+    const openaiYamlRaw = readOptionalSkillFile(`.agents/skills/${entry.name}/agents/openai.yaml`)
+    assertSkillInvocationPairing(entry.name, meta, openaiYamlRaw)
   }
   assert.throws(() => parseSkillFrontmatter('demo', '---\nname: demo\ndescription: 复验 demo: 包含登录\n---\nbody'), /YAML frontmatter 解析失败/)
   assert.throws(() => parseSkillFrontmatter('demo', '---\nname: demo\ndescription: a\ndescription: b\n---\nbody'), /YAML frontmatter 解析失败/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\n---\nbody', { maxLen: 220, requireNegativeBoundary: false, manualOnly: true }), /disable-model-invocation: true/)
   assert.throws(() => assertSkillPointer('demo', '---\nname: demo\ndescription: 描述。\ndisable-model-invocation: true\n---\nbody', { maxLen: 220, requireNegativeBoundary: false }), /手动调用清单/)
+  assert.throws(() => assertSkillInvocationPairing('demo', { 'disable-model-invocation': true }, null), /allow_implicit_invocation: false/)
+  assert.throws(() => assertSkillInvocationPairing('demo', { 'disable-model-invocation': true }, 'policy:\n  allow_implicit_invocation: true\n'), /allow_implicit_invocation: false/)
+  assert.throws(() => assertSkillInvocationPairing('demo', { 'disable-model-invocation': true }, 'policy:\n  allow_implicit_invocation: "false"\n'), /必须为布尔值/)
+  assert.throws(() => assertSkillInvocationPairing('demo', {}, 'policy:\n  allow_implicit_invocation: false\n'), /调用策略不一致/)
+  assertSkillInvocationPairing('demo', { 'disable-model-invocation': true }, 'policy:\n  allow_implicit_invocation: false\n')
+  assertSkillInvocationPairing('demo', {}, null)
   // Baseline guardrail: history-destroying git commands are denied at the tool layer (plain push stays rule-governed).
   const claudeSettings = JSON.parse(readFileSync(new URL('.claude/settings.json', root), 'utf8'))
   const denied = new Set(claudeSettings.permissions?.deny ?? [])

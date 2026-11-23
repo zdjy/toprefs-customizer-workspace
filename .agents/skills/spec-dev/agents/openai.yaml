@@ -1,0 +1,5 @@
+interface:
+  display_name: "Spec 分阶段开发"
+  short_description: "按先确认方案、再确认任务的严格 Spec 流程推进复杂变更"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "业务仓纳管与盘点"
+  short_description: "接入关联业务仓库并按 4 桶盘点收拢存量文档、规则、技能与工具配置"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "业务仓复验技能生成器"
+  short_description: "为关联业务仓创建或校准可重复执行的端到端复验手册与功能验收地图"
+policy:
+  allow_implicit_invocation: false

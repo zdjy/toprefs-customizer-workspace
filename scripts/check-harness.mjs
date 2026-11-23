@@ -299,7 +299,12 @@ try {
   }
   assert.throws(() => checkGuideCommands('指南', 'npm run check && npm run missing', { check: '' }), /指南:1.*npm run missing/)
   checkGuideCommands('指南', 'npm --prefix ../other run external', {})
-  for (const file of ['README.md', 'harness/README.md']) checkGuideCommands(file, readFileSync(new URL(file, root), 'utf8'), packageScripts)
+  const guideCommandFiles = [
+    'README.md',
+    'harness/README.md',
+    ...BUILTIN_SKILLS.filter(name => !externalVendoredSkills.has(name)).map(name => `.agents/skills/${name}/SKILL.md`),
+  ]
+  for (const file of guideCommandFiles) checkGuideCommands(file, readFileSync(new URL(file, root), 'utf8'), packageScripts)
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)
   const sampleTable = '## 规则与执行方式对照\n\n| 规则 | 出处 | 执行方式 |\n| --- | --- | --- |\n'

@@ -117,7 +117,7 @@ npm run dev
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查本机工程引用路径、配置与业务仓复验技能结构 |
 
-本页和根 README 中直接给出的 `npm run` 命令由 `check:harness` 对照本仓脚本清单检查。业务工程专属命令请注明目标仓，写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
+本页、根 README 及内置自研技能 `SKILL.md` 中直接给出的 `npm run` 命令由 `check:harness` 对照本仓脚本清单检查。业务工程专属命令请注明目标仓，写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
 
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
@@ -165,3 +165,12 @@ Harness 中选择 **PM · 产品设计技能**，入口为 [.agents/skills/works
 需求、文章、课程和技术封面使用项目内[封面技能](../.agents/skills/cover/SKILL.md)。模型依据内容和实际页面自动选择场景、原图、比例、配色与背景，直接生成后检查；不要求用户逐项选择设计参数。当前需求广场按 16:9 生成无字封面。素材、目录与准备脚本随技能保存，不依赖个人全局技能。
 
 原型按 [PM 原型技能](../.agents/skills/workspace-pm-prototype/SKILL.md) 的步骤生成；图表按 [PM 产品设计技能](../.agents/skills/workspace-pm/SKILL.md) 选择渲染方式。工作空间不提供统一的图表或原型 npm 脚本；生成产物后仍须实际打开检查。
+
+### 外采设计技能上游出处
+
+| 技能目录 | 上游仓库与路径 | 基准提交 | 许可 |
+| --- | --- | --- | --- |
+| `frontend-design` | `anthropics/skills` · `skills/frontend-design` | `34040c9c` | Apache-2.0 |
+| `mermaid-diagrams` | `softaworks/agent-toolkit` · `skills/mermaid-diagrams` | `3027f20f` | MIT |
+| `visual-explainer` | `nicobailon/visual-explainer` · `plugins/visual-explainer` | `7163c3e1` | MIT |
+| `shadcn` | `shadcn-ui/ui` · `skills/shadcn` | `a87a63b2` | MIT |

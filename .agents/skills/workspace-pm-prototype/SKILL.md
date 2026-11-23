@@ -32,16 +32,16 @@ description: 为项目产品设计 PC Web 与移动 WAP 可交互原型及截图
 
 ## 当前原型的编辑与构建
 
-编辑 `public/media/pm/prototype/source.html` 和 `prototype.css`，不要直接改派生 `index.html`。公共 token 在本技能 `assets/tokens.css`。
+编辑 `public/media/pm/prototype/source.html` 和 `prototype.css`，不要直接改派生 `index.html`。公共 token 在本技能 `assets/tokens.css`。直接调用内置构建器生成离线 `index.html` 或校验未过期（不传目录时默认 `public/media/pm/prototype`，新原型可将目录参数传给同一脚本）：
 
 ```sh
-npm run prototype:build
-npm run check:prototype
+node .agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs
+node .agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs --check
 ```
 
 新增图片或重新导出截图后运行 `npm run media:manifest`，同步图片固有宽高，避免懒加载时改变阅读位置；`npm run check:media` 检查清单是否过期。
 
-[构建器](scripts/build-prototype.mjs) 用已安装的 Tailwind 编译 CSS，并内联到单文件 HTML；它不会启动外部服务、上传内容或改业务代码。新原型可将目录参数传给同一脚本。
+[构建器](scripts/build-prototype.mjs) 用已安装的 Tailwind 编译 CSS，并内联到单文件 HTML；它不会启动外部服务、上传内容或改业务代码。
 
 ## 验证与交付
 

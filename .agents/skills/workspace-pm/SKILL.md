@@ -37,20 +37,27 @@ description: 在项目 workspace 中维护产品需求与可视化设计。适�
 
 ## 本项目的可复用工具
 
-当前业务图的 `public/media/pm/<项目图源>/sources/diagrams.json` 与页面详设图的 `public/media/pm/<项目图源>/detail/sources/diagrams.json` 分别是对应图的唯一编辑源，同时保存布局、节点、关系和依据。运行：
+当前业务图的 `public/media/pm/<项目图源>/sources/diagrams.json` 与页面详设图的 `public/media/pm/<项目图源>/detail/sources/diagrams.json` 分别是对应图的唯一编辑源，同时保存布局、节点、关系和依据。直接调用内置脚本渲染或检查是否过期：
 
 ```sh
-npm run visuals:render
-npm run check:visuals
+node .agents/skills/workspace-pm/scripts/render-visuals.mjs public/media/pm/<项目图源>/sources/diagrams.json public/media/pm/<项目图源>
+node .agents/skills/workspace-pm/scripts/render-visuals.mjs public/media/pm/<项目图源>/sources/diagrams.json public/media/pm/<项目图源> --check
 ```
 
-渲染器位于 [scripts/render-visuals.mjs](scripts/render-visuals.mjs)，使用 Node 标准库，无额外依赖，生成 SVG 和等价 Mermaid 关系源。现有 `.mmd` 是派生文件；编辑 JSON 后重新生成，避免双份事实不同步。新项目可使用独立 `.mmd` 为唯一源，并明确其本地渲染方法。
+渲染器位于 [scripts/render-visuals.mjs](scripts/render-visuals.mjs)，使用 Node 标准库，无额外依赖，生成 SVG、HTML 和等价 Mermaid 关系源。现有 `.mmd` 是派生文件；编辑 JSON 后重新生成，避免双份事实不同步。新项目可使用独立 `.mmd` 为唯一源，并明确其本地渲染方法。
 
 Visual Explainer 负责图形选择、构图、层级与视觉判断。当前渲染器是该设计规范的离线 SVG 适配，不是上游运行时；JSON 只保存事实与布局。SVG / HTML / Mermaid 同步校验后仍须浏览器检查节点、连线、标签与中文字形，不能把文件格式正确当成视觉质量通过。
 
 上游默认的全局输出目录、在线字体、CDN 与独立浏览器查看器不适用于本 workspace；资产进入 `public/media/pm/`，使用本地字体兜底和页内蒙层。保留可编辑源，不上传 PRD。
 
-当前原型源码是 `public/media/pm/<项目原型>/source.html` 与 `prototype.css`；使用 `npm run prototype:build` 生成离线 `index.html`，使用 `npm run check:prototype` 检查同步。所有模拟动作有原型标记。不要接入真实支付、公开发布或发送通知来证明原型有效。
+当前原型源码是 `public/media/pm/<项目原型>/source.html` 与 `prototype.css`；直接调用内置构建器生成离线 `index.html` 或检查同步（不传目录时默认 `public/media/pm/prototype`）：
+
+```sh
+node .agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs public/media/pm/<项目原型>
+node .agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs public/media/pm/<项目原型> --check
+```
+
+所有模拟动作有原型标记。不要接入真实支付、公开发布或发送通知来证明原型有效。
 
 ## 排期与交接
 

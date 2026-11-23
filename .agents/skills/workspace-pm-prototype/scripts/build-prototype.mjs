@@ -16,5 +16,5 @@ const candidates=[...new Set([...source.matchAll(/class=["']([^"']*)["']/g)].fla
 const css=compiler.build(candidates)
 const result=source.replace(marker,'<style>\n'+css+'\n</style>')
 const output=path.join(directory,'index.html')
-if(check){if(await fs.readFile(output,'utf8')!==result)throw new Error('Prototype HTML is stale; run npm run prototype:build')}else await fs.writeFile(output,result)
+if(check){if(await fs.readFile(output,'utf8')!==result)throw new Error('Prototype HTML is stale; run node .agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs')}else await fs.writeFile(output,result)
 console.log(`${check?'Verified':'Built'} self-contained shadcn / Tailwind prototype (${Math.round(result.length/1024)} KiB).`)

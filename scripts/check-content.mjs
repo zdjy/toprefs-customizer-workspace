@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { lstat, readdir, readFile } from 'node:fs/promises'
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseNavigationOrder } from './navigation-order.mjs'
@@ -64,6 +64,13 @@ async function assertRegularFileInside(baseDir, candidatePath, message) {
   assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel), message)
   const info = await lstat(candidatePath).catch(() => null)
   assert(info?.isFile() && !info.isSymbolicLink(), message)
+  const [realBase, realTarget] = await Promise.all([
+    realpath(baseDir).catch(() => null),
+    realpath(candidatePath).catch(() => null),
+  ])
+  assert(realBase && realTarget, message)
+  const realRel = path.relative(realBase, realTarget)
+  assert(realRel && !realRel.startsWith('..') && !path.isAbsolute(realRel), message)
 }
 
 async function checkSiteBrandAssets(root) {
@@ -311,6 +318,27 @@ function resolveRelativeTargetPath(currentDocPath, rawFilePart) {
   return stack.join('/')
 }
 
+function resolvePublicAssetPath(publicDir, rawFilePart) {
+  let decoded
+  try { decoded = decodeURIComponent((rawFilePart.split('?')[0] || '').trim()) }
+  catch { return null }
+  if (!decoded || /[\\\x00-\x1f]/.test(decoded)) return null
+  const isDir = decoded.endsWith('/')
+  const stack = []
+  for (const seg of decoded.split('/')) {
+    if (!seg || seg === '.') continue
+    if (seg === '..') {
+      if (!stack.length) return null
+      stack.pop()
+    } else {
+      stack.push(seg)
+    }
+  }
+  if (!stack.length) return null
+  if (isDir) stack.push('index.html')
+  return path.join(publicDir, ...stack)
+}
+
 function decodeFragment(raw) {
   if (!raw) return undefined
   try { return decodeURIComponent(raw) }
@@ -388,13 +416,26 @@ export async function checkWorkspaceContent(root = defaultRoot, { forceFallback 
         continue
       }
       const [filePart, rawHeading] = href.split('#')
-      if (/\.md(?:[?]|$)/i.test(filePart) || isSupportedContentPath(filePart)) {
+      if (/\.md(?:[?]|$)/i.test(filePart)) {
         const targetPath = resolveRelativeTargetPath(doc.path, filePart)
         const target = targetPath ? byPath.get(targetPath) : null
         assert(target, `${doc.title} 存在未解析的内容链接: ${href}`)
         const heading = decodeFragment(rawHeading)
         if (heading) assert(target.headings.some(h => h.id === heading), `${doc.title} 目标标题应存在: ${href}`)
+        continue
       }
+      if (isSupportedContentPath(filePart)) {
+        const targetPath = resolveRelativeTargetPath(doc.path, filePart)
+        const target = targetPath ? byPath.get(targetPath) : null
+        if (target) {
+          const heading = decodeFragment(rawHeading)
+          if (heading) assert(target.headings.some(h => h.id === heading), `${doc.title} 目标标题应存在: ${href}`)
+          continue
+        }
+      }
+      const assetPath = resolvePublicAssetPath(publicDir, filePart)
+      assert(assetPath, `${doc.title} 找不到本地附件或页面: ${href}`)
+      await assertRegularFileInside(publicDir, assetPath, `${doc.title} 找不到本地附件或页面: ${href}`)
     }
 
     for (const src of doc.images) {

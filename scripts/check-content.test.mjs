@@ -15,7 +15,9 @@ async function withWorkspaceFixture(fn) {
   try {
     await mkdir(path.join(root, 'src/content/guides'), { recursive: true })
     await mkdir(path.join(root, 'public/brand'), { recursive: true })
-    await mkdir(path.join(root, 'public/media'), { recursive: true })
+    await mkdir(path.join(root, 'public/media/rd/demo'), { recursive: true })
+    await mkdir(path.join(root, 'public/media/rd/empty-dir'), { recursive: true })
+    await mkdir(path.join(root, 'public/media/docs'), { recursive: true })
     await writeFile(
       path.join(root, 'src/site.config.ts'),
       "export const site = { name: 'Demo', slogan: 's', label: 'w', logo: './brand/logo.svg', hero: './brand/hero.png' } as const\n",
@@ -23,6 +25,8 @@ async function withWorkspaceFixture(fn) {
     await writeFile(path.join(root, 'public/brand/logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"></svg>\n')
     await writeFile(path.join(root, 'public/brand/hero.png'), 'png')
     await writeFile(path.join(root, 'public/media/ok.png'), 'png')
+    await writeFile(path.join(root, 'public/media/rd/demo/index.html'), '<!doctype html><title>Demo</title>\n')
+    await writeFile(path.join(root, 'public/media/docs/说明.pdf'), '%PDF-1.4\n')
     await writeFile(
       path.join(root, 'src/content/guides/01-intro.md'),
       [
@@ -35,6 +39,8 @@ async function withWorkspaceFixture(fn) {
         '## 快速开始',
         '',
         '阅读 [架构规范](./02-spec.md#核心约束) 与 [路由跳转](#/spec-doc?heading=%E6%A0%B8%E5%BF%83%E7%BA%A6%E6%9D%9F) 及 [配置中心](#/workspace-settings)。',
+        '',
+        '离线页与附件：[交互架构图](./media/rd/demo/index.html)、[交互图锚点](./media/rd/demo/index.html#section)、[目录入口](./media/rd/demo/)、[中文附件](./media/docs/说明.pdf?download=1) 与 [原图](/media/ok.png)。',
         '',
         '![示意图](./media/ok.png "width=320")',
         '',
@@ -121,6 +127,20 @@ test('both modes reject broken links, missing headings, duplicate slugs, missing
     await withWorkspaceFixture(async root => {
       await writeFile(path.join(root, 'src/content/guides/xss.md'), '---\nslug: xss-doc\n---\n## 风险\n[点我](javascript:alert(1))\n')
       await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /禁止使用不安全的协议链接/)
+    })
+
+    // 7. Missing offline HTML pages, directory index, PDF attachments, missing source files, and parent traversal
+    await withWorkspaceFixture(async root => {
+      await writeFile(path.join(root, 'src/content/guides/bad-asset.md'), '---\nslug: bad-asset\n---\n## 附件\n[缺失交互图](./media/rd/missing/index.html)\n')
+      await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /找不到本地附件或页面/)
+      await writeFile(path.join(root, 'src/content/guides/bad-asset.md'), '---\nslug: bad-asset\n---\n## 附件\n[空目录入口](./media/rd/empty-dir/)\n')
+      await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /找不到本地附件或页面/)
+      await writeFile(path.join(root, 'src/content/guides/bad-asset.md'), '---\nslug: bad-asset\n---\n## 附件\n[缺失PDF](./media/docs/missing.pdf)\n')
+      await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /找不到本地附件或页面/)
+      await writeFile(path.join(root, 'src/content/guides/bad-asset.md'), '---\nslug: bad-asset\n---\n## 源码\n[缺失源码](./missing.sql)\n')
+      await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /找不到本地附件或页面/)
+      await writeFile(path.join(root, 'src/content/guides/bad-asset.md'), '---\nslug: bad-asset\n---\n## 越界\n[越界附件](../media/ok.png)\n')
+      await assert.rejects(checkWorkspaceContent(root, { forceFallback, io: silent }), /找不到本地附件或页面/)
     })
   }
 })

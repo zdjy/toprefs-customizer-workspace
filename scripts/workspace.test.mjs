@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { utimes } from 'node:fs/promises'
-import { PUSH_GUARD_SCRIPT, startCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
+import { PUSH_GUARD_SCRIPT, startCommand, archiveTaskCommand, validateConfig, validateSharedExampleConfig, buildSharedExampleConfig, syncLocalMetadataFromExample, resolveProjectPath, checkPaths, checkVerifySkills, initConfig, selectRole, cloneProjects, loadInheritedConfig, syncClaudeLocalSettings, syncCodexLocalConfig, syncCodeWorkspaceFile, renderAgentsProjectsBlock, syncAgentsProjectsBlock, checkAgentsProjectsBlock, validateMcpConfig, checkMcpConfig, sanitizeGitRemoteUrl, discoverProjects, discoverPersonalSkills, addProject, ensureChildAgentEntry, CHILD_PARENTS_BEGIN, CHILD_PARENTS_END, installGitHooks, PROJECTS_GROUP_THRESHOLD, buildAgentsProjectsGroupFiles, parseShortcutMarker, scanShortcutDebt, debtCommand } from './workspace.mjs'
 const config = projects => ({ version: 1, workspace: { name: 'Test' }, role: 'PM', projects })
 async function fixture(run) {
   const temp = await mkdtemp(path.join(tmpdir(), 'workspace-test-'))
@@ -1536,4 +1536,97 @@ test('checkVerifySkills rejects missing or misspelled invoked scripts without fa
     '- 普通说明：日志输出见 scripts/output.log。',
   ].join('\n') + '\n')
   assert.deepEqual(await checkVerifySkills(cfg, root), { checked: 1, skills: ['verify-web'] })
+}))
+
+test('task:archive moves completed and --partial tasks into archive/YYYY-MM, guards unsafe paths, and clears task:start noise', async () => fixture(async (_temp, root) => {
+  const git = (args, cwd = root, env = {}) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  })
+  git(['init', '-q', '-b', 'master'])
+  await mkdir(path.join(root, 'harness/tasks/2026-10-31-partial-feature'), { recursive: true })
+  await writeFile(path.join(root, 'harness/tasks/README.md'), '# 任务记录\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-09-20-finished.md'), '# 任务：完成项\n- [x] 已完成\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-10-31-partial-feature/task.md'), '# 任务：部分交付\n- [x] 核心开发\n- [ ] 额外手工验收（用户叫停）\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-10-31-partial-feature/big.bin'), Buffer.alloc(600 * 1024, 1))
+  await writeFile(path.join(root, 'harness/tasks/2026-11-01-open-still.md'), '# 任务：进行中\n- [ ] 待开发\n')
+  const twentyDaysAgoIso = new Date(Date.now() - 20 * 86_400_000).toISOString()
+  git(['add', '.'])
+  git(['commit', '-qm', 'seed tasks'], root, { GIT_AUTHOR_DATE: twentyDaysAgoIso, GIT_COMMITTER_DATE: twentyDaysAgoIso })
+
+  // Guardrails: missing args, reserved entries, traversal, invalid month, and open checkbox without --partial
+  await assert.rejects(archiveTaskCommand(root, []), /用法/)
+  await assert.rejects(archiveTaskCommand(root, ['README.md']), /保留项/)
+  await assert.rejects(archiveTaskCommand(root, ['archive']), /保留项/)
+  await assert.rejects(archiveTaskCommand(root, ['../config.mjs']), /非法任务路径/)
+  await assert.rejects(archiveTaskCommand(root, ['2026-09-20-finished.md'], { month: '2026-13' }), /无效的归档月份/)
+  await assert.rejects(archiveTaskCommand(root, ['harness/tasks/2026-10-31-partial-feature/task.md']), /--partial/)
+
+  // --list summarizes root cards without mutating
+  const listLogs = []
+  const listRes = await archiveTaskCommand(root, [], { list: true }, { log: line => listLogs.push(line) })
+  assert.equal(listRes.ready.length, 1)
+  assert.equal(listRes.open.length, 2)
+  assert.match(listLogs.join('\n'), /2026-09-20-finished\.md/)
+  assert.match(listLogs.join('\n'), /≥500KB/)
+
+  // --dry-run reports target path without creating archive directory
+  const dryLogs = []
+  const dryRes = await archiveTaskCommand(root, ['2026-09-20-finished.md'], { dryRun: true }, { log: line => dryLogs.push(line) })
+  assert.equal(dryRes.dryRun, true)
+  assert.match(dryLogs.join('\n'), /\[dry-run\] harness\/tasks\/2026-09-20-finished\.md -> harness\/tasks\/archive\/2026-09\/2026-09-20-finished\.md/)
+  assert.equal(await readFile(path.join(root, 'harness/tasks/2026-09-20-finished.md'), 'utf8').then(() => true), true)
+
+  // Archive completed file (uses git mv) and partial directory (via task.md shorthand + --partial)
+  const runLogs = []
+  const moved = await archiveTaskCommand(root, [
+    '2026-09-20-finished.md',
+    'harness/tasks/2026-10-31-partial-feature/task.md',
+  ], { partial: true }, { log: line => runLogs.push(line) })
+  assert.equal(moved.moved.length, 2)
+  assert.match(runLogs.join('\n'), /harness\/tasks\/archive\/2026-09\/2026-09-20-finished\.md/)
+  assert.match(runLogs.join('\n'), /harness\/tasks\/archive\/2026-10\/2026-10-31-partial-feature（部分交付\/保留未验项）/)
+  assert.match(runLogs.join('\n'), /git ls-files --others --exclude-standard/)
+  // Archived partial card retains honest unchecked box on disk
+  const archivedContent = await readFile(path.join(root, 'harness/tasks/archive/2026-10/2026-10-31-partial-feature/task.md'), 'utf8')
+  assert.match(archivedContent, /- \[ \] 额外手工验收/)
+
+  // Symlink inside harness/tasks must be refused
+  await symlink(path.join(root, 'harness/tasks/README.md'), path.join(root, 'harness/tasks/2026-11-02-link.md'))
+  await assert.rejects(archiveTaskCommand(root, ['2026-11-02-link.md']), /符号链接/)
+  await rm(path.join(root, 'harness/tasks/2026-11-02-link.md'))
+
+  // Duplicate destination is refused without overwriting
+  await writeFile(path.join(root, 'harness/tasks/2026-09-20-finished.md'), '# duplicate\n- [x] ok\n')
+  await assert.rejects(archiveTaskCommand(root, ['2026-09-20-finished.md']), /目标归档路径已存在/)
+  await rm(path.join(root, 'harness/tasks/2026-09-20-finished.md'))
+
+  // Verify git mv preserved rename history in Git index, then commit before checking startCommand
+  const porcelain = git(['status', '--porcelain'])
+  assert.match(porcelain, /R\s+harness\/tasks\/2026-09-20-finished\.md -> harness\/tasks\/archive\/2026-09\/2026-09-20-finished\.md/)
+  assert.match(porcelain, /R\s+harness\/tasks\/2026-10-31-partial-feature\/task\.md -> harness\/tasks\/archive\/2026-10\/2026-10-31-partial-feature\/task\.md/)
+  git(['commit', '-qm', 'archive tasks'])
+
+  // Untracked task card falls back to fs rename and honors explicit --month
+  await writeFile(path.join(root, 'harness/tasks/ad-hoc-note.md'), '# 临时专项\n- [x] 已完成\n')
+  const untrackedRes = await archiveTaskCommand(root, ['ad-hoc-note.md'], { month: '2026-08' }, { log: () => {} })
+  assert.equal(untrackedRes.moved[0].destRel, 'harness/tasks/archive/2026-08/ad-hoc-note.md')
+  await readFile(path.join(root, 'harness/tasks/archive/2026-08/ad-hoc-note.md'), 'utf8')
+  git(['add', 'harness/tasks/archive/2026-08/ad-hoc-note.md'])
+  git(['commit', '-qm', 'commit untracked archive'])
+
+  // startCommand ignores archived partial card, flags only remaining open stale card, and warns when activeCount > activeTaskLimit
+  const startLogs = []
+  await startCommand(root, { log: line => startLogs.push(line) }, { activeTaskLimit: 1 })
+  const startOut = startLogs.join('\n')
+  assert.match(startOut, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-11-01-open-still\.md/)
+  assert.doesNotMatch(startOut, /2026-10-31-partial-feature/)
+  assert.doesNotMatch(startOut, /已有 \d+ 张活跃任务卡/)
+
+  // Adding a second root card pushes activeCount (2) over activeTaskLimit (1)
+  await writeFile(path.join(root, 'harness/tasks/2026-11-05-done.md'), '# done\n状态：已完成，2026-11-05。\n')
+  const clutterLogs = []
+  await startCommand(root, { log: line => clutterLogs.push(line) }, { activeTaskLimit: 1 })
+  assert.match(clutterLogs.join('\n'), /harness\/tasks\/ 根目录已有 2 张活跃任务卡（其中 1 张已勾完或标为完成）/)
 }))

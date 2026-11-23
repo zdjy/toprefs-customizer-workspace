@@ -1,7 +1,7 @@
 {
   "name": "ai-workspace-template",
   "private": true,
-  "version": "0.2.58",
+  "version": "0.2.59",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -10,6 +10,7 @@
     "check:content": "node scripts/check-content.mjs && npm run check:knowledge",
     "workspace:init": "node scripts/workspace.mjs init",
     "task:start": "node scripts/workspace.mjs start",
+    "task:archive": "node scripts/workspace.mjs archive",
     "workspace:check": "node scripts/workspace.mjs check",
     "workspace:debt": "node scripts/workspace.mjs debt",
     "check:workspace": "node scripts/workspace.mjs check-template",

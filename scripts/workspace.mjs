@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1403,7 +1403,72 @@ async function inspectChildRepoHygiene(project, workspaceRoot, verifyStaleDays =
   return { extraWorktrees, staleVerifyDays }
 }
 
-async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, gitTopLevel = readGitTopLevel(workspaceRoot)) {
+const LARGE_EVIDENCE_BYTES = 500 * 1024
+const TASK_DONE_STATUS_RE = /^\s*(?:[-*]\s*)?(?:当前)?状态\s*[：:]\s*(?:已)?完成(?:[。，,；;（(].*)?$/m
+const TASK_OPEN_BOX_RE = /^\s*-\s*\[\s\]\s+/m
+const TASK_CHECKED_BOX_RE = /^\s*-\s*\[[xX]\]\s+/m
+const ARCHIVE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
+const TASK_NAME_MONTH_RE = /^(20\d{2}-(0[1-9]|1[0-2]))(?:-\d{2})?(?:-|$)/
+
+function classifyTaskMarkdown(raw) {
+  const stripped = stripMarkdownCodeFences(raw)
+  const hasOpenBox = TASK_OPEN_BOX_RE.test(stripped)
+  const hasCheckedBox = TASK_CHECKED_BOX_RE.test(stripped)
+  const hasDoneStatus = TASK_DONE_STATUS_RE.test(stripped)
+  if (hasOpenBox && !hasDoneStatus) return 'open'
+  if (!hasOpenBox && (hasCheckedBox || hasDoneStatus)) return 'ready'
+  return 'review'
+}
+
+async function scanTaskLargeFiles(targetPath, baseRel, large = []) {
+  const info = await lstat(targetPath)
+  if (info.isSymbolicLink()) {
+    throw new Error(`出于安全考虑，拒绝处理含符号链接的任务路径：${baseRel}`)
+  }
+  if (info.isFile()) {
+    if (info.size >= LARGE_EVIDENCE_BYTES) large.push({ rel: baseRel, bytes: info.size })
+    return large
+  }
+  if (info.isDirectory()) {
+    const entries = await readdir(targetPath, { withFileTypes: true })
+    for (const entry of entries) {
+      await scanTaskLargeFiles(path.join(targetPath, entry.name), `${baseRel}/${entry.name}`, large)
+    }
+  }
+  return large
+}
+
+function normalizeTaskArchiveTarget(rawTarget) {
+  if (typeof rawTarget !== 'string' || !rawTarget.trim()) {
+    throw new Error('请指定要归档的任务文件或目录名。')
+  }
+  const normalized = rawTarget.trim().replace(/^\.\//, '').replace(/^harness\/tasks\//, '').replace(/\/+$/, '')
+  const trimmed = normalized.endsWith('/task.md') && normalized.indexOf('/') === normalized.lastIndexOf('/')
+    ? normalized.slice(0, -'/task.md'.length)
+    : normalized
+  if (!trimmed || trimmed.includes('/') || trimmed.includes('\\') || trimmed === '.' || trimmed === '..' || trimmed.startsWith('.')) {
+    throw new Error(`非法任务路径：${rawTarget}（仅支持归档 harness/tasks/ 根目录下的直接任务文件或目录）`)
+  }
+  if (trimmed === 'README.md' || trimmed === 'archive') {
+    throw new Error(`不能归档保留项：harness/tasks/${trimmed}`)
+  }
+  return trimmed
+}
+
+function deriveArchiveMonth(entryName, updatedMs, explicitMonth) {
+  if (explicitMonth !== undefined && explicitMonth !== '') {
+    if (!ARCHIVE_MONTH_RE.test(explicitMonth)) {
+      throw new Error(`无效的归档月份：${explicitMonth}（格式须为 YYYY-MM）`)
+    }
+    return explicitMonth
+  }
+  const match = entryName.match(TASK_NAME_MONTH_RE)
+  if (match) return match[1]
+  const date = new Date(updatedMs)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+async function inspectTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, gitTopLevel = readGitTopLevel(workspaceRoot)) {
   const tasksDir = path.join(workspaceRoot, 'harness/tasks')
   const entries = await readdir(tasksDir, { withFileTypes: true }).catch(err => {
     if (err.code === 'ENOENT') return []
@@ -1411,32 +1476,205 @@ async function inspectStaleTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, g
   })
   const candidates = []
   for (const entry of entries) {
-    if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue
+    if (entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'archive') continue
     if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'README.md') {
-      candidates.push({ rel: `harness/tasks/${entry.name}`, full: path.join(tasksDir, entry.name) })
+      candidates.push({
+        name: entry.name,
+        targetRel: `harness/tasks/${entry.name}`,
+        rel: `harness/tasks/${entry.name}`,
+        full: path.join(tasksDir, entry.name),
+        targetFull: path.join(tasksDir, entry.name),
+      })
     } else if (entry.isDirectory()) {
       const subTask = path.join(tasksDir, entry.name, 'task.md')
       const subStat = await lstat(subTask).catch(() => null)
       if (subStat?.isFile() && !subStat.isSymbolicLink()) {
-        candidates.push({ rel: `harness/tasks/${entry.name}/task.md`, full: subTask })
+        candidates.push({
+          name: entry.name,
+          targetRel: `harness/tasks/${entry.name}`,
+          rel: `harness/tasks/${entry.name}/task.md`,
+          full: subTask,
+          targetFull: path.join(tasksDir, entry.name),
+        })
       }
     }
   }
 
   const stale = []
+  const ready = []
+  const open = []
+  const review = []
   for (const item of candidates.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))) {
     const fileStat = await stat(item.full).catch(() => null)
     if (!fileStat) continue
     const raw = await readFile(item.full, 'utf8').catch(() => '')
-    const stripped = stripMarkdownCodeFences(raw)
-    if (!/^\s*-\s*\[\s\]\s+/m.test(stripped) || /^\s*状态\s*[：:]\s*(?:已)?完成\s*$/m.test(stripped)) continue
+    const state = classifyTaskMarkdown(raw)
     const updatedMs = await resolvePathUpdatedMs(workspaceRoot, item.rel, fileStat.mtimeMs, gitTopLevel)
     const ageDays = Math.floor(Math.max(0, nowMs - updatedMs) / 86_400_000)
-    if (ageDays >= taskStaleDays) {
-      stale.push(`${item.rel}（${ageDays}天未更新）`)
+    const record = { ...item, state, updatedMs, ageDays }
+    if (state === 'open') {
+      open.push(record)
+      if (ageDays >= taskStaleDays) stale.push(`${item.rel}（${ageDays}天未更新）`)
+    } else if (state === 'ready') {
+      ready.push(record)
+    } else {
+      review.push(record)
     }
   }
-  return stale
+  return { stale, ready, open, review, activeCount: ready.length + open.length + review.length }
+}
+
+export async function archiveTaskCommand(workspaceRoot = root, targets = [], options = {}, io = console) {
+  const gitTopLevel = readGitTopLevel(workspaceRoot)
+  const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now()
+
+  if (options.list) {
+    const state = await inspectTaskCards(workspaceRoot, nowMs, 14, gitTopLevel)
+    if (state.activeCount === 0) {
+      io.log('harness/tasks/ 根目录当前没有活跃任务卡。')
+      return { listed: true, ready: [], open: [], review: [] }
+    }
+    io.log(`harness/tasks/ 根目录共有 ${state.activeCount} 张活跃任务卡：`)
+    const formatGroup = async (title, list) => {
+      if (!list.length) return
+      io.log(`  ${title}（${list.length}）：`)
+      for (const item of list) {
+        const large = await scanTaskLargeFiles(item.targetFull, item.targetRel).catch(() => [])
+        const largeNote = large.length
+          ? ` [含 ${large.length} 个 ≥500KB 附件，共 ${(large.reduce((sum, f) => sum + f.bytes, 0) / 1024 / 1024).toFixed(2)} MB]`
+          : ''
+        io.log(`    - ${item.name}（${item.ageDays}天前更新）${largeNote}`)
+      }
+    }
+    await formatGroup('可归档（已勾完或标为完成）', state.ready)
+    await formatGroup('仍在办（含未勾项；部分交付/叫停验收可加 --partial 归档）', state.open)
+    await formatGroup('需人工核对（无显式完成标记）', state.review)
+    return { listed: true, ready: state.ready, open: state.open, review: state.review }
+  }
+
+  if (!Array.isArray(targets) || targets.length === 0) {
+    throw new Error('用法：npm run task:archive -- --list | <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]')
+  }
+
+  const tasksDir = path.join(workspaceRoot, 'harness/tasks')
+  const plan = []
+  const seen = new Set()
+
+  for (const rawTarget of targets) {
+    const entryName = normalizeTaskArchiveTarget(rawTarget)
+    if (seen.has(entryName)) continue
+    seen.add(entryName)
+
+    const srcRel = `harness/tasks/${entryName}`
+    const srcFull = path.join(tasksDir, entryName)
+    const info = await lstat(srcFull).catch(err => {
+      if (err.code === 'ENOENT') throw new Error(`未找到任务卡：${srcRel}`)
+      throw err
+    })
+    if (info.isSymbolicLink()) {
+      throw new Error(`出于安全考虑，拒绝归档符号链接：${srcRel}`)
+    }
+    if (info.isFile() && !entryName.endsWith('.md')) {
+      throw new Error(`仅支持归档 Markdown 任务文件或任务目录：${srcRel}`)
+    }
+    if (!info.isFile() && !info.isDirectory()) {
+      throw new Error(`不支持的任务类型：${srcRel}`)
+    }
+
+    const largeFiles = await scanTaskLargeFiles(srcFull, srcRel)
+
+    // Determine card markdown files to inspect for open checkboxes.
+    const mdFiles = []
+    if (info.isFile()) {
+      mdFiles.push({ rel: srcRel, full: srcFull })
+    } else {
+      const subTask = path.join(srcFull, 'task.md')
+      const subStat = await lstat(subTask).catch(() => null)
+      if (subStat?.isFile()) {
+        mdFiles.push({ rel: `${srcRel}/task.md`, full: subTask })
+      } else {
+        for (const child of await readdir(srcFull, { withFileTypes: true })) {
+          if (child.isFile() && child.name.endsWith('.md')) {
+            mdFiles.push({ rel: `${srcRel}/${child.name}`, full: path.join(srcFull, child.name) })
+          }
+        }
+      }
+    }
+
+    let hasOpenUnfinished = false
+    for (const md of mdFiles) {
+      const raw = await readFile(md.full, 'utf8')
+      if (classifyTaskMarkdown(raw) === 'open') {
+        hasOpenUnfinished = true
+        break
+      }
+    }
+
+    if (hasOpenUnfinished && !options.partial) {
+      throw new Error(`拒绝归档 ${srcRel}：仍有未勾选的「- [ ]」项。若已完成请先勾选或标明「状态：完成」；若属部分交付/叫停验收需保留未验记录，请加 --partial 显式确认归档。`)
+    }
+
+    const refRel = mdFiles[0]?.rel ?? srcRel
+    const refStat = await stat(mdFiles[0]?.full ?? srcFull)
+    const updatedMs = await resolvePathUpdatedMs(workspaceRoot, refRel, refStat.mtimeMs, gitTopLevel)
+    const month = deriveArchiveMonth(entryName, updatedMs, options.month)
+    const destRel = `harness/tasks/archive/${month}/${entryName}`
+    const destDir = path.join(tasksDir, 'archive', month)
+    const destFull = path.join(destDir, entryName)
+
+    const existingDest = await lstat(destFull).catch(() => null)
+    if (existingDest) {
+      throw new Error(`目标归档路径已存在：${destRel}`)
+    }
+
+    plan.push({
+      entryName,
+      srcRel,
+      srcFull,
+      destRel,
+      destDir,
+      destFull,
+      month,
+      partial: hasOpenUnfinished && Boolean(options.partial),
+      largeFiles,
+    })
+  }
+
+  if (options.dryRun) {
+    for (const item of plan) {
+      io.log(`[dry-run] ${item.srcRel} -> ${item.destRel}${item.partial ? '（部分交付/保留未验项）' : ''}`)
+      if (item.largeFiles.length) {
+        const mb = (item.largeFiles.reduce((sum, f) => sum + f.bytes, 0) / 1024 / 1024).toFixed(2)
+        io.log(`  提示：含 ${item.largeFiles.length} 个 ≥500KB 附件（共 ${mb} MB），长期留存建议优先保留文本摘要或压缩媒体。`)
+      }
+    }
+    return { dryRun: true, moved: plan.map(({ srcRel, destRel, month, partial }) => ({ srcRel, destRel, month, partial })) }
+  }
+
+  for (const item of plan) {
+    await mkdir(item.destDir, { recursive: true })
+    let movedByGit = false
+    if (gitTopLevel) {
+      const tracked = spawnSync('git', ['ls-files', '--', item.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+      if (tracked.status === 0 && (tracked.stdout || '').trim().length > 0) {
+        const mv = spawnSync('git', ['mv', '--', item.srcRel, item.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
+        if (mv.status !== 0) {
+          throw new Error(`git mv 归档失败（${item.srcRel}）：${(mv.stderr || mv.stdout || '').trim()}`)
+        }
+        movedByGit = true
+      }
+    }
+    if (!movedByGit) {
+      await rename(item.srcFull, item.destFull)
+    }
+    io.log(`已归档：${item.srcRel} -> ${item.destRel}${item.partial ? '（部分交付/保留未验项）' : ''}`)
+    if (item.largeFiles.length) {
+      const mb = (item.largeFiles.reduce((sum, f) => sum + f.bytes, 0) / 1024 / 1024).toFixed(2)
+      io.log(`  提示：含 ${item.largeFiles.length} 个 ≥500KB 附件（共 ${mb} MB），长期留存建议优先保留文本摘要或压缩媒体。`)
+    }
+  }
+  io.log('提示：归档仅移动文件不自动提交；提交前可用 git ls-files --others --exclude-standard 核对未跟踪新文件。')
+  return { dryRun: false, moved: plan.map(({ srcRel, destRel, month, partial }) => ({ srcRel, destRel, month, partial })) }
 }
 
 export async function startCommand(workspaceRoot = root, io = console, options = {}) {
@@ -1547,9 +1785,14 @@ export async function startCommand(workspaceRoot = root, io = console, options =
 
   const nowMsForTasks = Number.isFinite(options.nowMs) ? options.nowMs : Date.now()
   const taskStaleDays = Number.isInteger(options.taskStaleDays) && options.taskStaleDays > 0 ? options.taskStaleDays : 14
-  const staleTasks = await inspectStaleTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays, workspaceGitTopLevel)
-  if (staleTasks.length) {
-    io.log(`提示：发现 ${staleTasks.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${staleTasks.join('、')}），请核对是否已完工、需 rebase 续接或归档。`)
+  const activeTaskLimit = Number.isInteger(options.activeTaskLimit) && options.activeTaskLimit > 0 ? options.activeTaskLimit : 15
+  const taskState = await inspectTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays, workspaceGitTopLevel)
+  if (taskState.stale.length) {
+    io.log(`提示：发现 ${taskState.stale.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${taskState.stale.join('、')}），请核对是否已完工、需 rebase 续接或归档（已结案可运行 npm run task:archive -- <任务> 收归 archive/YYYY-MM/）。`)
+  }
+  if (taskState.activeCount > activeTaskLimit) {
+    const doneHint = taskState.ready.length ? `（其中 ${taskState.ready.length} 张已勾完或标为完成）` : ''
+    io.log(`提示：harness/tasks/ 根目录已有 ${taskState.activeCount} 张活跃任务卡${doneHint}，建议用 npm run task:archive -- <任务> 按月收归 archive/YYYY-MM/（查看清单：npm run task:archive -- --list）。`)
   }
 
   const debtTargets = [{ id: 'workspace', dir: workspaceRoot }]
@@ -2287,7 +2530,7 @@ function parseCliArgs(argv) {
   let projects = null
   const dirs = []
   const named = {}
-  const valueFlags = new Set(['id', 'name', 'path', 'repo', 'branch', 'note', 'group'])
+  const valueFlags = new Set(['id', 'name', 'path', 'repo', 'branch', 'note', 'group', 'month'])
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--projects' || arg === '-p') { projects = argv[++i] ?? ''; continue }
@@ -2316,6 +2559,15 @@ async function main(command) {
   const { flags, positionals, projects, dirs, named } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
     await startCommand(root, console, { fetch: flags.has('--fetch') })
+    return
+  }
+  if (command === 'archive') {
+    await archiveTaskCommand(root, positionals, {
+      list: flags.has('--list'),
+      dryRun: flags.has('--dry-run'),
+      partial: flags.has('--partial'),
+      month: named.month,
+    }, console)
     return
   }
   if (command === 'debt') {
@@ -2359,7 +2611,7 @@ async function main(command) {
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch]|debt [--json]|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }

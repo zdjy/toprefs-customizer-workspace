@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmod, copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, symlink } from 'node:fs/promises'
+import { chmod, copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, stat, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1656,4 +1656,148 @@ test('task:archive moves completed and --partial tasks into archive/YYYY-MM, gua
   assert.doesNotMatch(clearedOut, /待归档（/)
   assert.doesNotMatch(clearedOut, /无完成标记的任务卡超过 14 天未更新/)
   assert.doesNotMatch(clearedOut, /2026-11-24-live-ledger\.md/)
+}))
+
+test('task:archive rewrites resolvable relative links, preserves local attachments/code, and warns on uncertain targets', async () => fixture(async (_temp, root) => {
+  const git = (args, cwd = root) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
+  git(['init', '-q', '-b', 'master'])
+
+  await mkdir(path.join(root, 'harness/templates'), { recursive: true })
+  await mkdir(path.join(root, 'harness/tasks/archive/2026-11/2026-11-10-prior'), { recursive: true })
+  await mkdir(path.join(root, 'harness/tasks/2026-11-22-dir-card/evidence'), { recursive: true })
+  await mkdir(path.join(root, 'src/content/01-指南'), { recursive: true })
+
+  await writeFile(path.join(root, 'harness/templates/task.md'), '# 模板\n')
+  await writeFile(path.join(root, 'src/content/01-指南/设计 规范.md'), '# 设计规范\n')
+  await writeFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-10-prior/task.md'), '# 旧卡\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-11-22-dir-card/evidence/shot.png'), 'png')
+  await writeFile(path.join(root, 'harness/tasks/2026-11-25-active-peer.md'), '# 活跃卡\n- [ ] 进行中\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-11-22-peer-done.md'), '# 同批同月完成卡\n- [x] 完成\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-10-20-peer-old.md'), '# 同批跨月完成卡\n- [x] 完成\n')
+
+  const singleCardOriginal = [
+    '# 任务：单文件链接归档测试',
+    '- [x] 完成',
+    '- 模板：[任务模板](../templates/task.md "原模板")',
+    '- 权威正文：[设计规范](<../../src/content/01-指南/设计 规范.md#章节一>)',
+    '- 编码空格：[设计规范编码](../../src/content/01-指南/设计%20规范.md#章节二)',
+    '- 已归档同月卡：[前序卡](archive/2026-11/2026-11-10-prior/task.md#续接点)',
+    '- 同批同月归档：[同月卡](2026-11-22-peer-done.md)',
+    '- 同批跨月归档：[跨月卡](2026-10-20-peer-old.md)',
+    '- 仍活跃同级卡：[活跃卡](./2026-11-25-active-peer.md)',
+    '- 引用式链接：[参考][tpl-ref]',
+    '- 外链与锚点：[官网](https://example.com/a) / [本节](#任务单文件链接归档测试)',
+    '- 行内代码保留：`[示例](../templates/task.md)`',
+    '- 缺失目标：[坏链](../templates/missing.md)',
+    '- 越界路径：[外部](../../../outside-repo/doc.md)',
+    '',
+    '```markdown',
+    '[代码块内不改](../templates/task.md)',
+    '[tpl-ref]: ../templates/task.md',
+    '```',
+    '',
+    '[tpl-ref]: ../templates/task.md#节',
+    '',
+  ].join('\n')
+
+  const dirCardOriginal = [
+    '# 任务：目录卡链接归档测试',
+    '- [x] 完成',
+    '- 正文：[设计规范](../../../src/content/01-指南/设计%20规范.md)',
+    '- 随目录同移附件：![截图](evidence/shot.png)',
+    '- 相对点斜杠附件：[截图2](./evidence/shot.png)',
+    '',
+  ].join('\n')
+
+  await writeFile(path.join(root, 'harness/tasks/2026-11-22-single-card.md'), singleCardOriginal)
+  await writeFile(path.join(root, 'harness/tasks/2026-11-22-dir-card/task.md'), dirCardOriginal)
+  git(['add', '.'])
+  git(['commit', '-qm', 'seed link rewrite tasks'])
+
+  // --dry-run previews rewrites and warnings without mutating source files
+  const dryLogs = []
+  const dryRes = await archiveTaskCommand(
+    root,
+    ['2026-11-22-single-card.md', '2026-11-22-peer-done.md', '2026-10-20-peer-old.md', '2026-11-22-dir-card'],
+    { dryRun: true },
+    { log: line => dryLogs.push(line) },
+  )
+  assert.equal(dryRes.dryRun, true)
+  assert.equal(dryRes.moved[0].rewrittenLinks, 7)
+  assert.equal(dryRes.moved[3].rewrittenLinks, 1)
+  assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === '../templates/missing.md'))
+  assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === '../../../outside-repo/doc.md'))
+  assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === './2026-11-25-active-peer.md'))
+  assert.match(dryLogs.join('\n'), /自动修正 7 条相对链接/)
+  assert.match(dryLogs.join('\n'), /\.\.\/templates\/missing\.md/)
+  assert.equal(await readFile(path.join(root, 'harness/tasks/2026-11-22-single-card.md'), 'utf8'), singleCardOriginal)
+
+  // Real archive rewrites resolvable links, leaves internal/code/uncertain links intact, and stages clean rewrites
+  const runLogs = []
+  const res = await archiveTaskCommand(
+    root,
+    ['2026-11-22-single-card.md', '2026-11-22-peer-done.md', '2026-10-20-peer-old.md', '2026-11-22-dir-card'],
+    {},
+    { log: line => runLogs.push(line) },
+  )
+  assert.equal(res.moved[0].rewrittenLinks, 7)
+  assert.equal(res.moved[3].rewrittenLinks, 1)
+
+  const archivedSinglePath = path.join(root, 'harness/tasks/archive/2026-11/2026-11-22-single-card.md')
+  const archivedSingle = await readFile(archivedSinglePath, 'utf8')
+  assert.match(archivedSingle, /\[任务模板\]\(\.\.\/\.\.\/\.\.\/templates\/task\.md "原模板"\)/)
+  assert.match(archivedSingle, /\[设计规范\]\(<\.\.\/\.\.\/\.\.\/\.\.\/src\/content\/01-指南\/设计 规范\.md#章节一>\)/)
+  assert.match(archivedSingle, /\[设计规范编码\]\(\.\.\/\.\.\/\.\.\/\.\.\/src\/content\/01-指南\/设计%20规范\.md#章节二\)/)
+  assert.match(archivedSingle, /\[前序卡\]\(2026-11-10-prior\/task\.md#续接点\)/)
+  assert.match(archivedSingle, /\[同月卡\]\(2026-11-22-peer-done\.md\)/)
+  assert.match(archivedSingle, /\[跨月卡\]\(\.\.\/2026-10\/2026-10-20-peer-old\.md\)/)
+  assert.match(archivedSingle, /\[活跃卡\]\(\.\.\/\.\.\/2026-11-25-active-peer\.md\)/)
+  assert.match(archivedSingle, /\[tpl-ref\]: \.\.\/\.\.\/\.\.\/templates\/task\.md#节/)
+  // External, anchor, inline code, fenced code, missing target, and out-of-workspace links stay untouched
+  assert.match(archivedSingle, /\[官网\]\(https:\/\/example\.com\/a\) \/ \[本节\]\(#任务单文件链接归档测试\)/)
+  assert.match(archivedSingle, /`\[示例\]\(\.\.\/templates\/task\.md\)`/)
+  assert.match(archivedSingle, /```markdown\n\[代码块内不改\]\(\.\.\/templates\/task\.md\)\n\[tpl-ref\]: \.\.\/templates\/task\.md\n```/)
+  assert.match(archivedSingle, /\[坏链\]\(\.\.\/templates\/missing\.md\)/)
+  assert.match(archivedSingle, /\[外部\]\(\.\.\/\.\.\/\.\.\/outside-repo\/doc\.md\)/)
+
+  // Verify every rewritten target actually exists on disk from archivedSinglePath
+  for (const rel of [
+    '../../../templates/task.md',
+    '../../../../src/content/01-指南/设计 规范.md',
+    '2026-11-10-prior/task.md',
+    '2026-11-22-peer-done.md',
+    '../2026-10/2026-10-20-peer-old.md',
+    '../../2026-11-25-active-peer.md',
+  ]) {
+    await stat(path.resolve(path.dirname(archivedSinglePath), rel))
+  }
+
+  // Directory card: external link rewritten (+2 levels), internal attachments untouched
+  const archivedDirCard = await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-22-dir-card/task.md'), 'utf8')
+  assert.match(archivedDirCard, /\[设计规范\]\(\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/src\/content\/01-指南\/设计%20规范\.md\)/)
+  assert.match(archivedDirCard, /!\[截图\]\(evidence\/shot\.png\)/)
+  assert.match(archivedDirCard, /\[截图2\]\(\.\/evidence\/shot\.png\)/)
+
+  // Clean tracked file rewrite is staged cleanly (no unstaged M left behind on renamed file)
+  const porcelain = git(['status', '--porcelain'])
+  assert.doesNotMatch(porcelain, /^RM .*2026-11-22-single-card\.md/m)
+
+  // Tracked file with pre-existing unstaged edits & untracked extra md inside a tracked dir are rewritten on disk without being silently staged
+  await mkdir(path.join(root, 'harness/tasks/2026-11-23-mixed-dir'), { recursive: true })
+  await writeFile(path.join(root, 'harness/tasks/2026-11-23-mixed-dir/task.md'), '# 混合目录卡\n- [ ] 待收尾\n- 模板：[卡](../../templates/task.md)\n')
+  git(['add', 'harness/tasks/2026-11-23-mixed-dir/task.md'])
+  git(['commit', '-qm', 'seed mixed dir task'])
+  await writeFile(path.join(root, 'harness/tasks/2026-11-23-mixed-dir/task.md'), '# 混合目录卡\n- [x] 已收尾\n- 模板：[卡](../../templates/task.md)\n')
+  await writeFile(path.join(root, 'harness/tasks/2026-11-23-mixed-dir/notes.md'), '- 未跟踪附记：[卡](../../templates/task.md)\n')
+  await archiveTaskCommand(root, ['2026-11-23-mixed-dir'], {}, { log: () => {} })
+  const mixedTask = await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-23-mixed-dir/task.md'), 'utf8')
+  const mixedNotes = await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-23-mixed-dir/notes.md'), 'utf8')
+  assert.match(mixedTask, /\[卡\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  assert.match(mixedNotes, /\[卡\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  const mixedStatus = git(['status', '--porcelain'])
+  assert.match(mixedStatus, /^\?\? harness\/tasks\/archive\/2026-11\/2026-11-23-mixed-dir\/notes\.md$/m)
+  assert.match(mixedStatus, /^RM .*2026-11-23-mixed-dir\/task\.md$/m)
 }))

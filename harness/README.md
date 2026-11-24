@@ -52,7 +52,7 @@ npm run dev
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
 | 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
-| 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/`，或 `--list` 查看在办状态 |
+| 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/` 并自动修正可确定的相对链接，或 `--list` 查看在办状态 |
 | 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话；回收前用 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动 |
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
 | 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
@@ -112,7 +112,7 @@ npm run dev
 | `npm run check:content` | 修改项目资料后 |
 | `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、原始资料的入链情况（无人引用、仅收录、现行正文引用）、术语表缺口嫌疑与所引正文已更新或归档替代的问答快照 |
 | `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
-| `npm run task:archive` | 按月将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/`；`--list` 查看在办清单 |
+| `npm run task:archive` | 按月将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/` 并自动修正可确定的相对链接；`--list` 查看在办清单 |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run test:harness` | 修改本地引用脚本后 |
 | `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |

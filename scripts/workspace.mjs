@@ -1409,6 +1409,272 @@ const TASK_OPEN_BOX_RE = /^\s*-\s*\[\s\]\s+/m
 const TASK_CHECKED_BOX_RE = /^\s*-\s*\[[xX]\]\s+/m
 const ARCHIVE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 const TASK_NAME_MONTH_RE = /^(20\d{2}-(0[1-9]|1[0-2]))(?:-\d{2})?(?:-|$)/
+const LINK_SCHEME_RE = /^(?:[a-zA-Z][a-zA-Z\d+.-]*:|\/\/)/
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/
+const REF_DEF_RE = /^( {0,3}\[(?:\\.|[^\]])+\]:[ \t]*)(<[^>\r\n]+>|[^\s]+)(.*)$/
+
+function splitHrefParts(rawHref) {
+  const idx = rawHref.search(/[?#]/)
+  return idx === -1 ? { rawPath: rawHref, suffix: '' } : { rawPath: rawHref.slice(0, idx), suffix: rawHref.slice(idx) }
+}
+
+function toPosixRelative(fromDirAbs, toPathAbs) {
+  const rel = path.relative(fromDirAbs, toPathAbs).split(path.sep).join('/')
+  return rel || '.'
+}
+
+function isSameOrInside(parentAbs, candidateAbs) {
+  const rel = path.relative(parentAbs, candidateAbs)
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
+}
+
+async function collectTaskMarkdownFiles(targetFull, srcRel, destRel, out = []) {
+  const info = await lstat(targetFull)
+  if (info.isSymbolicLink()) {
+    throw new Error(`出于安全考虑，拒绝处理含符号链接的任务路径：${srcRel}`)
+  }
+  if (info.isFile()) {
+    if (srcRel.endsWith('.md')) out.push({ srcRel, destRel, srcFull: targetFull })
+    return out
+  }
+  if (info.isDirectory()) {
+    const entries = await readdir(targetFull, { withFileTypes: true })
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    for (const entry of entries) {
+      await collectTaskMarkdownFiles(
+        path.join(targetFull, entry.name),
+        `${srcRel}/${entry.name}`,
+        `${destRel}/${entry.name}`,
+        out,
+      )
+    }
+  }
+  return out
+}
+
+function findLinkCloseParen(line, startIdx) {
+  let k = startIdx
+  while (k < line.length && (line[k] === ' ' || line[k] === '\t')) k++
+  if (k >= line.length) return -1
+  if (line[k] === ')') return k
+  const quote = line[k]
+  if (quote !== '"' && quote !== '\'' && quote !== '(') return -1
+  const closeChar = quote === '(' ? ')' : quote
+  k++
+  while (k < line.length) {
+    if (line[k] === '\\' && k + 1 < line.length) { k += 2; continue }
+    if (line[k] === closeChar) {
+      k++
+      while (k < line.length && (line[k] === ' ' || line[k] === '\t')) k++
+      return line[k] === ')' ? k : -1
+    }
+    k++
+  }
+  return -1
+}
+
+async function rewriteMarkdownLineLinks(line, resolveToken) {
+  const refMatch = line.match(REF_DEF_RE)
+  if (refMatch) {
+    const res = await resolveToken(refMatch[2])
+    return `${refMatch[1]}${res.token}${refMatch[3]}`
+  }
+
+  let out = ''
+  let i = 0
+  let bracketDepth = 0
+  while (i < line.length) {
+    const ch = line[i]
+    if (ch === '\\' && i + 1 < line.length) {
+      out += line.slice(i, i + 2)
+      i += 2
+      continue
+    }
+    if (ch === '`') {
+      let tickEnd = i
+      while (tickEnd < line.length && line[tickEnd] === '`') tickEnd++
+      const tickLen = tickEnd - i
+      let search = tickEnd
+      let closeIdx = -1
+      while (search < line.length) {
+        if (line[search] === '`') {
+          let runEnd = search
+          while (runEnd < line.length && line[runEnd] === '`') runEnd++
+          if (runEnd - search === tickLen) { closeIdx = search; break }
+          search = runEnd
+        } else search++
+      }
+      if (closeIdx !== -1) {
+        out += line.slice(i, closeIdx + tickLen)
+        i = closeIdx + tickLen
+      } else {
+        out += line.slice(i, tickEnd)
+        i = tickEnd
+      }
+      continue
+    }
+    if (ch === '[') {
+      bracketDepth++
+      out += ch
+      i++
+      continue
+    }
+    if (ch === ']' && bracketDepth > 0) {
+      bracketDepth--
+      if (line[i + 1] === '(') {
+        let destStart = i + 2
+        while (destStart < line.length && (line[destStart] === ' ' || line[destStart] === '\t')) destStart++
+        let tokenEnd = -1
+        if (line[destStart] === '<') {
+          let p = destStart + 1
+          while (p < line.length) {
+            if (line[p] === '\\' && p + 1 < line.length) { p += 2; continue }
+            if (line[p] === '>') { tokenEnd = p + 1; break }
+            p++
+          }
+        } else {
+          let p = destStart
+          let parenDepth = 0
+          while (p < line.length) {
+            if (line[p] === '\\' && p + 1 < line.length) { p += 2; continue }
+            if (line[p] === '(') { parenDepth++; p++; continue }
+            if (line[p] === ')') {
+              if (parenDepth === 0) break
+              parenDepth--
+              p++
+              continue
+            }
+            if (line[p] === ' ' || line[p] === '\t') break
+            p++
+          }
+          if (p > destStart && parenDepth === 0) tokenEnd = p
+        }
+        if (tokenEnd > destStart && findLinkCloseParen(line, tokenEnd) !== -1) {
+          const res = await resolveToken(line.slice(destStart, tokenEnd))
+          out += line.slice(i, destStart) + res.token
+          i = tokenEnd
+          continue
+        }
+      }
+      out += ch
+      i++
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
+async function resolveArchivedHref(rawToken, ctx) {
+  const angled = rawToken.startsWith('<') && rawToken.endsWith('>') && rawToken.length >= 2
+  const rawHref = angled ? rawToken.slice(1, -1) : rawToken
+  const { rawPath, suffix } = splitHrefParts(rawHref)
+  if (!rawPath || rawPath.startsWith('/') || LINK_SCHEME_RE.test(rawPath)) {
+    return { token: rawToken, changed: false, warning: null }
+  }
+
+  const srcDirAbs = path.dirname(ctx.srcFileAbs)
+  let srcTargetAbs = path.resolve(srcDirAbs, rawPath)
+  let exists = !isOutsideWorkspace(ctx.workspaceRootAbs, srcTargetAbs)
+    && Boolean(await lstat(srcTargetAbs).catch(() => null))
+  let usedUriDecoding = false
+  if (!exists && /%[0-9a-fA-F]{2}/.test(rawPath)) {
+    try {
+      const candidateAbs = path.resolve(srcDirAbs, decodeURIComponent(rawPath))
+      if (!isOutsideWorkspace(ctx.workspaceRootAbs, candidateAbs) && await lstat(candidateAbs).catch(() => null)) {
+        srcTargetAbs = candidateAbs
+        exists = true
+        usedUriDecoding = true
+      }
+    } catch { /* malformed percent-encoding stays unresolved */ }
+  }
+
+  if (isOutsideWorkspace(ctx.workspaceRootAbs, srcTargetAbs)) {
+    return {
+      token: rawToken,
+      changed: false,
+      warning: { file: ctx.fileRel, line: ctx.lineNo, href: rawHref, reason: '指向空间根目录之外，已保持原样' },
+    }
+  }
+  if (!exists) {
+    return {
+      token: rawToken,
+      changed: false,
+      warning: { file: ctx.fileRel, line: ctx.lineNo, href: rawHref, reason: '归档前未找到目标文件，已保持原样' },
+    }
+  }
+
+  if (isSameOrInside(ctx.currentItem.srcFull, srcTargetAbs)) {
+    return { token: rawToken, changed: false, warning: null }
+  }
+
+  let destTargetAbs = srcTargetAbs
+  let movedWithBatch = false
+  for (const other of ctx.plan) {
+    if (isSameOrInside(other.srcFull, srcTargetAbs)) {
+      const inner = path.relative(other.srcFull, srcTargetAbs)
+      destTargetAbs = inner ? path.join(other.destFull, inner) : other.destFull
+      movedWithBatch = true
+      break
+    }
+  }
+
+  let newRel = toPosixRelative(path.dirname(ctx.destFileAbs), destTargetAbs)
+  if (rawPath.endsWith('/') && !newRel.endsWith('/')) newRel += '/'
+  if (usedUriDecoding) {
+    newRel = newRel.replace(/[\s()<>]/g, ch => encodeURIComponent(ch))
+  }
+  const needsAngles = angled || /[\s<>]/.test(newRel)
+  const newHref = `${newRel}${suffix}`
+  const newToken = needsAngles ? `<${newHref}>` : newHref
+
+  let warning = null
+  if (!movedWithBatch
+    && isSameOrInside(ctx.tasksRootAbs, srcTargetAbs)
+    && !isSameOrInside(ctx.archiveRootAbs, srcTargetAbs)
+    && srcTargetAbs !== path.join(ctx.tasksRootAbs, 'README.md')) {
+    const targetRel = toPosixRelative(ctx.workspaceRootAbs, srcTargetAbs)
+    warning = {
+      file: ctx.fileRel,
+      line: ctx.lineNo,
+      href: rawHref,
+      reason: `指向未归档活跃任务路径（${targetRel}），已按当前位置修正；后续若归档目标请复核`,
+    }
+  }
+
+  return { token: newToken, changed: newToken !== rawToken, warning }
+}
+
+async function planArchiveMarkdownRewrites(raw, fileCtx) {
+  const parts = raw.split(/(\r?\n)/)
+  let activeFence = null
+  let rewrittenLinks = 0
+  const linkWarnings = []
+
+  for (let idx = 0; idx < parts.length; idx += 2) {
+    const line = parts[idx]
+    const lineNo = (idx / 2) + 1
+    if (activeFence) {
+      const closeRe = new RegExp(`^ {0,3}${activeFence.char}{${activeFence.len},}[ \\t]*$`)
+      if (closeRe.test(line)) activeFence = null
+      continue
+    }
+    const openMatch = line.match(FENCE_OPEN_RE)
+    if (openMatch) {
+      activeFence = { char: openMatch[1][0], len: openMatch[1].length }
+      continue
+    }
+    parts[idx] = await rewriteMarkdownLineLinks(line, async rawToken => {
+      const res = await resolveArchivedHref(rawToken, { ...fileCtx, lineNo })
+      if (res.changed) rewrittenLinks++
+      if (res.warning) linkWarnings.push(res.warning)
+      return res
+    })
+  }
+
+  return { updatedContent: parts.join(''), rewrittenLinks, linkWarnings }
+}
 
 function classifyTaskMarkdown(raw) {
   const stripped = stripMarkdownCodeFences(raw)
@@ -1632,33 +1898,90 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
     plan.push({
       entryName,
       srcRel,
-      srcFull,
+      srcFull: path.resolve(srcFull),
       destRel,
       destDir,
-      destFull,
+      destFull: path.resolve(destFull),
       month,
       partial: hasOpenUnfinished && Boolean(options.partial),
       largeFiles,
+      rewrites: [],
+      rewrittenLinks: 0,
+      linkWarnings: [],
     })
   }
+
+  // Plan relative link rewrites across all Markdown files before any file moves on disk.
+  const workspaceRootAbs = path.resolve(workspaceRoot)
+  const tasksRootAbs = path.join(workspaceRootAbs, 'harness/tasks')
+  const archiveRootAbs = path.join(tasksRootAbs, 'archive')
+  for (const item of plan) {
+    const filesToScan = await collectTaskMarkdownFiles(item.srcFull, item.srcRel, item.destRel)
+    for (const file of filesToScan) {
+      const raw = await readFile(file.srcFull, 'utf8')
+      const destFileAbs = path.join(workspaceRootAbs, file.destRel)
+      const outcome = await planArchiveMarkdownRewrites(raw, {
+        workspaceRootAbs,
+        tasksRootAbs,
+        archiveRootAbs,
+        plan,
+        currentItem: item,
+        srcFileAbs: path.resolve(file.srcFull),
+        destFileAbs,
+        fileRel: file.srcRel,
+      })
+      item.rewrittenLinks += outcome.rewrittenLinks
+      item.linkWarnings.push(...outcome.linkWarnings)
+      if (outcome.updatedContent !== raw) {
+        item.rewrites.push({
+          srcRel: file.srcRel,
+          destRel: file.destRel,
+          destFull: destFileAbs,
+          updatedContent: outcome.updatedContent,
+        })
+      }
+    }
+  }
+
+  const toPublicItem = ({ srcRel, destRel, month, partial, rewrittenLinks, linkWarnings }) => ({
+    srcRel,
+    destRel,
+    month,
+    partial,
+    rewrittenLinks,
+    linkWarnings,
+  })
 
   if (options.dryRun) {
     for (const item of plan) {
       io.log(`[dry-run] ${item.srcRel} -> ${item.destRel}${item.partial ? '（部分交付/保留未验项）' : ''}`)
+      if (item.rewrittenLinks > 0) {
+        io.log(`  将自动修正 ${item.rewrittenLinks} 条相对链接。`)
+      }
+      for (const warn of item.linkWarnings) {
+        io.log(`  提示：${warn.file}:${warn.line} 链接（${warn.href}）${warn.reason}。`)
+      }
       if (item.largeFiles.length) {
         const mb = (item.largeFiles.reduce((sum, f) => sum + f.bytes, 0) / 1024 / 1024).toFixed(2)
         io.log(`  提示：含 ${item.largeFiles.length} 个 ≥500KB 附件（共 ${mb} MB），长期留存建议优先保留文本摘要或压缩媒体。`)
       }
     }
-    return { dryRun: true, moved: plan.map(({ srcRel, destRel, month, partial }) => ({ srcRel, destRel, month, partial })) }
+    return { dryRun: true, moved: plan.map(toPublicItem) }
   }
 
   for (const item of plan) {
     await mkdir(item.destDir, { recursive: true })
     let movedByGit = false
+    const cleanTrackedBeforeMove = new Set()
     if (gitTopLevel) {
       const tracked = spawnSync('git', ['ls-files', '--', item.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
       if (tracked.status === 0 && (tracked.stdout || '').trim().length > 0) {
+        for (const rewrite of item.rewrites) {
+          const isTrackedFile = spawnSync('git', ['ls-files', '--error-unmatch', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+          if (isTrackedFile.status !== 0) continue
+          const diffRes = spawnSync('git', ['diff', '--quiet', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+          if (diffRes.status === 0) cleanTrackedBeforeMove.add(rewrite.destRel)
+        }
         const mv = spawnSync('git', ['mv', '--', item.srcRel, item.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
         if (mv.status !== 0) {
           throw new Error(`git mv 归档失败（${item.srcRel}）：${(mv.stderr || mv.stdout || '').trim()}`)
@@ -1669,14 +1992,29 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
     if (!movedByGit) {
       await rename(item.srcFull, item.destFull)
     }
+    for (const rewrite of item.rewrites) {
+      await writeFile(rewrite.destFull, rewrite.updatedContent, 'utf8')
+      if (movedByGit && cleanTrackedBeforeMove.has(rewrite.destRel)) {
+        const addRes = spawnSync('git', ['add', '--', rewrite.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
+        if (addRes.status !== 0) {
+          throw new Error(`git add 暂存归档链接修正失败（${rewrite.destRel}）：${(addRes.stderr || addRes.stdout || '').trim()}`)
+        }
+      }
+    }
     io.log(`已归档：${item.srcRel} -> ${item.destRel}${item.partial ? '（部分交付/保留未验项）' : ''}`)
+    if (item.rewrittenLinks > 0) {
+      io.log(`  已自动修正 ${item.rewrittenLinks} 条相对链接。`)
+    }
+    for (const warn of item.linkWarnings) {
+      io.log(`  提示：${warn.file}:${warn.line} 链接（${warn.href}）${warn.reason}。`)
+    }
     if (item.largeFiles.length) {
       const mb = (item.largeFiles.reduce((sum, f) => sum + f.bytes, 0) / 1024 / 1024).toFixed(2)
       io.log(`  提示：含 ${item.largeFiles.length} 个 ≥500KB 附件（共 ${mb} MB），长期留存建议优先保留文本摘要或压缩媒体。`)
     }
   }
   io.log('提示：归档仅移动文件不自动提交；提交前可用 git ls-files --others --exclude-standard 核对未跟踪新文件。')
-  return { dryRun: false, moved: plan.map(({ srcRel, destRel, month, partial }) => ({ srcRel, destRel, month, partial })) }
+  return { dryRun: false, moved: plan.map(toPublicItem) }
 }
 
 export async function startCommand(workspaceRoot = root, io = console, options = {}) {

@@ -7,7 +7,7 @@
       "id": "zc-01",
       "category": "branding",
       "title": "蓝色咖啡品牌陈列",
-      "file": "assets/zcool/01-branding.png",
+      "file": "assets/zcool/01-branding.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -15,13 +15,13 @@
       "original_filename": "codex-clipboard-335d994d-c91f-4bf6-9738-97a4dfd7474a.png",
       "width": 520,
       "height": 390,
-      "sha256": "a0f0ab71757e606bdef2613c80b9eeed5b090a2a9c1e4e6a82a8808f36f5ca50"
+      "sha256": "d9afedac1e220f5de5ea3ada0ba33dc86ec91e26a1cba43f4e9fda5a8b654a05"
     },
     {
       "id": "zc-02",
       "category": "stage",
       "title": "紫色舞台演讲台",
-      "file": "assets/zcool/02-stage.png",
+      "file": "assets/zcool/02-stage.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -29,13 +29,13 @@
       "original_filename": "codex-clipboard-10b6793f-2cd8-4432-b4e8-5504d6485ecf.png",
       "width": 520,
       "height": 390,
-      "sha256": "3c145eca1ae9e182410e2cf47195992bbb6ecb561e61111073607ee25b194d6b"
+      "sha256": "273eb4a8f89e37e504493e786997c0219fdb61a8928b2bc7a42be18f437f9354"
     },
     {
       "id": "zc-03",
       "category": "pop",
       "title": "蓝黄立体字与坐姿卡通",
-      "file": "assets/zcool/03-pop.png",
+      "file": "assets/zcool/03-pop.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -43,13 +43,13 @@
       "original_filename": "codex-clipboard-b966f6e4-3168-4bc2-9131-65fbc317a1ce.png",
       "width": 520,
       "height": 390,
-      "sha256": "37820fad84a46ecb3047c0356b10d215d90ca569367e0e56404ad7aa31779201"
+      "sha256": "3ebdf88bcda28a1feab21b3f89cc903efa7ffa2e3896e7fddf655e78236b2cde"
     },
     {
       "id": "zc-04",
       "category": "pop",
       "title": "黄色爆炸底与站姿卡通",
-      "file": "assets/zcool/04-pop.png",
+      "file": "assets/zcool/04-pop.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -57,13 +57,13 @@
       "original_filename": "codex-clipboard-2bcc1bf9-5b80-4c58-a420-e8d82932dfca.png",
       "width": 520,
       "height": 390,
-      "sha256": "049bd9a46fd486adc65d682b5e8437be99da080223f861f39d793583255fd8aa"
+      "sha256": "320f8690dcbe9869afda28862894f3415e127ff468ad6d9ac41694a8806eda0c"
     },
     {
       "id": "zc-05",
       "category": "editorial",
       "title": "黑胶封面设计教程",
-      "file": "assets/zcool/05-editorial.png",
+      "file": "assets/zcool/05-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -71,13 +71,13 @@
       "original_filename": "codex-clipboard-59410f76-8c66-4e8b-a765-c53b753431aa.png",
       "width": 520,
       "height": 390,
-      "sha256": "efa62c9821b0c1f0864cc505d874e1767f48e8b20d468e70b86ac47e8e15ad50"
+      "sha256": "5d47da9b1c87b2778b87f18795865ba0c033673dfb63a07310cde90492868ee5"
     },
     {
       "id": "zc-06",
       "category": "editorial",
       "title": "手绘贴纸前后对比",
-      "file": "assets/zcool/06-editorial.png",
+      "file": "assets/zcool/06-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -85,13 +85,13 @@
       "original_filename": "codex-clipboard-4a1a15d2-3246-4cad-b31e-4f77af9ea1f2.png",
       "width": 520,
       "height": 390,
-      "sha256": "0452c2b3fa5da22e9cb30102f2168a62c2fe4ab2140607b4412b1e532278bb20"
+      "sha256": "414abc48d6bf64a89ff3092c08a8f63f5f0af7587480bcca1cd47cf4edef6460"
     },
     {
       "id": "zc-07",
       "category": "cyber",
       "title": "商业视觉风格科技隧道",
-      "file": "assets/zcool/07-cyber.png",
+      "file": "assets/zcool/07-cyber.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -99,13 +99,13 @@
       "original_filename": "codex-clipboard-f989dddf-38a0-4c5c-91b2-a1010d7ecd1d.png",
       "width": 520,
       "height": 390,
-      "sha256": "3623b236281d9cf8857632b7895cf9bfba8ea9500aa04539615b6efa5ee73378"
+      "sha256": "6eb7b98e740f3378d34ed2d4047dd699ffb99704698ad56c5802a894d7dd8578"
     },
     {
       "id": "zc-08",
       "category": "collage",
       "title": "浅紫数码物件拼贴",
-      "file": "assets/zcool/08-collage.png",
+      "file": "assets/zcool/08-collage.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -113,13 +113,13 @@
       "original_filename": "codex-clipboard-27d351c6-fda5-4135-84ed-0728fcfa3747.png",
       "width": 520,
       "height": 390,
-      "sha256": "40978f0cfe1fd3440b4c169497183b5ddb9972dec3d715e6d0173f6ccc1cd99f"
+      "sha256": "418cb4e0928576fb5d4ddbd105ae965c5c3d5bdc3d06e2a839db039fd54fcdc6"
     },
     {
       "id": "zc-09",
       "category": "product",
       "title": "显示器网页与银色奖杯",
-      "file": "assets/zcool/09-product.png",
+      "file": "assets/zcool/09-product.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -127,13 +127,13 @@
       "original_filename": "codex-clipboard-b35a6b2b-0f26-4558-bf16-c8fd212d0a26.png",
       "width": 520,
       "height": 390,
-      "sha256": "869363002949d5f073326c630eed777873f562ccf4776efac75722e5c5e0894b"
+      "sha256": "a0acbfd0fa57f99c08aaf545dd282a289a6d71faff8bbc7e5a9043724c910344"
     },
     {
       "id": "zc-10",
       "category": "product",
       "title": "橙银圆形工业产品",
-      "file": "assets/zcool/10-product.png",
+      "file": "assets/zcool/10-product.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -141,13 +141,13 @@
       "original_filename": "codex-clipboard-2c9ca95c-04b6-4ead-9218-50766085616d.png",
       "width": 520,
       "height": 390,
-      "sha256": "e5bca9cfe5b56b0f1b2364d9517347097a2526c3b9d50b0d276b09c158db9022"
+      "sha256": "d4dd64307a38e5c07fe71c63f1c5275c0855a9cdab2f467e853d0efae51ea79a"
     },
     {
       "id": "zc-11",
       "category": "product",
       "title": "复古桌面设备",
-      "file": "assets/zcool/11-product.png",
+      "file": "assets/zcool/11-product.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -155,13 +155,13 @@
       "original_filename": "codex-clipboard-52c05bdf-17b5-451b-a2fa-1b10175075a2.png",
       "width": 520,
       "height": 390,
-      "sha256": "42bbd4242f60223bbe66d4f0edad588377740ba02b1b0f534632863f57540cdd"
+      "sha256": "bc42a752363491bf2a66a40891c8ff0d774424656de62c7cc8315655108ee520"
     },
     {
       "id": "zc-12",
       "category": "product",
       "title": "黑底镜头与手机",
-      "file": "assets/zcool/12-product.png",
+      "file": "assets/zcool/12-product.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -169,13 +169,13 @@
       "original_filename": "codex-clipboard-ae1dc304-c8bf-4dd7-821f-fff86de40be4.png",
       "width": 520,
       "height": 390,
-      "sha256": "1638afca7adf2a4c1eaa58696d31c3bf7714876d500bfe9a933bce3b3e84d227"
+      "sha256": "0f7e634dc6b6a823527b693aec83d8978211b9e0f4400cff207e3bf8b21b782e"
     },
     {
       "id": "zc-13",
       "category": "minimal",
       "title": "白底卡通角色与黑色标题",
-      "file": "assets/zcool/13-minimal.png",
+      "file": "assets/zcool/13-minimal.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -183,13 +183,13 @@
       "original_filename": "codex-clipboard-fe2f9593-42f0-46a4-94b9-24d61dc0bfe4.png",
       "width": 520,
       "height": 390,
-      "sha256": "19775ee21fffcf49d1b00c3e3f9f775c22f7a988cbd62dbd638e6b06f04a74cb"
+      "sha256": "dc0ea4c8247005c2aeaab16e0e48c6f069159066e73ec57e6cc58adb97b3202e"
     },
     {
       "id": "zc-14",
       "category": "card",
       "title": "紫色知识卡片",
-      "file": "assets/zcool/14-card.png",
+      "file": "assets/zcool/14-card.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -197,13 +197,13 @@
       "original_filename": "codex-clipboard-c487ea99-0d1a-49e2-bf34-d73453f49c5d.png",
       "width": 520,
       "height": 390,
-      "sha256": "30825524afb5a6f093ad31b51657c9e78bec172d3f21b6ba7a1b8787a22ef3dc"
+      "sha256": "d24761b7f6f5cff5625dc583eea3d91e0c7cc8157e112a31b7fba89d4238199c"
     },
     {
       "id": "zc-15",
       "category": "editorial",
       "title": "AI应用场景报道",
-      "file": "assets/zcool/15-editorial.png",
+      "file": "assets/zcool/15-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -211,13 +211,13 @@
       "original_filename": "codex-clipboard-6bdeab11-9d29-49e8-8411-2f909337f1de.png",
       "width": 520,
       "height": 390,
-      "sha256": "2ac1ceb5fb0ebb2b5821ff966a291e4af78d4b0a0af3e7515000eaf0a60e054d"
+      "sha256": "26d5efd911a82e63897123dd0a8e950924a3a6519b1577579a062b08c5b1078b"
     },
     {
       "id": "zc-16",
       "category": "editorial",
       "title": "人像与巨型手机场景",
-      "file": "assets/zcool/16-editorial.png",
+      "file": "assets/zcool/16-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -225,13 +225,13 @@
       "original_filename": "codex-clipboard-a46036a3-c2b4-4a23-bc18-b2dd21cda4a0.png",
       "width": 520,
       "height": 390,
-      "sha256": "6f227842410d9414ac951da6816824f2edf005ddca2e8a62575f3a8f909d37c1"
+      "sha256": "1c90db94c1f423a884da86ffd57b8155df7e6599d6e30615f4a9f3eded362331"
     },
     {
       "id": "zc-17",
       "category": "editorial",
       "title": "昆虫与脑部科技报道",
-      "file": "assets/zcool/17-editorial.png",
+      "file": "assets/zcool/17-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -239,13 +239,13 @@
       "original_filename": "codex-clipboard-7b2c9b1d-0e68-42ac-bfc4-3f8b735725d6.png",
       "width": 520,
       "height": 390,
-      "sha256": "e0b7990d5d6fa614c5e042bee7b4369fa00ecc02436ecfc1d284aed56cb9624b"
+      "sha256": "7c6cfba3adc826d5e205659313137b0acf138ec8120b4d7b48b68855b81c0278"
     },
     {
       "id": "zc-18",
       "category": "editorial",
       "title": "红色透视脑部剪影",
-      "file": "assets/zcool/18-editorial.png",
+      "file": "assets/zcool/18-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -253,13 +253,13 @@
       "original_filename": "codex-clipboard-8162dd64-f105-467f-9646-62c257d29fe1.png",
       "width": 520,
       "height": 390,
-      "sha256": "eebaa0251edcdf5c201d45f41d1db4c5a13748b201e5d06cf1d64d04a059012a"
+      "sha256": "f7c177f4d9ea3c2885a8f6a300874de1f8d96bc1aaf7b97f5b223c52abb48014"
     },
     {
       "id": "zc-19",
       "category": "collage",
       "title": "猫与城市剪纸拼贴",
-      "file": "assets/zcool/19-collage.png",
+      "file": "assets/zcool/19-collage.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -267,13 +267,13 @@
       "original_filename": "codex-clipboard-f96fc4b3-9d7f-4d9a-9085-05e506622a18.png",
       "width": 520,
       "height": 390,
-      "sha256": "9d67ee82a7880a0043d6486d17a6786f97b9db858aca7f0f556dca5adf9cef0e"
+      "sha256": "ae534b84da0a6274dafcfe3b573641126acca3ec7101a5b8ac7708775d0d6cc4"
     },
     {
       "id": "zc-20",
       "category": "editorial",
       "title": "动画场景教程",
-      "file": "assets/zcool/20-editorial.png",
+      "file": "assets/zcool/20-editorial.webp",
       "author": "",
       "source_url": "",
       "image_url": "",
@@ -281,7 +281,7 @@
       "original_filename": "codex-clipboard-4fd0a998-f8c7-4b11-a83a-92533e81058c.png",
       "width": 520,
       "height": 390,
-      "sha256": "b1b932813227d04da3e424ab44bfef2ab1cd81c16cbf0699de219552061e73b7"
+      "sha256": "778548c343d1780bbd35d51016c91d1bc164a12e6dd23f58720ea5287a9d961c"
     }
   ]
 }

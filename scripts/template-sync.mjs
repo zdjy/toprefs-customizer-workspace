@@ -126,7 +126,7 @@ function runGit(args, options = {}) {
 async function fetchSnapshot(repo, ref) {
   const dir = mkdtempSync(path.join(tmpdir(), 'template-sync-'))
   try {
-    runGit(['clone', '--quiet', '--branch', ref, '--single-branch', repo, dir])
+    runGit(['clone', '--quiet', '--depth', '1', '--branch', ref, '--single-branch', repo, dir])
   } catch (error) {
     rmSync(dir, { recursive: true, force: true })
     throw new Error(`无法从 ${repo} 获取版本 ${ref}（远端需以 tag 发布）：${error.message}`)

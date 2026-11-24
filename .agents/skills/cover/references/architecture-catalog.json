@@ -4,7 +4,7 @@
   "references": [
     {
       "id": "arch-01",
-      "file": "assets/architecture/01-layered.png",
+      "file": "assets/architecture/01-layered.webp",
       "category": "layered",
       "title": "全景服务分层架构与网关细节",
       "author": "",
@@ -12,13 +12,13 @@
       "image_url": "",
       "source": "用户上传的架构图解参考，原始发布链接与作者未核实",
       "original_filename": "codex-clipboard-f8676180-855b-4596-a5b7-1a2448f372fb.png",
-      "width": 16384,
-      "height": 8917,
-      "sha256": "342f72efe8f2a79c3149a2905c22122080ff3c5d4d9d53ad92c4083e15925d9f"
+      "width": 1600,
+      "height": 871,
+      "sha256": "20e46c2aba147abda82f42c5b900a23080dc4a2562952c3d85de88d7e4f62ac9"
     },
     {
       "id": "arch-02",
-      "file": "assets/architecture/02-data-flow.png",
+      "file": "assets/architecture/02-data-flow.webp",
       "category": "data-flow",
       "title": "数字人音视频与Agent数据流",
       "author": "",
@@ -26,13 +26,13 @@
       "image_url": "",
       "source": "用户上传的架构图解参考，原始发布链接与作者未核实",
       "original_filename": "codex-clipboard-bc57b6d6-97e8-4a14-8d08-8699fef72b1a.png",
-      "width": 5516,
-      "height": 3040,
-      "sha256": "7b5bc32ff51690f48c64f0c7128a1507a68cbb893ed3d4fed8fe2d9651c1a296"
+      "width": 1600,
+      "height": 881,
+      "sha256": "f2017d8658177d66dc3fb65d96b1c6bddf3cd2403dbae6c45b575ab39a7c8a38"
     },
     {
       "id": "arch-03",
-      "file": "assets/architecture/03-capability.png",
+      "file": "assets/architecture/03-capability.webp",
       "category": "capability",
       "title": "数字人能力分层与环形概览",
       "author": "",
@@ -40,13 +40,13 @@
       "image_url": "",
       "source": "用户上传的架构图解参考，原始发布链接与作者未核实",
       "original_filename": "codex-clipboard-5e097b09-0d48-4405-91ed-be3094d3c300.png",
-      "width": 2558,
-      "height": 1708,
-      "sha256": "a3b3066cd446d3e37ffadd56b5eb7aefb6859f6c66530ea84321abb2242f6fa6"
+      "width": 1600,
+      "height": 1068,
+      "sha256": "dc06a0963a7f9dc842b29783afb7fb0c787cd1e931a35ea2c20d1d944a82e8b5"
     },
     {
       "id": "arch-04",
-      "file": "assets/architecture/04-sequence.png",
+      "file": "assets/architecture/04-sequence.webp",
       "category": "sequence",
       "title": "电商多服务订单支付时序",
       "author": "",
@@ -54,13 +54,13 @@
       "image_url": "",
       "source": "用户上传的架构图解参考，原始发布链接与作者未核实",
       "original_filename": "codex-clipboard-99b11a90-1e83-4b8a-9e67-ab92cf4c4918.png",
-      "width": 5484,
-      "height": 4104,
-      "sha256": "3daefdec897a3bf4f78a89a92d62c08c1e8f98c80042a50d87a736cd1c0ce273"
+      "width": 1600,
+      "height": 1197,
+      "sha256": "14ee5cd37993319381cc51e1ebe717ae7c0cde52ddbe6366adaaed26d261b256"
     },
     {
       "id": "arch-05",
-      "file": "assets/architecture/05-deployment.png",
+      "file": "assets/architecture/05-deployment.webp",
       "category": "deployment",
       "title": "长连接网关注册与路由部署",
       "author": "",
@@ -68,13 +68,13 @@
       "image_url": "",
       "source": "用户上传的架构图解参考，原始发布链接与作者未核实",
       "original_filename": "codex-clipboard-4d61d663-4e00-468d-8693-078f8d0d3485.png",
-      "width": 2862,
-      "height": 1568,
-      "sha256": "a1e76d68af39bc4757025b9e5ade8917e4e1c23cca4a051c0c930cf7d59d050e"
+      "width": 1600,
+      "height": 876,
+      "sha256": "d4768c283c74578fd9ab8ba4f6fbb1944f4fea41c7045043a4cf4cd6eae9ef27"
     },
     {
       "id": "arch-06",
-      "file": "assets/architecture/06-layered.png",
+      "file": "assets/architecture/06-layered.webp",
       "category": "layered",
       "title": "紧凑服务分层架构",
       "author": "",
@@ -84,11 +84,11 @@
       "original_filename": "codex-clipboard-5aeae3e0-9c18-4b0a-a821-b8844fdb8387.png",
       "width": 957,
       "height": 754,
-      "sha256": "9ad0a1192f8997270378ab61e23961785b7c5b52d77ee81e5e17960f5a543198"
+      "sha256": "4eb98bffb4af78df4e06a31779486de3b99201cefc9e4643c232f5c59026d190"
     },
     {
       "id": "arch-07",
-      "file": "assets/architecture/07-data-flow.png",
+      "file": "assets/architecture/07-data-flow.webp",
       "category": "data-flow",
       "title": "群聊消息代理与扇出流程",
       "author": "",
@@ -98,11 +98,11 @@
       "original_filename": "codex-clipboard-9daf043d-0067-4d82-887c-70b1efe6cc99.png",
       "width": 1080,
       "height": 582,
-      "sha256": "23b7f77612087997e287f1b010e6e9eb9139e0e3a572fdfbc41504ccf508f985"
+      "sha256": "38b129cfb782afbdb3ae949c3a33d91f4c68395b4bb5d59a4def2a2c3fc124af"
     },
     {
       "id": "arch-08",
-      "file": "assets/architecture/08-network.png",
+      "file": "assets/architecture/08-network.webp",
       "category": "network",
       "title": "多机房CDN网络拓扑",
       "author": "",
@@ -112,7 +112,7 @@
       "original_filename": "codex-clipboard-9ab2e750-5560-4cf9-88cd-398fe1f35d7a.png",
       "width": 1544,
       "height": 886,
-      "sha256": "504be03e5b34e4276d07de36385fa7a98ca761db67f93e2bfca9305dc21ded14"
+      "sha256": "e4f04c44f58f3e8b9099bc471e32ddc21d965b10b81b09ef9b63bf57d832910a"
     }
   ]
 }

@@ -69,6 +69,21 @@ def background_spec(value):
     )
 
 
+def image_dimensions(data):
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return struct.unpack(">II", data[16:24])
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        chunk = data[12:16]
+        if chunk == b"VP8X":
+            return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if chunk == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+            return struct.unpack("<H", data[26:28])[0] & 0x3FFF, struct.unpack("<H", data[28:30])[0] & 0x3FFF
+        if chunk == b"VP8L" and data[20] == 0x2F:
+            bits = struct.unpack("<I", data[21:25])[0]
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
+
+
 def check_assets(catalog):
     errors = []
     for ref in catalog["references"]:
@@ -79,9 +94,10 @@ def check_assets(catalog):
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != ref["sha256"]:
             errors.append(f"Reference {ref['id']} has changed.")
-        if data[:8] != b"\x89PNG\r\n\x1a\n":
-            errors.append(f"Reference {ref['id']} is not PNG.")
-        elif struct.unpack(">II", data[16:24]) != (ref["width"], ref["height"]):
+        dims = image_dimensions(data)
+        if dims is None:
+            errors.append(f"Reference {ref['id']} is not a supported PNG/WebP image.")
+        elif dims != (ref["width"], ref["height"]):
             errors.append(f"Reference {ref['id']} dimensions differ from catalog.")
     return errors
 
@@ -126,7 +142,7 @@ def main():
     parser.add_argument("--no-text", action="store_true")
     parser.add_argument("--language", default="zh", help="Label language, default zh.")
     parser.add_argument("--ref", action="append", default=[], help="Explicit reference ID, same family only.")
-    parser.add_argument("--check-assets", action="store_true", help="Verify every original hash and PNG dimensions.")
+    parser.add_argument("--check-assets", action="store_true", help="Verify every reference hash and image dimensions.")
     args = parser.parse_args()
     if args.check_assets:
         errors = check_assets(catalog)

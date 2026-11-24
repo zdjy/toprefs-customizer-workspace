@@ -3,6 +3,6 @@ export const site = {
   name: 'Ai Workspace',
   slogan: 'ai研发知识管理空间',
   label: 'workspace',
-  logo: './brand/ai-logo.png',
-  hero: './brand/workspace-hero.png',
+  logo: './brand/ai-logo.webp',
+  hero: './brand/workspace-hero.webp',
 } as const

@@ -424,7 +424,7 @@
         ],
         "title": "MVP 范围",
         "topic": "产品范围",
-        "updated": "2026-11-12"
+        "updated": "2026-11-24"
       },
       "headings": [
         "当前正在建设",
@@ -432,8 +432,21 @@
         "暂缓讨论的能力",
         "下一次需要作出的决定"
       ],
-      "links": [],
-      "content_hash": "7294f583afb2d48cba6ee233dd6994071405c8d5c9fbaa9c0f59d60d58421b6b"
+      "links": [
+        {
+          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/03-Workspace%E6%8C%87%E5%8D%97/02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md",
+          "type": "document",
+          "slug": "local-editor",
+          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
+        },
+        {
+          "href": "../../06-%E7%A9%BA%E9%97%B4%E9%85%8D%E7%BD%AE/02-%E8%BF%9E%E6%8E%A5%E4%B8%8E%E6%8E%88%E6%9D%83%E8%AF%B4%E6%98%8E.md",
+          "type": "document",
+          "slug": "connection-and-authorization",
+          "path": "src/content/06-空间配置/02-连接与授权说明.md"
+        }
+      ],
+      "content_hash": "3e9f73dec1c7c46d6625370724de8107b9db60376b23ba0a39e48c509cd652ad"
     },
     {
       "slug": "mvp-scope-example",

@@ -86,7 +86,7 @@
         ],
         "title": "连接与授权说明",
         "topic": "连接与授权",
-        "updated": "2026-11-19"
+        "updated": "2026-11-24"
       },
       "headings": [
         "为什么需要授权",
@@ -98,6 +98,12 @@
         "关联"
       ],
       "links": [
+        {
+          "href": "../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/03-Workspace%E6%8C%87%E5%8D%97/02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md",
+          "type": "document",
+          "slug": "local-editor",
+          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
+        },
         {
           "href": "./00-%E9%85%8D%E7%BD%AE%E4%B8%AD%E5%BF%83.md",
           "type": "document",
@@ -111,7 +117,7 @@
           "path": "src/content/06-空间配置/01-Harness管理.md"
         }
       ],
-      "content_hash": "84faa0317b39646e9a3f73389490ba16fb88e67dc5209552c0fda46987a614f6"
+      "content_hash": "d6b5f14ae3ee56500492ad77f45582b84e5ddbf8ab3caf0c58ce6a2d7a4570ef"
     },
     {
       "slug": "delivery-guide",
@@ -1056,7 +1062,7 @@
           "path": "src/content/00-开始阅读/05-项目术语表.md"
         }
       ],
-      "content_hash": "3d60888d41e21958276144a94a1a1090bcbec512a0cb5e4fd2f59b1df4d22f7e"
+      "content_hash": "c150b76d2a378d122b69e559e06e76b86661ad8b455ef507bb3d28934b893dbd"
     },
     {
       "slug": "workspace-ai-guide",
@@ -1076,7 +1082,7 @@
         ],
         "title": "Workspace AI 新范式介绍",
         "topic": "空间方法论",
-        "updated": "2026-11-19"
+        "updated": "2026-11-24"
       },
       "headings": [
         "为什么需要 workspace",
@@ -1091,7 +1097,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "ad108d39551234991773749c3d3fcacd89da7e754684c1d827890f552b3ae72a"
+      "content_hash": "b4bb9b9b0fb48e2a468b24633cabd07d962b73312be9087dec59d0bcb6254c2a"
     },
     {
       "slug": "workspace-harness",

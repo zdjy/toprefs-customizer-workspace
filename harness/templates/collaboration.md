@@ -38,7 +38,7 @@ topic: 团队协作
 1. 获得仓库协作者权限（管理员在仓库设置添加）；
 2. clone 本仓库，装 Node.js 22+，跑 `npm ci` 与 `npm run workspace:init`（需拉取关联业务代码仓的成员可直接跑 `npm run workspace:clone` 一键克隆并初始化），在 `code/projects.local.json` 的 roles 里填自己的角色；
 3. `npm run dev` 起服务（推荐 Chrome/Edge），先读本约定与[连接与授权说明](../../06-空间配置/02-连接与授权说明.md)，再按角色目录读相关资料；
-4. 改文档用「本地编辑」（Chrome 下「选择 workspace 文件夹」授权一次，浏览器会记住）；
+4. 改文档用「本地编辑」（开发服务点「授权连接当前空间」，或 Chrome/Edge 下点「选择项目文件夹」授权一次）；
 5. git 起步只需三条：`pull` / `commit -am "说明"` / `push`，报错截图进群求助。
 
 构建、发布、模板升级、依赖变更由 <负责人> 统一负责。

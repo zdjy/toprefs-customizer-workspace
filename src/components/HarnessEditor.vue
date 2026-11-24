@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { Button } from '@/components/ui/button'
 import WorkspaceFolderConnection from './WorkspaceFolderConnection.vue'
-import { Save, Download, Plus } from 'lucide-vue-next'
+import { Save, Download, Plus } from '@lucide/vue'
 import { harnessFiles, harnessFile, resolveHarnessLink, validateHarnessFile, validateRoles, type RoleRegistry } from '@/lib/harness-files'
 import { localProject, connectLocalProject, reconnectRememberedProject, readHarnessFile, writeHarnessFile } from '@/lib/local-workspace'
 const folderConnected = computed(() => localProject.connected && localProject.mode === 'folder')

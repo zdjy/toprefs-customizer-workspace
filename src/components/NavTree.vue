@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { FileCode2, FileText, Folder, Settings } from 'lucide-vue-next'
+import { FileCode2, FileText, Folder, Settings } from '@lucide/vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { docHref, isSortableNode, lifecycleLabels, type NavNode } from '@/lib/content'
 import type { CreationRequest } from '@/lib/creation'

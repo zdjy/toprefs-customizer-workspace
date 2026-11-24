@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, BookOpen, Copy, FolderOpen, Pencil, Sun, Moon, Settings2, CloudUpload } from 'lucide-vue-next'
+import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, BookOpen, Copy, FolderOpen, Pencil, Sun, Moon, Settings2, CloudUpload } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet'
 import { Separator } from '@/components/ui/separator'

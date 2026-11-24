@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { FilePlus2, FolderPlus, Plus } from 'lucide-vue-next'
+import { FilePlus2, FolderPlus, Plus } from '@lucide/vue'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
 import { clean } from '@/lib/content'
 import type { CreationRequest } from '@/lib/creation'

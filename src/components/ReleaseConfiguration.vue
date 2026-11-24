@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { GitBranch, Plus, Save, Server, Terminal, Trash2 } from 'lucide-vue-next'
+import { GitBranch, Plus, Save, Server, Terminal, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { emptyMachine, emptyTarget, type PipelineConfig, type Snapshot, type Target } from '@/lib/release-pipeline'
 

@@ -1,7 +1,7 @@
 {
   "name": "ai-workspace-template",
   "private": true,
-  "version": "0.2.65",
+  "version": "0.2.66",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -41,7 +41,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "highlight.js": "^11.11.0",
-    "lucide-vue-next": "^0.468.0",
     "markdown-it": "^14.1.0",
     "markdown-it-anchor": "^9.2.0",
     "mermaid": "^12.0.0",

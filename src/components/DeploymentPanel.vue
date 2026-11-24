@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { Check, CloudUpload, KeyRound, LoaderCircle, RefreshCw, RotateCcw, Server } from 'lucide-vue-next'
+import { Check, CloudUpload, KeyRound, LoaderCircle, RefreshCw, RotateCcw, Server } from '@lucide/vue'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { discoverWorkspaceService, workspaceService } from '@/lib/workspace-service'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { stringify } from 'yaml'
-import { FolderOpen, Save, ImagePlus, FolderPlus, FilePlus2, ChevronRight, LoaderCircle } from 'lucide-vue-next'
+import { FolderOpen, Save, ImagePlus, FolderPlus, FilePlus2, ChevronRight, LoaderCircle } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { workspaceService, discoverWorkspaceService } from '@/lib/workspace-service'

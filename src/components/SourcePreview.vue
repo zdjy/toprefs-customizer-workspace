@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Check, Copy, FileCode2 } from 'lucide-vue-next'
+import { Check, Copy, FileCode2 } from '@lucide/vue'
 import type { Doc } from '@/lib/content'
 
 const props = defineProps<{ document: Doc }>()

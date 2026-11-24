@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Search, X } from 'lucide-vue-next'
+import { Search, X } from '@lucide/vue'
 import { docHref, lifecycleLabels, type KnowledgeScope, type KnowledgeSearchResult } from '@/lib/content'
 
 const props = defineProps<{ query: string; scope: KnowledgeScope; results: KnowledgeSearchResult[]; counts: Record<KnowledgeScope, number>; filtered: boolean; active?: string }>()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderOpen } from 'lucide-vue-next'
+import { FolderOpen } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { localProject } from '@/lib/local-workspace'
 defineProps<{ busy: boolean }>()

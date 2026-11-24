@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { AlertDialogRoot, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from 'reka-ui'
-import { LoaderCircle, Trash2 } from 'lucide-vue-next'
+import { LoaderCircle, Trash2 } from '@lucide/vue'
 import { docs, type NavNode } from '@/lib/content'
 import { nodePath } from '@/lib/navigation-sort'
 import { localProject, connectServiceProject, previewLocalDeletion, deleteLocalContent, type LocalDeletionPreview } from '@/lib/local-workspace'

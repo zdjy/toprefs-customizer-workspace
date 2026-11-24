@@ -2,7 +2,7 @@
 import hljs from 'highlight.js/lib/common'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WorkspaceFolderConnection from './WorkspaceFolderConnection.vue'
-import { Plus, Save, Download, Trash2, Check } from 'lucide-vue-next'
+import { Plus, Save, Download, Trash2, Check } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { workspaceService, discoverWorkspaceService, authorizeWorkspaceService, revokeWorkspaceService, readServiceSettingsBundle, writeServiceSettings } from '@/lib/workspace-service'

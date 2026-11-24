@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowDown, ArrowUp, ArrowDownToLine, ArrowUpToLine, ChevronsDownUp, ChevronsUpDown, Copy, Link, MoreHorizontal, Pencil, Trash2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, ArrowDownToLine, ArrowUpToLine, ChevronsDownUp, ChevronsUpDown, Copy, Link, MoreHorizontal, Pencil, Trash2 } from '@lucide/vue'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
 import { docs, isSortableNode, navigation, type NavNode } from '@/lib/content'
 import { nodePath, parentPath, sortableSiblingsAt } from '@/lib/navigation-sort'

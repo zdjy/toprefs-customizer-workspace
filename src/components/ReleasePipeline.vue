@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Plus, Settings2, Terminal } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Plus, Settings2, Terminal } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import ReleaseConfiguration from './ReleaseConfiguration.vue'
 import { readOnly } from '@/lib/runtime'

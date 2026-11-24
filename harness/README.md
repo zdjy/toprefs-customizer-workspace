@@ -51,7 +51,7 @@ npm run dev
 
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
-| 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册、搁置未结卡与活跃卡堆积 |
+| 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
 | 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/`，或 `--list` 查看在办状态 |
 | 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话；回收前用 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动 |
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
@@ -150,7 +150,7 @@ npm run dev
 | 缺陷先按复验手册复现再修 | [task-intake](../.agents/skills/task-intake/SKILL.md) | 仅文字 |
 | “修好了 / 变快了”类结论只写已证实 / 未证实 / 无法判断 | [通用编码规范](rules/coding-standards.md) §4 | 仅文字 |
 | 跨仓进展周报只读、基于提交与任务卡、不含个人邮箱与路径 | [workspace-pom](../.agents/skills/workspace-pom/SKILL.md) | 仅文字 |
-| 搁置未结任务卡超期提醒与结案按月归档 | [任务记录说明](tasks/README.md) | `npm run task:start`（提示）与 `npm run task:archive`（归档） |
+| 搁置未结/待核对任务卡超期提醒、已勾完卡归档提醒与结案按月归档 | [任务记录说明](tasks/README.md) | `npm run task:start`（提示）与 `npm run task:archive`（归档） |
 
 ## 为另一个项目复制模板
 

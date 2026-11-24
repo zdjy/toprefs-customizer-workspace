@@ -1286,7 +1286,8 @@ test('startCommand surfaces child worktree leftovers, lagging verify-<id> skills
   assert.match(out, /检测到关联仓残留 Worktree 分身：web（1 个分身）/)
   assert.match(out, /复验手册待校准：verify-web（落后代码提交 (?:19|20) 天）/)
   assert.match(out, /发现 1 张超过 14 天未更新的未结任务卡（harness\/tasks\/2026-10-01-half-done\.md/)
-  assert.doesNotMatch(out, /2026-10-01-finished\.md/)
+  assert.doesNotMatch(out, /未结任务卡[^\n]*2026-10-01-finished\.md/)
+  assert.match(out, /有 1 张任务卡已勾完或标为完成，待归档（2026-10-01-finished\.md）/)
 
   // A fresh git clone resets all filesystem mtimes to now, but stale warnings must survive via Git commit history.
   const cloned = path.join(temp, 'cloned-space')
@@ -1628,5 +1629,31 @@ test('task:archive moves completed and --partial tasks into archive/YYYY-MM, gua
   await writeFile(path.join(root, 'harness/tasks/2026-11-05-done.md'), '# done\n状态：已完成，2026-11-05。\n')
   const clutterLogs = []
   await startCommand(root, { log: line => clutterLogs.push(line) }, { activeTaskLimit: 1 })
-  assert.match(clutterLogs.join('\n'), /harness\/tasks\/ 根目录已有 2 张活跃任务卡（其中 1 张已勾完或标为完成）/)
+  const clutterOut = clutterLogs.join('\n')
+  assert.match(clutterOut, /harness\/tasks\/ 根目录已有 2 张活跃任务卡（其中 1 张已勾完或标为完成）/)
+  assert.doesNotMatch(clutterOut, /待归档（/)
+
+  // When activeCount <= activeTaskLimit, ready cards and stale review cards (>14d) still get gentle reminders, while fresh review cards stay quiet
+  await writeFile(path.join(root, 'harness/tasks/2026-10-05-freeform-old.md'), '# 自由格式历史卡\n已发布并复验。\n')
+  git(['add', 'harness/tasks/2026-10-05-freeform-old.md'])
+  git(['commit', '-qm', 'add old freeform review card'], root, { GIT_AUTHOR_DATE: twentyDaysAgoIso, GIT_COMMITTER_DATE: twentyDaysAgoIso })
+  await writeFile(path.join(root, 'harness/tasks/2026-11-24-live-ledger.md'), '# 持续发版台账\n今日刚更新。\n')
+  git(['add', 'harness/tasks/2026-11-24-live-ledger.md'])
+  git(['commit', '-qm', 'add fresh review ledger'])
+
+  const gentleLogs = []
+  await startCommand(root, { log: line => gentleLogs.push(line) }, { activeTaskLimit: 15 })
+  const gentleOut = gentleLogs.join('\n')
+  assert.match(gentleOut, /有 1 张任务卡已勾完或标为完成，待归档（2026-11-05-done\.md）/)
+  assert.match(gentleOut, /发现 1 张无完成标记的任务卡超过 14 天未更新（harness\/tasks\/2026-10-05-freeform-old\.md/)
+  assert.doesNotMatch(gentleOut, /2026-11-24-live-ledger\.md/)
+
+  // Archiving the ready and stale review cards clears both gentle reminders
+  await archiveTaskCommand(root, ['2026-11-05-done.md', '2026-10-05-freeform-old.md'], {}, { log: () => {} })
+  const clearedLogs = []
+  await startCommand(root, { log: line => clearedLogs.push(line) }, { activeTaskLimit: 15 })
+  const clearedOut = clearedLogs.join('\n')
+  assert.doesNotMatch(clearedOut, /待归档（/)
+  assert.doesNotMatch(clearedOut, /无完成标记的任务卡超过 14 天未更新/)
+  assert.doesNotMatch(clearedOut, /2026-11-24-live-ledger\.md/)
 }))

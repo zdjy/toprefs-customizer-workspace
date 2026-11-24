@@ -1501,6 +1501,7 @@ async function inspectTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, gitTop
   }
 
   const stale = []
+  const staleReview = []
   const ready = []
   const open = []
   const review = []
@@ -1519,9 +1520,10 @@ async function inspectTaskCards(workspaceRoot, nowMs, taskStaleDays = 14, gitTop
       ready.push(record)
     } else {
       review.push(record)
+      if (ageDays >= taskStaleDays) staleReview.push(`${item.rel}（${ageDays}天未更新）`)
     }
   }
-  return { stale, ready, open, review, activeCount: ready.length + open.length + review.length }
+  return { stale, staleReview, ready, open, review, activeCount: ready.length + open.length + review.length }
 }
 
 export async function archiveTaskCommand(workspaceRoot = root, targets = [], options = {}, io = console) {
@@ -1786,13 +1788,20 @@ export async function startCommand(workspaceRoot = root, io = console, options =
   const nowMsForTasks = Number.isFinite(options.nowMs) ? options.nowMs : Date.now()
   const taskStaleDays = Number.isInteger(options.taskStaleDays) && options.taskStaleDays > 0 ? options.taskStaleDays : 14
   const activeTaskLimit = Number.isInteger(options.activeTaskLimit) && options.activeTaskLimit > 0 ? options.activeTaskLimit : 15
+  const formatSummaryList = (items, max = 5) =>
+    items.length <= max ? items.join('、') : `${items.slice(0, max).join('、')} 等`
   const taskState = await inspectTaskCards(workspaceRoot, nowMsForTasks, taskStaleDays, workspaceGitTopLevel)
   if (taskState.stale.length) {
-    io.log(`提示：发现 ${taskState.stale.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${taskState.stale.join('、')}），请核对是否已完工、需 rebase 续接或归档（已结案可运行 npm run task:archive -- <任务> 收归 archive/YYYY-MM/）。`)
+    io.log(`提示：发现 ${taskState.stale.length} 张超过 ${taskStaleDays} 天未更新的未结任务卡（${formatSummaryList(taskState.stale)}），请核对是否已完工、需 rebase 续接或归档（已结案可运行 npm run task:archive -- <任务> 收归 archive/YYYY-MM/）。`)
+  }
+  if (taskState.staleReview.length) {
+    io.log(`提示：发现 ${taskState.staleReview.length} 张无完成标记的任务卡超过 ${taskStaleDays} 天未更新（${formatSummaryList(taskState.staleReview)}），请核对是否已收尾可归档（查看清单：npm run task:archive -- --list）。`)
   }
   if (taskState.activeCount > activeTaskLimit) {
     const doneHint = taskState.ready.length ? `（其中 ${taskState.ready.length} 张已勾完或标为完成）` : ''
     io.log(`提示：harness/tasks/ 根目录已有 ${taskState.activeCount} 张活跃任务卡${doneHint}，建议用 npm run task:archive -- <任务> 按月收归 archive/YYYY-MM/（查看清单：npm run task:archive -- --list）。`)
+  } else if (taskState.ready.length) {
+    io.log(`提示：有 ${taskState.ready.length} 张任务卡已勾完或标为完成，待归档（${formatSummaryList(taskState.ready.map(item => item.name))}）；确认正文已同步后可运行 npm run task:archive -- <任务> 移入 archive/YYYY-MM/。`)
   }
 
   const debtTargets = [{ id: 'workspace', dir: workspaceRoot }]

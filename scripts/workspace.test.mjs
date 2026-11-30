@@ -1691,6 +1691,11 @@ test('task:archive rewrites resolvable relative links, preserves local attachmen
     '- 引用式链接：[参考][tpl-ref]',
     '- 外链与锚点：[官网](https://example.com/a) / [本节](#任务单文件链接归档测试)',
     '- 行内代码保留：`[示例](../templates/task.md)`',
+    '- 跨行行内代码：`第一行',
+    '[跨行代码不改](../templates/task.md)',
+    '[code-ref]: ../templates/task.md`',
+    '```[行首三反引号代码](../templates/task.md)```',
+    '- 紧接正常链接：[模板后置](../templates/task.md)',
     '- 缺失目标：[坏链](../templates/missing.md)',
     '- 越界路径：[外部](../../../outside-repo/doc.md)',
     '',
@@ -1726,12 +1731,12 @@ test('task:archive rewrites resolvable relative links, preserves local attachmen
     { log: line => dryLogs.push(line) },
   )
   assert.equal(dryRes.dryRun, true)
-  assert.equal(dryRes.moved[0].rewrittenLinks, 7)
+  assert.equal(dryRes.moved[0].rewrittenLinks, 8)
   assert.equal(dryRes.moved[3].rewrittenLinks, 1)
   assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === '../templates/missing.md'))
   assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === '../../../outside-repo/doc.md'))
   assert.ok(dryRes.moved[0].linkWarnings.some(w => w.href === './2026-11-25-active-peer.md'))
-  assert.match(dryLogs.join('\n'), /自动修正 7 条相对链接/)
+  assert.match(dryLogs.join('\n'), /自动修正 8 条相对链接/)
   assert.match(dryLogs.join('\n'), /\.\.\/templates\/missing\.md/)
   assert.equal(await readFile(path.join(root, 'harness/tasks/2026-11-22-single-card.md'), 'utf8'), singleCardOriginal)
 
@@ -1743,7 +1748,7 @@ test('task:archive rewrites resolvable relative links, preserves local attachmen
     {},
     { log: line => runLogs.push(line) },
   )
-  assert.equal(res.moved[0].rewrittenLinks, 7)
+  assert.equal(res.moved[0].rewrittenLinks, 8)
   assert.equal(res.moved[3].rewrittenLinks, 1)
 
   const archivedSinglePath = path.join(root, 'harness/tasks/archive/2026-11/2026-11-22-single-card.md')
@@ -1756,9 +1761,12 @@ test('task:archive rewrites resolvable relative links, preserves local attachmen
   assert.match(archivedSingle, /\[跨月卡\]\(\.\.\/2026-10\/2026-10-20-peer-old\.md\)/)
   assert.match(archivedSingle, /\[活跃卡\]\(\.\.\/\.\.\/2026-11-25-active-peer\.md\)/)
   assert.match(archivedSingle, /\[tpl-ref\]: \.\.\/\.\.\/\.\.\/templates\/task\.md#节/)
-  // External, anchor, inline code, fenced code, missing target, and out-of-workspace links stay untouched
+  assert.match(archivedSingle, /\[模板后置\]\(\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  // External, anchor, inline code, multi-line code, line-start backtick code, fenced code, missing target, and out-of-workspace links stay untouched
   assert.match(archivedSingle, /\[官网\]\(https:\/\/example\.com\/a\) \/ \[本节\]\(#任务单文件链接归档测试\)/)
   assert.match(archivedSingle, /`\[示例\]\(\.\.\/templates\/task\.md\)`/)
+  assert.match(archivedSingle, /`第一行\n\[跨行代码不改\]\(\.\.\/templates\/task\.md\)\n\[code-ref\]: \.\.\/templates\/task\.md`/)
+  assert.match(archivedSingle, /```\[行首三反引号代码\]\(\.\.\/templates\/task\.md\)```/)
   assert.match(archivedSingle, /```markdown\n\[代码块内不改\]\(\.\.\/templates\/task\.md\)\n\[tpl-ref\]: \.\.\/templates\/task\.md\n```/)
   assert.match(archivedSingle, /\[坏链\]\(\.\.\/templates\/missing\.md\)/)
   assert.match(archivedSingle, /\[外部\]\(\.\.\/\.\.\/\.\.\/outside-repo\/doc\.md\)/)

@@ -1410,7 +1410,7 @@ const TASK_CHECKED_BOX_RE = /^\s*-\s*\[[xX]\]\s+/m
 const ARCHIVE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 const TASK_NAME_MONTH_RE = /^(20\d{2}-(0[1-9]|1[0-2]))(?:-\d{2})?(?:-|$)/
 const LINK_SCHEME_RE = /^(?:[a-zA-Z][a-zA-Z\d+.-]*:|\/\/)/
-const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/
 const REF_DEF_RE = /^( {0,3}\[(?:\\.|[^\]])+\]:[ \t]*)(<[^>\r\n]+>|[^\s]+)(.*)$/
 
 function splitHrefParts(rawHref) {
@@ -1452,63 +1452,94 @@ async function collectTaskMarkdownFiles(targetFull, srcRel, destRel, out = []) {
   return out
 }
 
-function findLinkCloseParen(line, startIdx) {
+function findLinkCloseParen(line, startIdx, lineEnd = line.length) {
   let k = startIdx
-  while (k < line.length && (line[k] === ' ' || line[k] === '\t')) k++
-  if (k >= line.length) return -1
+  while (k < lineEnd && (line[k] === ' ' || line[k] === '\t')) k++
+  if (k >= lineEnd) return -1
   if (line[k] === ')') return k
   const quote = line[k]
   if (quote !== '"' && quote !== '\'' && quote !== '(') return -1
   const closeChar = quote === '(' ? ')' : quote
   k++
-  while (k < line.length) {
-    if (line[k] === '\\' && k + 1 < line.length) { k += 2; continue }
+  while (k < lineEnd) {
+    if (line[k] === '\\' && k + 1 < lineEnd) { k += 2; continue }
     if (line[k] === closeChar) {
       k++
-      while (k < line.length && (line[k] === ' ' || line[k] === '\t')) k++
-      return line[k] === ')' ? k : -1
+      while (k < lineEnd && (line[k] === ' ' || line[k] === '\t')) k++
+      return k < lineEnd && line[k] === ')' ? k : -1
     }
     k++
   }
   return -1
 }
 
-async function rewriteMarkdownLineLinks(line, resolveToken) {
-  const refMatch = line.match(REF_DEF_RE)
-  if (refMatch) {
-    const res = await resolveToken(refMatch[2])
-    return `${refMatch[1]}${res.token}${refMatch[3]}`
+async function rewriteMarkdownProseLinks(chunk, startLineNo, resolveToken) {
+  const lineEndAt = pos => {
+    const nl = chunk.indexOf('\n', pos)
+    if (nl === -1) return chunk.length
+    return nl > pos && chunk[nl - 1] === '\r' ? nl - 1 : nl
   }
 
   let out = ''
   let i = 0
+  let lineNo = startLineNo
+  let atLineStart = true
   let bracketDepth = 0
-  while (i < line.length) {
-    const ch = line[i]
-    if (ch === '\\' && i + 1 < line.length) {
-      out += line.slice(i, i + 2)
+  while (i < chunk.length) {
+    if (atLineStart) {
+      const effEnd = lineEndAt(i)
+      const refMatch = chunk.slice(i, effEnd).match(REF_DEF_RE)
+      if (refMatch) {
+        const res = await resolveToken(refMatch[2], lineNo)
+        out += `${refMatch[1]}${res.token}${refMatch[3]}`
+        i = effEnd
+        atLineStart = false
+        continue
+      }
+    }
+
+    const ch = chunk[i]
+    if (ch === '\n') {
+      out += ch
+      i++
+      lineNo++
+      atLineStart = true
+      bracketDepth = 0
+      continue
+    }
+    if (ch === '\r') {
+      out += ch
+      i++
+      continue
+    }
+    atLineStart = false
+
+    if (ch === '\\' && i + 1 < chunk.length && chunk[i + 1] !== '\n' && chunk[i + 1] !== '\r') {
+      out += chunk.slice(i, i + 2)
       i += 2
       continue
     }
     if (ch === '`') {
       let tickEnd = i
-      while (tickEnd < line.length && line[tickEnd] === '`') tickEnd++
+      while (tickEnd < chunk.length && chunk[tickEnd] === '`') tickEnd++
       const tickLen = tickEnd - i
       let search = tickEnd
       let closeIdx = -1
-      while (search < line.length) {
-        if (line[search] === '`') {
+      while (search < chunk.length) {
+        if (chunk[search] === '`') {
           let runEnd = search
-          while (runEnd < line.length && line[runEnd] === '`') runEnd++
+          while (runEnd < chunk.length && chunk[runEnd] === '`') runEnd++
           if (runEnd - search === tickLen) { closeIdx = search; break }
           search = runEnd
         } else search++
       }
       if (closeIdx !== -1) {
-        out += line.slice(i, closeIdx + tickLen)
+        const span = chunk.slice(i, closeIdx + tickLen)
+        out += span
+        for (let k = 0; k < span.length; k++) if (span[k] === '\n') lineNo++
         i = closeIdx + tickLen
       } else {
-        out += line.slice(i, tickEnd)
+        out += chunk.slice(i, tickEnd)
         i = tickEnd
       }
       continue
@@ -1521,37 +1552,38 @@ async function rewriteMarkdownLineLinks(line, resolveToken) {
     }
     if (ch === ']' && bracketDepth > 0) {
       bracketDepth--
-      if (line[i + 1] === '(') {
+      if (chunk[i + 1] === '(') {
+        const effEnd = lineEndAt(i)
         let destStart = i + 2
-        while (destStart < line.length && (line[destStart] === ' ' || line[destStart] === '\t')) destStart++
+        while (destStart < effEnd && (chunk[destStart] === ' ' || chunk[destStart] === '\t')) destStart++
         let tokenEnd = -1
-        if (line[destStart] === '<') {
+        if (destStart < effEnd && chunk[destStart] === '<') {
           let p = destStart + 1
-          while (p < line.length) {
-            if (line[p] === '\\' && p + 1 < line.length) { p += 2; continue }
-            if (line[p] === '>') { tokenEnd = p + 1; break }
+          while (p < effEnd) {
+            if (chunk[p] === '\\' && p + 1 < effEnd) { p += 2; continue }
+            if (chunk[p] === '>') { tokenEnd = p + 1; break }
             p++
           }
-        } else {
+        } else if (destStart < effEnd) {
           let p = destStart
           let parenDepth = 0
-          while (p < line.length) {
-            if (line[p] === '\\' && p + 1 < line.length) { p += 2; continue }
-            if (line[p] === '(') { parenDepth++; p++; continue }
-            if (line[p] === ')') {
+          while (p < effEnd) {
+            if (chunk[p] === '\\' && p + 1 < effEnd) { p += 2; continue }
+            if (chunk[p] === '(') { parenDepth++; p++; continue }
+            if (chunk[p] === ')') {
               if (parenDepth === 0) break
               parenDepth--
               p++
               continue
             }
-            if (line[p] === ' ' || line[p] === '\t') break
+            if (chunk[p] === ' ' || chunk[p] === '\t') break
             p++
           }
           if (p > destStart && parenDepth === 0) tokenEnd = p
         }
-        if (tokenEnd > destStart && findLinkCloseParen(line, tokenEnd) !== -1) {
-          const res = await resolveToken(line.slice(destStart, tokenEnd))
-          out += line.slice(i, destStart) + res.token
+        if (tokenEnd > destStart && findLinkCloseParen(chunk, tokenEnd, effEnd) !== -1) {
+          const res = await resolveToken(chunk.slice(destStart, tokenEnd), lineNo)
+          out += chunk.slice(i, destStart) + res.token
           i = tokenEnd
           continue
         }
@@ -1651,29 +1683,51 @@ async function planArchiveMarkdownRewrites(raw, fileCtx) {
   let activeFence = null
   let rewrittenLinks = 0
   const linkWarnings = []
+  let proseParts = []
+  let proseStartLine = 1
+
+  const resolveLink = async (rawToken, lineNo) => {
+    const res = await resolveArchivedHref(rawToken, { ...fileCtx, lineNo })
+    if (res.changed) rewrittenLinks++
+    if (res.warning) linkWarnings.push(res.warning)
+    return res
+  }
+
+  const out = []
+  const flushProse = async () => {
+    if (!proseParts.length) return
+    out.push(await rewriteMarkdownProseLinks(proseParts.join(''), proseStartLine, resolveLink))
+    proseParts = []
+  }
 
   for (let idx = 0; idx < parts.length; idx += 2) {
     const line = parts[idx]
+    const eol = parts[idx + 1] ?? ''
     const lineNo = (idx / 2) + 1
     if (activeFence) {
+      out.push(line + eol)
       const closeRe = new RegExp(`^ {0,3}${activeFence.char}{${activeFence.len},}[ \\t]*$`)
       if (closeRe.test(line)) activeFence = null
       continue
     }
     const openMatch = line.match(FENCE_OPEN_RE)
-    if (openMatch) {
+    if (openMatch && (openMatch[1][0] === '~' || !openMatch[2].includes('`'))) {
+      await flushProse()
       activeFence = { char: openMatch[1][0], len: openMatch[1].length }
+      out.push(line + eol)
       continue
     }
-    parts[idx] = await rewriteMarkdownLineLinks(line, async rawToken => {
-      const res = await resolveArchivedHref(rawToken, { ...fileCtx, lineNo })
-      if (res.changed) rewrittenLinks++
-      if (res.warning) linkWarnings.push(res.warning)
-      return res
-    })
+    if (/^[ \t]*$/.test(line)) {
+      await flushProse()
+      out.push(line + eol)
+      continue
+    }
+    if (!proseParts.length) proseStartLine = lineNo
+    proseParts.push(line + eol)
   }
+  await flushProse()
 
-  return { updatedContent: parts.join(''), rewrittenLinks, linkWarnings }
+  return { updatedContent: out.join(''), rewrittenLinks, linkWarnings }
 }
 
 function classifyTaskMarkdown(raw) {

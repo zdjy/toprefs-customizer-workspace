@@ -398,3 +398,68 @@ for (const forceHeadless of [false, true]) test(`lintKnowledge flags query snaps
   ])
   assert.equal(report.counts.snapshotStale, 2)
 })
+
+test('queryKnowledge falls back to CJK/mixed-script sub-terms only on zero exact hits and excludes 08-提示词 unless topic is specified', () => {
+  const { documents } = assertKnowledge({
+    'auth.md': document(
+      'connection-and-authorization',
+      { title: '连接与授权说明', topic: 'auth', description: '刷新后何时需要重新授权。' },
+      '## 重新授权\n刷新知识站后本地服务需要重新授权，直接写盘需浏览器读写权限。\n',
+    ),
+    'editor.md': document(
+      'local-editor',
+      { title: '本地编辑与媒体', topic: 'editor', description: '在浏览器中保存冲突处理。' },
+      '## 保存冲突\n本地编辑遇到保存冲突时保留草稿；普通退款流程不适用。\n',
+    ),
+    'api-web.md': document(
+      'api-web-design',
+      { title: 'api-web 接口层设计', topic: 'api-web', description: 'api-web 透传路由清单与职责边界。' },
+      '## 路由\n负责透传路由分发，不负责退款。\n',
+    ),
+    'production.md': document(
+      'production-api-contract',
+      { title: 'production-api 后期服务契约', topic: 'production-api', description: 'Qwen3-TTS 配音与抽帧拼图服务。' },
+      '## 能力\n支持 Qwen3 配音转写，以及防 413 紧凑拼图。\n',
+    ),
+    'db.md': document(
+      'database-design',
+      { title: '数据库设计', topic: 'database', description: 'cc__ 业务表结构与台账。' },
+      '## 表结构\ncc__ 前缀用于业务域表结构。\n',
+    ),
+    '08-提示词/01-归档提示词.md': document(
+      'prompt-archive-doc',
+      { title: '旧版提示词合集', lifecycle: 'reference', kind: 'record', topic: 'prompt-archive', description: '提示词归档参考。' },
+      '## 提示词\n这里记录提示词样例。\n',
+    ),
+  })
+
+  // 1. 精确命中优先且排序/分数不变，多词与不存在词仍严格 0 篇
+  const exactHits = queryKnowledge(documents, { terms: ['保存冲突'] })
+  assert.deepEqual(exactHits.map(doc => [doc.slug, doc.score]), [['local-editor', 9]])
+  assert.equal(queryKnowledge(documents, { terms: ['退款', '不存在'] }).length, 0)
+
+  // 2. 纯中文连写与整句提问回退
+  assert.equal(queryKnowledge(documents, { terms: ['刷新授权'] })[0]?.slug, 'connection-and-authorization')
+  assert.equal(queryKnowledge(documents, { terms: ['本地编辑保存冲突'] })[0]?.slug, 'local-editor')
+  assert.equal(queryKnowledge(documents, { terms: ['刷新知识站以后一定要重新授权吗'] })[0]?.slug, 'connection-and-authorization')
+
+  // 3. 中英数粘连词回退 & 缺英文/数字段时严格 0 篇
+  assert.equal(queryKnowledge(documents, { terms: ['api-web透传路由'] })[0]?.slug, 'api-web-design')
+  assert.equal(queryKnowledge(documents, { terms: ['Qwen3配音'] })[0]?.slug, 'production-api-contract')
+  assert.equal(queryKnowledge(documents, { terms: ['防413拼图'] })[0]?.slug, 'production-api-contract')
+  assert.equal(queryKnowledge(documents, { terms: ['cc__表结构'] })[0]?.slug, 'database-design')
+  assert.equal(queryKnowledge(documents, { terms: ['v999透传路由'] }).length, 0)
+
+  // 4. 防噪音与纯虚词兜底
+  assert.equal(queryKnowledge(documents, { terms: ['宇宙飞船登录'] }).length, 0)
+  assert.equal(queryKnowledge(documents, { terms: ['区块链挖矿'] }).length, 0)
+  assert.equal(queryKnowledge(documents, { terms: ['的了吗'] }).length, 0)
+
+  // 5. 08-提示词/ 默认排除守卫（显式指定 --topic 时才放行）
+  assert.equal(queryKnowledge(documents, { lifecycle: 'all', terms: ['提示词'] }).some(doc => doc.slug === 'prompt-archive-doc'), false)
+  assert.equal(queryKnowledge(documents, { lifecycle: 'reference', terms: ['提示词'] }).some(doc => doc.slug === 'prompt-archive-doc'), false)
+  assert.deepEqual(
+    queryKnowledge(documents, { lifecycle: 'reference', topic: 'prompt-archive' }).map(doc => doc.slug),
+    ['prompt-archive-doc'],
+  )
+})

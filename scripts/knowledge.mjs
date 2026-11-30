@@ -392,18 +392,118 @@ export async function syncKnowledgeCatalog(root, { check = false, forceCatalogFa
   return result
 }
 
+const QUERY_FIELD_WEIGHTS = [10, 8, 5, 3, 1]
+const ZH_WORD_SEGMENTER = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter('zh', { granularity: 'word' }) : null
+const CJK_QUERY_STOPWORDS = new Set(['的', '了', '吗', '呢', '吧', '啊', '与', '和', '及', '或', '在', '是', '把', '被', '对', '中', '里', '后', '前', '怎么', '如何', '什么', '哪些', '多少', '是否', '可以', '需要', '一定', '以后'])
+const SUBTERM_CHUNK_RE = /[a-z0-9_]+(?:[-./:][a-z0-9_]+)*|\p{Script=Han}+/gu
+const HAS_HAN_RE = /\p{Script=Han}/u
+const isPromptArchivePath = docPath => docPath.startsWith('08-提示词/') || docPath.startsWith('src/content/08-提示词/')
+
+function pushBigrams(run, cjkBigrams, singleCjk) {
+  if (run.length >= 2) {
+    for (let index = 0; index < run.length - 1; index++) cjkBigrams.push(run.slice(index, index + 2))
+  } else if (run.length === 1 && !CJK_QUERY_STOPWORDS.has(run)) {
+    singleCjk.push(run)
+  }
+}
+
+function decomposeQueryNeedle(needle) {
+  const chunks = [...needle.matchAll(SUBTERM_CHUNK_RE)].map(match => match[0])
+  if (!chunks.length) return { ascii: [needle], cjkWords: [], cjkBigrams: [], singleCjk: [] }
+  const ascii = [], cjkWords = [], cjkBigrams = [], singleCjk = []
+  for (const chunk of chunks) {
+    if (!HAS_HAN_RE.test(chunk)) {
+      ascii.push(chunk)
+      continue
+    }
+    if (chunk.length === 1) {
+      if (!CJK_QUERY_STOPWORDS.has(chunk)) singleCjk.push(chunk)
+      continue
+    }
+    if (chunk.length === 2) {
+      if (!CJK_QUERY_STOPWORDS.has(chunk)) cjkWords.push(chunk)
+      continue
+    }
+    if (!ZH_WORD_SEGMENTER) {
+      pushBigrams(chunk, cjkBigrams, singleCjk)
+      continue
+    }
+    let run = ''
+    for (const { segment } of ZH_WORD_SEGMENTER.segment(chunk)) {
+      if (segment.length >= 2) {
+        pushBigrams(run, cjkBigrams, singleCjk)
+        run = ''
+        if (!CJK_QUERY_STOPWORDS.has(segment)) cjkWords.push(segment)
+      } else {
+        run += segment
+      }
+    }
+    pushBigrams(run, cjkBigrams, singleCjk)
+  }
+  const deduped = {
+    ascii: [...new Set(ascii)],
+    cjkWords: [...new Set(cjkWords)],
+    cjkBigrams: [...new Set(cjkBigrams)],
+    singleCjk: [...new Set(singleCjk)],
+  }
+  if (!deduped.ascii.length && !deduped.cjkWords.length && !deduped.cjkBigrams.length && !deduped.singleCjk.length) return null
+  return deduped
+}
+
 export function queryKnowledge(documents, { terms = [], lifecycle = 'current', status, kind, topic, owner, tag } = {}) {
   if (lifecycle !== 'all' && !KNOWLEDGE_LIFECYCLES.includes(lifecycle)) throw new Error(`未知 lifecycle：${lifecycle}`)
   if (kind && !KNOWLEDGE_KINDS.includes(kind)) throw new Error(`未知 kind：${kind}`)
   const needles = terms.flatMap(term => term.trim().toLocaleLowerCase().split(/\s+/)).filter(Boolean)
-  return documents.flatMap(doc => {
+  const candidates = documents.filter(doc => {
     const { meta } = doc
-    if (lifecycle !== 'all' && meta.lifecycle !== lifecycle || status && meta.status !== status || kind && meta.kind !== kind || topic && meta.topic !== topic || owner && meta.owner !== owner || tag && !meta.tags.includes(tag)) return []
+    if (!topic && isPromptArchivePath(doc.path)) return false
+    return !(lifecycle !== 'all' && meta.lifecycle !== lifecycle || status && meta.status !== status || kind && meta.kind !== kind || topic && meta.topic !== topic || owner && meta.owner !== owner || tag && !meta.tags.includes(tag))
+  }).map(doc => {
+    const { meta } = doc
     const fields = [meta.title, [meta.slug, meta.topic, ...(Array.isArray(meta.tags) ? meta.tags : [])].join(' '), meta.description, doc.headings.join(' '), doc.body].map(value => String(value ?? '').toLocaleLowerCase())
+    return { doc, fields }
+  })
+  const toResult = (doc, score) => {
+    const { meta } = doc
+    return { slug: meta.slug, path: 'src/content/' + doc.path, title: meta.title, description: meta.description, lifecycle: meta.lifecycle, status: meta.status, kind: meta.kind, topic: meta.topic, owner: meta.owner, updated: meta.updated, tags: meta.tags, ...(meta.superseded_by ? { superseded_by: meta.superseded_by } : {}), score }
+  }
+  const scoreFields = (fields, term) => fields.reduce((sum, value, index) => sum + (value.includes(term) ? QUERY_FIELD_WEIGHTS[index] : 0), 0)
+  const sortResults = results => results.sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
+
+  const exactHits = candidates.flatMap(({ doc, fields }) => {
     if (!needles.every(term => fields.some(value => value.includes(term)))) return []
-    const score = needles.reduce((total, term) => total + fields.reduce((sum, value, index) => sum + (value.includes(term) ? [10, 8, 5, 3, 1][index] : 0), 0), 0)
-    return [{ slug: meta.slug, path: 'src/content/' + doc.path, title: doc.meta.title, description: doc.meta.description, lifecycle: meta.lifecycle, status: meta.status, kind: meta.kind, topic: meta.topic, owner: meta.owner, updated: meta.updated, tags: meta.tags, ...(meta.superseded_by ? { superseded_by: meta.superseded_by } : {}), score }]
-  }).sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
+    const score = needles.reduce((total, term) => total + scoreFields(fields, term), 0)
+    return [toResult(doc, score)]
+  })
+  if (exactHits.length || !needles.length) return sortResults(exactHits)
+
+  // Only split CJK/mixed-script sub-terms when exact matching yields zero hits, preserving exact-hit ranking.
+  const decomposed = needles.map(decomposeQueryNeedle)
+  if (decomposed.some(item => !item)) return []
+
+  const fallbackHits = candidates.flatMap(({ doc, fields }) => {
+    const has = term => fields.some(value => value.includes(term))
+    let total = 0
+    for (const part of decomposed) {
+      if (!part.ascii.every(has)) return []
+      const wordHits = part.cjkWords.filter(has)
+      const bigramHits = part.cjkBigrams.filter(has)
+      const singleHits = part.singleCjk.filter(has)
+      if (part.cjkWords.length > 0) {
+        const minWords = part.cjkWords.length <= 2 ? part.cjkWords.length : Math.ceil(part.cjkWords.length * 0.75)
+        if (wordHits.length < minWords) return []
+        if (part.cjkBigrams.length >= 2 && !bigramHits.length) return []
+      } else if (part.cjkBigrams.length > 0) {
+        if (bigramHits.length < Math.max(1, Math.ceil(part.cjkBigrams.length * 0.5))) return []
+      } else if (!part.ascii.length && !singleHits.length) {
+        return []
+      }
+      for (const term of new Set([...part.ascii, ...wordHits, ...bigramHits])) total += scoreFields(fields, term)
+      for (const term of singleHits) total += scoreFields(fields, term) * 0.3
+    }
+    return [toResult(doc, Math.round(total * 10) / 10)]
+  })
+  return sortResults(fallbackHits)
 }
 
 function parseDaysOption(flag, raw) {

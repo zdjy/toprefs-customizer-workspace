@@ -10,7 +10,7 @@
 ## 加入已有空间：按任务分流
 
 - 目标明确直接执行；仅说“刚拉下来怎么开始 / 初始化空间”且目标不明时，只问“想看项目资料、打开本地知识站，还是处理某个业务工程？”，不重建空间。
-- **查资料**：直接用 `npm run knowledge:find -- 关键词` 或查 `harness/knowledge-catalog.json` 读文档，按[带依据回答项目问题](harness/rules/knowledge-governance.md#带依据回答项目问题)给出结论和正文出处；无需装依赖、配路径或拉业务仓。
+- **查资料**：优先跑 `npm run knowledge:find -- 关键词`（无参列全库 `current` 清单；`harness/knowledge-catalog.json` 仅作机器校验与离线兜底，勿整本直读）定位后读正文，按[带依据回答项目问题](harness/rules/knowledge-governance.md#带依据回答项目问题)给出结论和正文出处；无需装依赖、配路径或拉业务仓。
 - **开知识站**：缺依赖时 `npm ci`，再执行 `npm run workspace:init` 与 `npm run dev`，实测可访问后返回链接（不以角色或 MCP 为前置条件）。
 - **改业务代码**：先查 `code/projects.local.json`（缺失读 `code/projects.example.json`）；找不到目录先核对路径，位置不明跑 `npm run workspace:discover`。复用已有仓，确需目标仓且本机缺失才跑 `npm run workspace:clone -- --projects <工程ID>`。配置已更新不等于当前会话有写权限，无需写文件试权限。仅当目标目录正确、刚更新跨仓配置且实际修改被会话明确拦截时，才建议从同一空间新开一次对话；仍被拦就按具体报错排查，不反复重开。
 

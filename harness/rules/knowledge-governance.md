@@ -2,7 +2,7 @@
 
 ## 先定位，再产出
 
-1. 先读项目知识导航、`harness/knowledge-catalog.json`，再读目标主题正文；可用 `npm run knowledge:find -- 关键词` 检索。核对 lifecycle、status、owner、updated、适用范围与依据，不能只取搜索第一条。
+1. 先跑 `npm run knowledge:find -- 关键词`（无参列全库 `current` 清单）或从项目知识导航定位，再读目标主题正文；`harness/knowledge-catalog.json` 仅作机器校验与离线兜底，勿整本直读。核对 lifecycle、status、owner、updated、适用范围与依据，不能只取搜索第一条。
 2. 同一 `topic + kind` 只允许一篇 `current` 权威维护文档。已有主题直接更新；真正独立的问题才拆新文档并从入口链接。总览只导航，不复制规则。多个发布线用不同稳定 topic，并写清适用版本；时间版本号不能替代主题。
 3. 用户要求更新需求时，同步修改正文、相关页面/验收/决策和入口。禁止追加“新规则覆盖旧规则”、并排保留互斥规则、每轮生成一份最新PRD。未决冲突登记决策人、备选和关闭条件，不能自行假装确认。
 

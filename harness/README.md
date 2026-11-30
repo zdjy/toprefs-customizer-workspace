@@ -87,7 +87,7 @@ npm run dev
 
 ## 长期知识管理
 
-所有角色遵循[知识治理规则](rules/knowledge-governance.md)。人从站内“项目知识导航”找当前依据，AI 先读 `knowledge-catalog.json` 或运行 `npm run knowledge:find -- 关键词`，再读取权威主题。当前维护、后续规划、参考和历史分开，审批状态独立显示。
+所有角色遵循[知识治理规则](rules/knowledge-governance.md)。人从站内“项目知识导航”找当前依据，AI 优先运行 `npm run knowledge:find -- 关键词`（无参列全库 `current` 清单；`knowledge-catalog.json` 作机器校验与离线兜底），再读取权威主题。当前维护、后续规划、参考和历史分开，审批状态独立显示。
 
 稳定主题正文持续更新，决策记录变化原因，任务日志记录推进过程，正式基线与大规模迁移保留快照。普通迭代不新增整套 PRD，不靠文件名“最终版”确定依据。详见站内“知识管理指南”。
 

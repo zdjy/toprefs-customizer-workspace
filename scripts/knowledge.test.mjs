@@ -490,9 +490,39 @@ test('queryKnowledge avoids letting a body-only exact match shadow a compound de
     assert.equal(realConflict[0]?.slug, 'local-editor')
     assert.ok(realConflict.some(doc => doc.slug === 'mvp-scope'))
     assert.equal(queryKnowledge(realDocs, { terms: ['连接与授权'] })[0]?.slug, 'connection-and-authorization')
-    assert.equal(queryKnowledge(realDocs, { terms: ['本地编辑'] })[0]?.slug, 'local-editor')
-    assert.equal(queryKnowledge(realDocs, { terms: ['本地编辑'] }).length, 8)
+    const realLocalEdit = queryKnowledge(realDocs, { terms: ['本地编辑'] })
+    assert.equal(realLocalEdit[0]?.slug, 'local-editor')
+    assert.equal(realLocalEdit.length, 9)
+    assert.equal(realLocalEdit.at(-1)?.slug, 'writing-guide')
   } else {
     assert.ok(Array.isArray(realConflict) && realDocs.length > 0)
   }
+})
+
+test('queryKnowledge recalls split-word confirmed rules alongside a same-name TODO stub while keeping missing IDs at zero hits and normalizing NFKC', () => {
+  const todo = document('callback-retry-todo', { title: '回调重试次数', status: '待评审', topic: 'callback-todo', description: '待讨论项。' }, '## 待办\n待确定。\n')
+  const policy = document('callback-policy', { title: '支付回调策略', status: '已确认', topic: 'callback-policy', description: '回调重试与幂等约定。' }, '## 重试次数上限\n只有上游幂等时，回调失败最多重试 4 次；永久错误只尝试 1 次。\n')
+  const bodyOnlyRule = document('legacy-webhook-note', { title: '网关接入说明', status: '已确认', topic: 'webhook-note', description: '外部通知处理。' }, '## 异常处理\n下游回调遇到超时可重试，总尝试次数上限为 2。\n')
+  const apiWeb = document('api-web-design', { title: 'api-web 接口层设计', topic: 'api-web', description: 'api-web 透传路由清单。' }, '## 路由\n负责透传路由分发。\n')
+
+  const { documents } = assertKnowledge({
+    'todo.md': todo,
+    'policy.md': policy,
+    'body-only-rule.md': bodyOnlyRule,
+    'api-web.md': apiWeb,
+  })
+
+  const hits = queryKnowledge(documents, { terms: ['回调重试次数'] }).map(d => d.slug)
+  assert.equal(hits[0], 'callback-policy')
+  assert.ok(hits.includes('callback-retry-todo'))
+  assert.ok(hits.includes('legacy-webhook-note'))
+
+  const withoutPolicy = assertKnowledge({ 'todo.md': todo, 'body-only-rule.md': bodyOnlyRule }).documents
+  const bodyHits = queryKnowledge(withoutPolicy, { terms: ['回调重试次数'] }).map(d => d.slug)
+  assert.ok(bodyHits.includes('callback-retry-todo'))
+  assert.ok(bodyHits.includes('legacy-webhook-note'))
+
+  assert.equal(queryKnowledge(documents, { terms: ['回调重试次数', 'TASK-9999'] }).length, 0)
+  assert.equal(queryKnowledge(documents, { terms: ['TASK-9999回调重试次数'] }).length, 0)
+  assert.equal(queryKnowledge(documents, { terms: ['ＡＰＩ－ＷＥＢ透传路由'] })[0]?.slug, 'api-web-design')
 })

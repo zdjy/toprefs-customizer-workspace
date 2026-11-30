@@ -11,7 +11,7 @@ description: 在写 PRD、技术方案、Spec 或动手写复杂代码前，沿�
 
 动手提问前，先只读排查已有上下文：
 
-1. 运行 `npm run knowledge:find -- <关键词>` 或查阅 `harness/knowledge-catalog.json`，读完相关 `current` 权威正文与决策记录；
+1. 运行 `npm run knowledge:find -- <关键词>`（无参可列全库 `current` 清单），读完相关 `current` 权威正文与决策记录；
 2. 检查 `src/content/00-开始阅读/05-项目术语表.md`（或项目内 `slug: project-glossary` 文档），确认已有标准中英文命名；
 3. 涉及业务实现时，只读查看对应业务仓的关键接口、数据结构或路由代码。
 

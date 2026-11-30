@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { chmod, copyFile, mkdtemp, mkdir, writeFile, readFile, realpath, rm, stat, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -1808,4 +1809,70 @@ test('task:archive rewrites resolvable relative links, preserves local attachmen
   const mixedStatus = git(['status', '--porcelain'])
   assert.match(mixedStatus, /^\?\? harness\/tasks\/archive\/2026-11\/2026-11-23-mixed-dir\/notes\.md$/m)
   assert.match(mixedStatus, /^RM .*2026-11-23-mixed-dir\/task\.md$/m)
+}))
+
+test('task:archive preflights read-only link-rewrite cards and rolls back mid-flight rewrite failures so retries succeed', async () => fixture(async (_temp, root) => {
+  const git = (args, cwd = root) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
+  git(['init', '-q', '-b', 'master'])
+  await mkdir(path.join(root, 'harness/templates'), { recursive: true })
+  await mkdir(path.join(root, 'harness/tasks'), { recursive: true })
+  await writeFile(path.join(root, 'harness/templates/task.md'), '# 模板\n')
+  const okPath = path.join(root, 'harness/tasks/2026-11-24-ok.md')
+  const roPath = path.join(root, 'harness/tasks/2026-11-24-readonly.md')
+  await writeFile(okPath, '# 正常卡\n- [x] 完成\n- [模板](../templates/task.md)\n')
+  await writeFile(roPath, '# 只读卡\n- [x] 完成\n- [模板](../templates/task.md)\n')
+  git(['add', 'harness'])
+  git(['commit', '-qm', 'seed preflight archive cards'])
+
+  await chmod(roPath, 0o444)
+  try {
+    await assert.rejects(
+      archiveTaskCommand(root, ['2026-11-24-ok.md', '2026-11-24-readonly.md'], {}, { log: () => {} }),
+      /只读|不可写/,
+    )
+    assert.equal(existsSync(okPath), true)
+    assert.equal(existsSync(roPath), true)
+    assert.equal(existsSync(path.join(root, 'harness/tasks/archive')), false)
+    assert.equal(git(['status', '--porcelain']), '')
+  } finally {
+    await chmod(roPath, 0o644)
+  }
+
+  const retryRes = await archiveTaskCommand(root, ['2026-11-24-ok.md', '2026-11-24-readonly.md'], {}, { log: () => {} })
+  assert.equal(retryRes.moved.length, 2)
+  assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-24-ok.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-24-readonly.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  git(['commit', '-qm', 'commit retried archive'])
+
+  // Mid-flight rewrite failure rolls back prior file writes, staging, git mv, and newly created dir
+  const dirCard = path.join(root, 'harness/tasks/2026-11-25-rollback-dir')
+  await mkdir(dirCard, { recursive: true })
+  const taskOriginal = '# 目录卡\n- [x] 完成\n- [模板](../../templates/task.md)\n'
+  const notesOriginal = '- [模板](../../templates/task.md)\n'
+  await writeFile(path.join(dirCard, 'task.md'), taskOriginal)
+  await writeFile(path.join(dirCard, 'notes.md'), notesOriginal)
+  git(['add', 'harness/tasks/2026-11-25-rollback-dir'])
+  git(['commit', '-qm', 'seed rollback dir card'])
+
+  await assert.rejects(
+    archiveTaskCommand(
+      root,
+      ['2026-11-25-rollback-dir'],
+      { _beforeRewrite: rw => { if (rw.srcRel.endsWith('notes.md')) throw new Error('模拟中途改写失败') } },
+      { log: () => {} },
+    ),
+    /模拟中途改写失败/,
+  )
+  assert.equal(await readFile(path.join(dirCard, 'task.md'), 'utf8'), taskOriginal)
+  assert.equal(await readFile(path.join(dirCard, 'notes.md'), 'utf8'), notesOriginal)
+  assert.equal(existsSync(path.join(root, 'harness/tasks/archive/2026-11/2026-11-25-rollback-dir')), false)
+  assert.equal(git(['status', '--porcelain']), '')
+
+  const dirRes = await archiveTaskCommand(root, ['2026-11-25-rollback-dir'], {}, { log: () => {} })
+  assert.equal(dirRes.moved[0].rewrittenLinks, 2)
+  assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-25-rollback-dir/task.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
+  assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-25-rollback-dir/notes.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
 }))

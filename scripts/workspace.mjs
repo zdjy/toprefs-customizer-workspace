@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:fs'
-import { chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
+import { access, chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1989,8 +1989,10 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
       if (outcome.updatedContent !== raw) {
         item.rewrites.push({
           srcRel: file.srcRel,
+          srcFull: path.resolve(file.srcFull),
           destRel: file.destRel,
           destFull: destFileAbs,
+          originalContent: raw,
           updatedContent: outcome.updatedContent,
         })
       }
@@ -2023,37 +2025,91 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
     return { dryRun: true, moved: plan.map(toPublicItem) }
   }
 
+  // Preflight writability before moving any file on disk so read-only targets never leave partial archives.
   for (const item of plan) {
+    for (const rewrite of item.rewrites) {
+      const st = await stat(rewrite.srcFull)
+      if ((st.mode & 0o222) === 0) {
+        throw new Error(`拒绝归档 ${item.srcRel}：待改写链接的文件为只读（${rewrite.srcRel}），未移动任何文件；恢复写权限后可重跑。`)
+      }
+      try {
+        await access(rewrite.srcFull, constants.W_OK)
+      } catch {
+        throw new Error(`拒绝归档 ${item.srcRel}：待改写链接的文件不可写（${rewrite.srcRel}），未移动任何文件；恢复写权限后可重跑。`)
+      }
+    }
+  }
+
+  const archiveRootExisted = Boolean(await lstat(archiveRootAbs).catch(() => null))
+  for (const item of plan) {
+    const destDirExisted = Boolean(await lstat(item.destDir).catch(() => null))
     await mkdir(item.destDir, { recursive: true })
+    let moved = false
     let movedByGit = false
     const cleanTrackedBeforeMove = new Set()
-    if (gitTopLevel) {
-      const tracked = spawnSync('git', ['ls-files', '--', item.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
-      if (tracked.status === 0 && (tracked.stdout || '').trim().length > 0) {
-        for (const rewrite of item.rewrites) {
-          const isTrackedFile = spawnSync('git', ['ls-files', '--error-unmatch', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
-          if (isTrackedFile.status !== 0) continue
-          const diffRes = spawnSync('git', ['diff', '--quiet', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
-          if (diffRes.status === 0) cleanTrackedBeforeMove.add(rewrite.destRel)
-        }
-        const mv = spawnSync('git', ['mv', '--', item.srcRel, item.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
-        if (mv.status !== 0) {
-          throw new Error(`git mv 归档失败（${item.srcRel}）：${(mv.stderr || mv.stdout || '').trim()}`)
-        }
-        movedByGit = true
-      }
-    }
-    if (!movedByGit) {
-      await rename(item.srcFull, item.destFull)
-    }
-    for (const rewrite of item.rewrites) {
-      await writeFile(rewrite.destFull, rewrite.updatedContent, 'utf8')
-      if (movedByGit && cleanTrackedBeforeMove.has(rewrite.destRel)) {
-        const addRes = spawnSync('git', ['add', '--', rewrite.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
-        if (addRes.status !== 0) {
-          throw new Error(`git add 暂存归档链接修正失败（${rewrite.destRel}）：${(addRes.stderr || addRes.stdout || '').trim()}`)
+    const writtenRewrites = []
+    const stagedRewrites = new Set()
+    try {
+      if (gitTopLevel) {
+        const tracked = spawnSync('git', ['ls-files', '--', item.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+        if (tracked.status === 0 && (tracked.stdout || '').trim().length > 0) {
+          for (const rewrite of item.rewrites) {
+            const isTrackedFile = spawnSync('git', ['ls-files', '--error-unmatch', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+            if (isTrackedFile.status !== 0) continue
+            const diffRes = spawnSync('git', ['diff', '--quiet', '--', rewrite.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+            if (diffRes.status === 0) cleanTrackedBeforeMove.add(rewrite.destRel)
+          }
+          const mv = spawnSync('git', ['mv', '--', item.srcRel, item.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
+          if (mv.status !== 0) {
+            throw new Error(`git mv 归档失败（${item.srcRel}）：${(mv.stderr || mv.stdout || '').trim()}`)
+          }
+          moved = true
+          movedByGit = true
         }
       }
+      if (!movedByGit) {
+        await rename(item.srcFull, item.destFull)
+        moved = true
+      }
+      for (const rewrite of item.rewrites) {
+        if (typeof options._beforeRewrite === 'function') await options._beforeRewrite(rewrite, item)
+        await writeFile(rewrite.destFull, rewrite.updatedContent, 'utf8')
+        writtenRewrites.push(rewrite)
+        if (movedByGit && cleanTrackedBeforeMove.has(rewrite.destRel)) {
+          const addRes = spawnSync('git', ['add', '--', rewrite.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
+          if (addRes.status !== 0) {
+            throw new Error(`git add 暂存归档链接修正失败（${rewrite.destRel}）：${(addRes.stderr || addRes.stdout || '').trim()}`)
+          }
+          stagedRewrites.add(rewrite.destRel)
+        }
+      }
+    } catch (err) {
+      try {
+        for (const rewrite of [...writtenRewrites].reverse()) {
+          await writeFile(rewrite.destFull, rewrite.originalContent, 'utf8')
+          if (movedByGit && stagedRewrites.has(rewrite.destRel)) {
+            const readd = spawnSync('git', ['add', '--', rewrite.destRel], { cwd: workspaceRoot, encoding: 'utf8' })
+            if (readd.status !== 0) {
+              throw new Error((readd.stderr || readd.stdout || 'git add 回滚失败').trim())
+            }
+          }
+        }
+        if (moved) {
+          if (movedByGit) {
+            const rev = spawnSync('git', ['mv', '--', item.destRel, item.srcRel], { cwd: workspaceRoot, encoding: 'utf8' })
+            if (rev.status !== 0) {
+              throw new Error((rev.stderr || rev.stdout || 'git mv 回滚失败').trim())
+            }
+          } else {
+            await rename(item.destFull, item.srcFull)
+          }
+        }
+        if (!destDirExisted) await rmdir(item.destDir).catch(() => {})
+        if (!archiveRootExisted) await rmdir(archiveRootAbs).catch(() => {})
+      } catch (rbErr) {
+        throw new Error(`${err.message}（回滚失败：${rbErr.message}）`)
+      }
+      throw err
     }
     io.log(`已归档：${item.srcRel} -> ${item.destRel}${item.partial ? '（部分交付/保留未验项）' : ''}`)
     if (item.rewrittenLinks > 0) {

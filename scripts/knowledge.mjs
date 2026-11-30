@@ -453,14 +453,15 @@ function decomposeQueryNeedle(needle) {
 export function queryKnowledge(documents, { terms = [], lifecycle = 'current', status, kind, topic, owner, tag } = {}) {
   if (lifecycle !== 'all' && !KNOWLEDGE_LIFECYCLES.includes(lifecycle)) throw new Error(`未知 lifecycle：${lifecycle}`)
   if (kind && !KNOWLEDGE_KINDS.includes(kind)) throw new Error(`未知 kind：${kind}`)
-  const needles = terms.flatMap(term => term.trim().toLocaleLowerCase().split(/\s+/)).filter(Boolean)
+  const norm = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase()
+  const needles = terms.flatMap(term => norm(term).trim().split(/\s+/)).filter(Boolean)
   const candidates = documents.filter(doc => {
     const { meta } = doc
     if (!topic && isPromptArchivePath(doc.path)) return false
     return !(lifecycle !== 'all' && meta.lifecycle !== lifecycle || status && meta.status !== status || kind && meta.kind !== kind || topic && meta.topic !== topic || owner && meta.owner !== owner || tag && !meta.tags.includes(tag))
   }).map(doc => {
     const { meta } = doc
-    const fields = [meta.title, [meta.slug, meta.topic, ...(Array.isArray(meta.tags) ? meta.tags : [])].join(' '), meta.description, doc.headings.join(' '), doc.body].map(value => String(value ?? '').toLocaleLowerCase())
+    const fields = [meta.title, [meta.slug, meta.topic, ...(Array.isArray(meta.tags) ? meta.tags : [])].join(' '), meta.description, doc.headings.join(' '), doc.body].map(norm)
     return { doc, fields }
   })
   const toResult = (doc, score) => {
@@ -471,16 +472,14 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
   const sortResults = results => results.sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
 
   const exactHits = []
-  let hasStructuredExactHit = false
   for (const { doc, fields } of candidates) {
     if (!needles.every(term => fields.some(value => value.includes(term)))) continue
-    if (needles.every(term => fields.slice(0, 4).some(value => value.includes(term)))) hasStructuredExactHit = true
     const score = needles.reduce((total, term) => total + scoreFields(fields, term), 0)
     exactHits.push(toResult(doc, score))
   }
-  if (!needles.length || hasStructuredExactHit) return sortResults(exactHits)
+  if (!needles.length) return sortResults(exactHits)
 
-  // Expand compound queries when exact matching only found weak body mentions (or zero hits), so a single incidental phrase cannot shadow dedicated topic manuals.
+  // Expand compound queries even when a structured exact match exists (e.g. a same-name TODO stub), so split-word confirmed rules are not dropped.
   const decomposed = needles.map(decomposeQueryNeedle)
   if (decomposed.some(item => !item)) return sortResults(exactHits)
   const isCompound = decomposed.some((part, index) => {
@@ -514,7 +513,7 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
     }
     return [toResult(doc, Math.round(total * fallbackScale) / 10)]
   })
-  const rankedExact = exactHits.length ? exactHits.map(item => ({ ...item, score: item.score + 1 })) : exactHits
+  const rankedExact = exactHits.length && fallbackHits.length ? exactHits.map(item => ({ ...item, score: item.score + 1 })) : exactHits
   return sortResults([...rankedExact, ...fallbackHits])
 }
 

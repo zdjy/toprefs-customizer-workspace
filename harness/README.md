@@ -116,6 +116,7 @@ npm run dev
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run test:harness` | 修改本地引用脚本后 |
 | `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |
+| `npm run template:pull -- --to <tag> --dry-run` | 升级模板前只读预览将更新、新增与保留的文件及技能撞名检查，不改文件 |
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查本机工程引用路径、配置与业务仓复验技能结构 |
 

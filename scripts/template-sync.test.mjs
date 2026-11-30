@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { BUILTIN_SKILLS, VERSION_FILE, checkCommand, fetchSnapshot, initCommand, isTemplateOwned, pullCommand, writeVersionFile } from './template-sync.mjs'
+import { BUILTIN_SKILLS, VERSION_FILE, checkCommand, fetchSnapshot, initCommand, isTemplateOwned, parseTemplateCliArgs, pullCommand, runTemplateCli, writeVersionFile } from './template-sync.mjs'
 
 const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
 
@@ -326,4 +326,88 @@ test('pull stops when project skill dir has extra files under a newly added temp
   const pulled = await pullCommand(space, 'v2')
   assert.equal(pulled.applied, 0)
   assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v2')
+}))
+
+test('pull --dry-run previews changes without writing files or bumping version, and still checks collisions/JSON', () => withFixture(async (template, space) => {
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  await writeFile(path.join(template, 'src/extra.ts'), '新增\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+
+  // Dirty template-owned path should still allow --dry-run preview with a reminder, without mutating disk
+  await writeFile(path.join(space, 'scripts/run.mjs'), '本地未提交修改\n')
+  const logs = []
+  const io = { log: msg => logs.push(msg), error: msg => logs.push(msg) }
+
+  const previewRes = await pullCommand(space, 'v2', { dryRun: true })
+  assert.equal(previewRes.dryRun, true)
+  assert.equal(previewRes.applied, 0)
+  assert.deepEqual(previewRes.plan.modified, ['scripts/run.mjs'])
+  assert.deepEqual(previewRes.plan.missing, ['src/extra.ts'])
+  assert.match(previewRes.dirtyMirror, /scripts\/run\.mjs/)
+
+  await runTemplateCli(['pull', '--root', space, '--to', 'v2', '--dry-run'], io)
+  const output = logs.join('\n')
+  assert.match(output, /\[预览\] 从 v1 → v2 将同步 2 个模板文件/)
+  assert.match(output, /将更新 1 个模板文件/)
+  assert.match(output, /将新增 1 个模板文件/)
+  assert.match(output, /存在未提交变更/)
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), '本地未提交修改\n')
+  assert.equal(existsSync(path.join(space, 'src/extra.ts')), false)
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+
+  // Broken local baseline JSON still fails during --dry-run
+  await writeFile(path.join(template, '.claude/settings.json'), JSON.stringify({ permissions: { allow: ['Bash(npm run check)', 'Bash(npm run task:start*)'] } }, null, 2) + '\n')
+  git(['add', '.claude/settings.json'], template)
+  git(['commit', '-qm', 'v3'], template)
+  git(['tag', 'v3'], template)
+  await writeFile(path.join(space, '.claude/settings.json'), '{bad json')
+  await assert.rejects(pullCommand(space, 'v3', { dryRun: true }), /有效的 JSON/)
+
+  // Skill name collision still fails during --dry-run before writing anything
+  git(['checkout', '--', '.claude/settings.json'], space)
+  await mkdir(path.join(template, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(template, '.agents/skills/new-builtin-skill/SKILL.md'), 'v4-tpl\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v4'], template)
+  git(['tag', 'v4'], template)
+  await mkdir(path.join(space, '.agents/skills/new-builtin-skill'), { recursive: true })
+  await writeFile(path.join(space, '.agents/skills/new-builtin-skill/SKILL.md'), '项目自有\n')
+  await assert.rejects(pullCommand(space, 'v4', { dryRun: true }), /撞名|冲突/)
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), '本地未提交修改\n')
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+}))
+
+test('CLI rejects unknown flags, missing flag values, and positional args before touching disk', () => withFixture(async (template, space) => {
+  await writeFile(path.join(template, 'scripts/run.mjs'), 'v2\n')
+  git(['add', '.'], template)
+  git(['commit', '-qm', 'v2'], template)
+  git(['tag', 'v2'], template)
+
+  const scriptPath = fileURLToPath(new URL('./template-sync.mjs', import.meta.url))
+  const invalidInvocations = [
+    ['pull', '--root', space, '--to', 'v2', '--unknown'],
+    ['pull', '--root', space, '--to', 'v2', '--dryrun'],
+    ['check', '--root', space, '--dry-run'],
+    ['init', '--root', space, '--repo', template, '--base', 'v1', '--extra'],
+    ['pull', '--root', space, '--to', '--dry-run'],
+    ['pull', '--root', space, '--to', 'v2', '--repo'],
+    ['pull', 'v2', '--root', space, '--to', 'v2'],
+  ]
+  for (const args of invalidInvocations) {
+    assert.throws(() => parseTemplateCliArgs(args), /不支持|用法|参数|缺少/)
+    await assert.rejects(runTemplateCli(args, { log() {}, error() {} }), /不支持|用法|参数|缺少/)
+    assert.throws(
+      () => execFileSync('node', [scriptPath, ...args], { cwd: space, encoding: 'utf8', stdio: 'pipe' }),
+      err => err.status !== 0,
+    )
+  }
+  assert.equal(await readFile(path.join(space, 'scripts/run.mjs'), 'utf8'), 'v1\n')
+  assert.equal(JSON.parse(await readFile(path.join(space, '.template-version.json'), 'utf8')).base, 'v1')
+
+  // --root check also targets <space> directly
+  const logs = []
+  await runTemplateCli(['check', '--root', space], { log: msg => logs.push(msg), error: msg => logs.push(msg) })
+  assert.match(logs.join('\n'), /一致/)
 }))

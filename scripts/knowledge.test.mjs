@@ -463,3 +463,31 @@ test('queryKnowledge falls back to CJK/mixed-script sub-terms only on zero exact
     ['prompt-archive-doc'],
   )
 })
+
+test('queryKnowledge avoids letting a body-only exact match shadow a compound dedicated manual and works on real workspace corpus', async () => {
+  const { documents } = assertKnowledge({
+    'mvp.md': document(
+      'mvp-scope',
+      { title: 'MVP 范围', topic: '产品范围', description: '基础流程。' },
+      '## 范围\n支持保存冲突提示与基础导出。\n',
+    ),
+    'editor.md': document(
+      'local-editor',
+      { title: '本地编辑与媒体', topic: '本地编辑', description: '在浏览器中维护文件。' },
+      '## 保存与发布的区别\n文件已被外部修改时，会提示冲突并保留草稿；另见保存方式。\n',
+    ),
+  })
+
+  const compoundHits = queryKnowledge(documents, { terms: ['保存冲突'] })
+  assert.deepEqual(compoundHits.map(doc => doc.slug), ['local-editor', 'mvp-scope'])
+  assert(compoundHits[0].score > compoundHits[1].score)
+
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url))
+  const realDocs = createKnowledgeCatalog(await readKnowledgeFiles(repoRoot)).documents
+  const realConflict = queryKnowledge(realDocs, { terms: ['保存冲突'] })
+  assert.equal(realConflict[0]?.slug, 'local-editor')
+  assert.ok(realConflict.some(doc => doc.slug === 'mvp-scope'))
+  assert.equal(queryKnowledge(realDocs, { terms: ['连接与授权'] })[0]?.slug, 'connection-and-authorization')
+  assert.equal(queryKnowledge(realDocs, { terms: ['本地编辑'] })[0]?.slug, 'local-editor')
+  assert.equal(queryKnowledge(realDocs, { terms: ['本地编辑'] }).length, 8)
+})

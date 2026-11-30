@@ -267,10 +267,26 @@ async function diffSnapshot(workspaceRoot, snapshotDir, extraExclude) {
   return { modified, missing, extra }
 }
 
-async function ensureCleanMirror(workspaceRoot, extraExclude = []) {
+function readDirtyMirrorStatus(workspaceRoot, extraExclude = []) {
   const paths = [...TEMPLATE_SPEC.include, ...[...TEMPLATE_SPEC.exclude, ...extraExclude].map(entry => `:(exclude)${entry}`)]
-  const status = runGit(['status', '--porcelain', '--', ...paths], { cwd: workspaceRoot })
-  if (status.trim()) throw new Error(`模板拥有路径存在未提交变更，请先提交或暂存后再拉取：\n${status.trim()}`)
+  return runGit(['status', '--porcelain', '--', ...paths], { cwd: workspaceRoot }).trim()
+}
+
+async function ensureCleanMirror(workspaceRoot, extraExclude = []) {
+  const status = readDirtyMirrorStatus(workspaceRoot, extraExclude)
+  if (status) throw new Error(`模板拥有路径存在未提交变更，请先提交或暂存后再拉取：\n${status}`)
+}
+
+async function validateBaselineJsonFiles(workspaceRoot, snapshotDir, plan) {
+  for (const file of plan.modified) {
+    if (!BASELINE_JSON_FILES.has(file)) continue
+    const target = path.join(workspaceRoot, file)
+    const targetInfo = await lstat(target).catch(error => { if (error.code === 'ENOENT') return null; throw error })
+    if (targetInfo?.isSymbolicLink()) throw new Error(`拒绝覆盖符号链接：${file}`)
+    const [localObj, snapObj] = await Promise.all([readPlainJsonObject(target), readPlainJsonObject(path.join(snapshotDir, file))])
+    if (!localObj) throw new Error(`本地 ${file} 不是有效的 JSON 对象，请修复格式后再运行 template:pull`)
+    if (!snapObj) throw new Error(`模板 ${file} 不是有效的 JSON 对象`)
+  }
 }
 
 async function applySnapshot(workspaceRoot, snapshotDir, plan) {
@@ -297,10 +313,12 @@ async function applySnapshot(workspaceRoot, snapshotDir, plan) {
   return plan.modified.length + plan.missing.length
 }
 
-function report(plan) {
+function report(plan, { preview = false } = {}) {
   const lines = []
-  if (plan.modified.length) lines.push(`已修改 ${plan.modified.length} 个模板文件：\n  ${plan.modified.join('\n  ')}`)
-  if (plan.missing.length) lines.push(`缺失 ${plan.missing.length} 个模板文件：\n  ${plan.missing.join('\n  ')}`)
+  const modLabel = preview ? '将更新' : '已修改'
+  const missLabel = preview ? '将新增' : '缺失'
+  if (plan.modified.length) lines.push(`${modLabel} ${plan.modified.length} 个模板文件：\n  ${plan.modified.join('\n  ')}`)
+  if (plan.missing.length) lines.push(`${missLabel} ${plan.missing.length} 个模板文件：\n  ${plan.missing.join('\n  ')}`)
   if (plan.extra.length) lines.push(`项目侧多出 ${plan.extra.length} 个文件（模板此版本没有，不会被删除，请确认是否应回流模板）：\n  ${plan.extra.join('\n  ')}`)
   return lines
 }
@@ -324,63 +342,118 @@ export async function checkCommand(workspaceRoot, options = {}) {
 
 export async function pullCommand(workspaceRoot, target, options = {}) {
   if (!target) throw new Error('缺少 --to <tag> 参数')
+  const dryRun = Boolean(options.dryRun)
   const config = await readVersionFile(workspaceRoot)
   if (!config) throw new Error(`缺少 ${VERSION_FILE}，请先运行 template:init`)
   const extraExclude = config.exclude.map(normalize)
-  await ensureCleanMirror(workspaceRoot, extraExclude)
+  const dirtyMirror = dryRun ? readDirtyMirrorStatus(workspaceRoot, extraExclude) : ''
+  if (!dryRun) await ensureCleanMirror(workspaceRoot, extraExclude)
   const sourceRepo = options.repo || config.repo
   const snapshot = await fetchSnapshot(sourceRepo, target)
   try {
     const plan = await diffSnapshot(workspaceRoot, snapshot, extraExclude)
     await assertNoNewSkillCollisions(workspaceRoot, snapshot, plan, extraExclude)
+    await validateBaselineJsonFiles(workspaceRoot, snapshot, plan)
+    if (dryRun) return { config, plan, applied: 0, target, dryRun: true, dirtyMirror }
     const applied = await applySnapshot(workspaceRoot, snapshot, plan)
     await writeVersionFile({ ...config, base: target }, workspaceRoot)
-    return { config, plan, applied, target }
+    return { config, plan, applied, target, dryRun: false }
   } finally { rmSync(snapshot, { recursive: true, force: true }) }
 }
 
-async function main(command) {
-  const args = process.argv.slice(3)
-  const flag = name => { const i = args.indexOf(`--${name}`); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) }
+const USAGE = '用法：node scripts/template-sync.mjs init --repo <地址> --base <tag> | check [--repo <地址>] | pull --to <tag> [--repo <地址>] [--dry-run] [--root <目录>]'
+
+const COMMAND_FLAG_SPECS = {
+  init: { valueFlags: new Set(['repo', 'base', 'root']), boolFlags: new Set() },
+  check: { valueFlags: new Set(['repo', 'root']), boolFlags: new Set() },
+  pull: { valueFlags: new Set(['to', 'version', 'repo', 'root']), boolFlags: new Set(['dry-run']) },
+}
+
+export function parseTemplateCliArgs(argv) {
+  const [command, ...rest] = argv
+  const spec = COMMAND_FLAG_SPECS[command]
+  if (!spec) throw new Error(USAGE)
+
+  const flags = Object.create(null)
+  for (let index = 0; index < rest.length; index++) {
+    const arg = rest[index]
+    if (!arg.startsWith('--')) throw new Error(`不支持的位置参数：${arg}；${USAGE}`)
+    const eqIndex = arg.indexOf('=')
+    const rawName = (eqIndex === -1 ? arg : arg.slice(0, eqIndex)).slice(2)
+    if (!rawName) throw new Error(`不支持的参数：${arg}`)
+
+    if (spec.boolFlags.has(rawName)) {
+      if (eqIndex !== -1) throw new Error(`布尔参数 --${rawName} 不接受等号赋值`)
+      flags[rawName] = true
+      continue
+    }
+    if (!spec.valueFlags.has(rawName)) {
+      throw new Error(`命令 ${command} 不支持的参数：--${rawName}`)
+    }
+    const value = eqIndex === -1 ? rest[++index] : arg.slice(eqIndex + 1)
+    if (!value || value.startsWith('--')) throw new Error(`--${rawName} 需要参数值`)
+    if (Object.hasOwn(flags, rawName) && flags[rawName] !== value) {
+      throw new Error(`参数 --${rawName} 重复且值不一致`)
+    }
+    flags[rawName] = value
+  }
+  if (command === 'pull' && flags.to && flags.version && flags.to !== flags.version) {
+    throw new Error('不能同时传入不同的 --to 与 --version')
+  }
+  return { command, ...flags }
+}
+
+export async function runTemplateCli(argv, io = console, defaultRoot = root) {
+  const parsed = parseTemplateCliArgs(argv)
+  const targetRoot = parsed.root ? path.resolve(parsed.root) : defaultRoot
+  const { command } = parsed
 
   if (command === 'init') {
-    const repo = flag('repo'), base = flag('base')
-    if (!repo || !base || base === true) throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
-    console.log(await initCommand(root, repo, base))
+    if (!parsed.repo || !parsed.base) throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
+    io.log(await initCommand(targetRoot, parsed.repo, parsed.base))
     return
   }
 
   if (command === 'check') {
-    const repoOverride = flag('repo') || process.env.AI_WORKSPACE_TEMPLATE_REPO
-    const result = await checkCommand(root, { repo: typeof repoOverride === 'string' ? repoOverride : undefined })
-    if (result.skipped) { console.log(`未配置 ${VERSION_FILE}，跳过模板同步检查（模板仓库自身或未登记基础版本的空间）。`); return }
+    const repoOverride = parsed.repo || process.env.AI_WORKSPACE_TEMPLATE_REPO
+    const result = await checkCommand(targetRoot, { repo: typeof repoOverride === 'string' && repoOverride ? repoOverride : undefined })
+    if (result.skipped) { io.log(`未配置 ${VERSION_FILE}，跳过模板同步检查（模板仓库自身或未登记基础版本的空间）。`); return result }
     const lines = report(result.plan)
     if (result.plan.modified.length || result.plan.missing.length) {
-      console.error(`检测到模板拥有路径与基础版本 ${result.config.base} 存在漂移，请回流模板或登记技术债：\n${lines.join('\n\n')}`)
+      io.error(`检测到模板拥有路径与基础版本 ${result.config.base} 存在漂移，请回流模板或登记技术债：\n${lines.join('\n\n')}`)
       process.exitCode = 1
     } else {
-      console.log(`模板拥有路径与基础版本 ${result.config.base} 一致。${lines.length ? '\n' + lines.join('\n\n') : ''}`)
+      io.log(`模板拥有路径与基础版本 ${result.config.base} 一致。${lines.length ? '\n' + lines.join('\n\n') : ''}`)
     }
-    return
+    return result
   }
 
-  if (command === 'pull') {
-    const target = flag('to') || flag('version')
-    const repoOverride = flag('repo') || process.env.AI_WORKSPACE_TEMPLATE_REPO
-    if (target === true || !target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>]')
-    const result = await pullCommand(root, target, { repo: typeof repoOverride === 'string' ? repoOverride : undefined })
-    console.log(`已从 ${target} 同步 ${result.applied} 个模板文件，${VERSION_FILE} 更新为 ${target}。`)
-    const extra = report({ ...result.plan, modified: [], missing: [] })
-    if (extra.length) console.log(extra.join('\n\n'))
-    console.log('请运行 npm run check 验证，再提交并在提交信息注明取自模板版本 ' + target + '。')
-    return
+  const target = parsed.to || parsed.version
+  const repoOverride = parsed.repo || process.env.AI_WORKSPACE_TEMPLATE_REPO
+  if (!target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>] [--dry-run]')
+  const dryRun = Boolean(parsed['dry-run'])
+  const result = await pullCommand(targetRoot, target, {
+    repo: typeof repoOverride === 'string' && repoOverride ? repoOverride : undefined,
+    dryRun,
+  })
+  if (result.dryRun) {
+    const planned = result.plan.modified.length + result.plan.missing.length
+    io.log(`[预览] 从 ${result.config.base} → ${target} 将同步 ${planned} 个模板文件（--dry-run 未修改任何文件，${VERSION_FILE} 保持 ${result.config.base}）。`)
+    const lines = report(result.plan, { preview: true })
+    if (lines.length) io.log(lines.join('\n\n'))
+    else io.log('与目标版本无受管文件差异。')
+    if (result.dirtyMirror) io.log(`提示：当前模板拥有路径存在未提交变更，正式执行 template:pull 前请先提交或暂存：\n${result.dirtyMirror}`)
+    return result
   }
-
-  throw new Error('用法：node scripts/template-sync.mjs init --repo <地址> --base <tag> | check | pull --to <tag>')
+  io.log(`已从 ${target} 同步 ${result.applied} 个模板文件，${VERSION_FILE} 更新为 ${target}。`)
+  const extra = report({ ...result.plan, modified: [], missing: [] })
+  if (extra.length) io.log(extra.join('\n\n'))
+  io.log('请运行 npm run check 验证，再提交并在提交信息注明取自模板版本 ' + target + '。')
+  return result
 }
 
 export { TEMPLATE_SPEC, diffSnapshot, collectFiles, fetchSnapshot, report }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1 })
+  runTemplateCli(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1 })
 }

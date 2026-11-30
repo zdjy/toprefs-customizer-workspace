@@ -470,18 +470,29 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
   const scoreFields = (fields, term) => fields.reduce((sum, value, index) => sum + (value.includes(term) ? QUERY_FIELD_WEIGHTS[index] : 0), 0)
   const sortResults = results => results.sort((a, b) => b.score - a.score || compare(a.slug, b.slug))
 
-  const exactHits = candidates.flatMap(({ doc, fields }) => {
-    if (!needles.every(term => fields.some(value => value.includes(term)))) return []
+  const exactHits = []
+  let hasStructuredExactHit = false
+  for (const { doc, fields } of candidates) {
+    if (!needles.every(term => fields.some(value => value.includes(term)))) continue
+    if (needles.every(term => fields.slice(0, 4).some(value => value.includes(term)))) hasStructuredExactHit = true
     const score = needles.reduce((total, term) => total + scoreFields(fields, term), 0)
-    return [toResult(doc, score)]
-  })
-  if (exactHits.length || !needles.length) return sortResults(exactHits)
+    exactHits.push(toResult(doc, score))
+  }
+  if (!needles.length || hasStructuredExactHit) return sortResults(exactHits)
 
-  // Only split CJK/mixed-script sub-terms when exact matching yields zero hits, preserving exact-hit ranking.
+  // Expand compound queries when exact matching only found weak body mentions (or zero hits), so a single incidental phrase cannot shadow dedicated topic manuals.
   const decomposed = needles.map(decomposeQueryNeedle)
-  if (decomposed.some(item => !item)) return []
+  if (decomposed.some(item => !item)) return sortResults(exactHits)
+  const isCompound = decomposed.some((part, index) => {
+    const subterms = [...part.ascii, ...part.cjkWords, ...part.cjkBigrams, ...part.singleCjk]
+    return subterms.length >= 2 || (subterms.length === 1 && subterms[0] !== needles[index])
+  })
+  if (exactHits.length && !isCompound) return sortResults(exactHits)
 
+  const exactSlugs = new Set(exactHits.map(item => item.slug))
+  const fallbackScale = exactHits.length ? 8 : 10
   const fallbackHits = candidates.flatMap(({ doc, fields }) => {
+    if (exactSlugs.has(doc.meta.slug)) return []
     const has = term => fields.some(value => value.includes(term))
     let total = 0
     for (const part of decomposed) {
@@ -501,9 +512,10 @@ export function queryKnowledge(documents, { terms = [], lifecycle = 'current', s
       for (const term of new Set([...part.ascii, ...wordHits, ...bigramHits])) total += scoreFields(fields, term)
       for (const term of singleHits) total += scoreFields(fields, term) * 0.3
     }
-    return [toResult(doc, Math.round(total * 10) / 10)]
+    return [toResult(doc, Math.round(total * fallbackScale) / 10)]
   })
-  return sortResults(fallbackHits)
+  const rankedExact = exactHits.length ? exactHits.map(item => ({ ...item, score: item.score + 1 })) : exactHits
+  return sortResults([...rankedExact, ...fallbackHits])
 }
 
 function parseDaysOption(flag, raw) {

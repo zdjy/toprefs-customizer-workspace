@@ -319,18 +319,13 @@ try {
     walk(relDir)
     return out
   }
-  const builtinTemplateGuides = [
-    'collaboration.md',
-    'decision.md',
-    'knowledge-answer-cases.md',
-    'mcp-recipes.md',
-    'prompt-recipes.md',
-    'requirement.md',
-    'spec-task.md',
-    'task.md',
-    'verification.md',
-  ].map(name => `harness/templates/${name}`)
-  function collectGuideCommandFiles({ isTemplateRepo }) {
+  const SUBREPO_ENTRY_TEMPLATE = 'harness/templates/agent-entry.md'
+  function collectGuideCommandFiles({
+    isTemplateRepo,
+    templateFiles = listMarkdownFiles('harness/templates'),
+    skillFiles = BUILTIN_SKILLS.filter(name => !externalVendoredSkills.has(name)).flatMap(name => listMarkdownFiles(`.agents/skills/${name}`)),
+    contentFiles = isTemplateRepo ? listMarkdownFiles('src/content') : [],
+  }) {
     return [
       'AGENTS.md',
       'README.md',
@@ -339,9 +334,9 @@ try {
       'harness/tasks/README.md',
       ...engineeringPaths,
       'harness/rules/knowledge-governance.md',
-      ...builtinTemplateGuides,
-      ...BUILTIN_SKILLS.filter(name => !externalVendoredSkills.has(name)).flatMap(name => listMarkdownFiles(`.agents/skills/${name}`)),
-      ...(isTemplateRepo ? listMarkdownFiles('src/content') : []),
+      ...templateFiles.filter(file => file !== SUBREPO_ENTRY_TEMPLATE),
+      ...skillFiles,
+      ...(isTemplateRepo ? contentFiles : []),
     ]
   }
   assert.throws(() => checkGuideCommands('指南', 'npm run check && npm run missing', { check: '' }), /指南:1.*npm run missing/)
@@ -352,24 +347,48 @@ try {
     () => checkGuideCommands('AGENTS.md', prepareGuideCommandContent('AGENTS.md', `${agentsSampleHeader}npm run broken-script`), { check: '' }),
     /AGENTS\.md:5：不存在的本仓命令 npm run broken-script/,
   )
-  const templateGuideFiles = collectGuideCommandFiles({ isTemplateRepo: true })
-  const downstreamGuideFiles = collectGuideCommandFiles({ isTemplateRepo: false })
-  for (const files of [templateGuideFiles, downstreamGuideFiles]) {
+  const syntheticSampleInput = {
+    templateFiles: [SUBREPO_ENTRY_TEMPLATE, 'harness/templates/task.md', 'harness/templates/new-unlisted-guide.md'],
+    skillFiles: ['.agents/skills/workspace-pm/references/visual-standard.md'],
+    contentFiles: ['src/content/04-运维空间/02-自定义发布流程.md'],
+  }
+  const templateSampleFiles = collectGuideCommandFiles({ isTemplateRepo: true, ...syntheticSampleInput })
+  const downstreamSampleFiles = collectGuideCommandFiles({ isTemplateRepo: false, ...syntheticSampleInput })
+  for (const files of [templateSampleFiles, downstreamSampleFiles]) {
     for (const requiredFile of [
       'AGENTS.md',
+      'README.md',
       'code/README.md',
+      'harness/README.md',
       'harness/tasks/README.md',
       'harness/rules/knowledge-governance.md',
+      'harness/templates/new-unlisted-guide.md',
       '.agents/skills/workspace-pm/references/visual-standard.md',
     ]) {
       assert(files.includes(requiredFile), `命令扫描清单应包含 ${requiredFile}`)
     }
-    assert(!files.includes('harness/templates/agent-entry.md'), '不应将业务子仓入口模板 agent-entry.md 纳入本仓命令校验')
+    assert(!files.includes(SUBREPO_ENTRY_TEMPLATE), '不应将业务子仓入口模板 agent-entry.md 纳入本仓命令校验')
   }
-  assert(templateGuideFiles.includes('src/content/04-运维空间/02-知识空间发布手册.md'), '模板仓应校验 src/content/ 出厂操作文档')
-  assert(!downstreamGuideFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
+  assert(templateSampleFiles.includes('src/content/04-运维空间/02-自定义发布流程.md'), '模板仓分支应校验 src/content/ 操作文档')
+  assert(!downstreamSampleFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
   const isTemplateRepo = !existsSync(new URL('.template-version.json', root))
   const guideCommandFiles = collectGuideCommandFiles({ isTemplateRepo })
+  for (const requiredFile of [
+    'AGENTS.md',
+    'code/README.md',
+    'harness/tasks/README.md',
+    'harness/rules/knowledge-governance.md',
+    'harness/templates/prompt-recipes.md',
+    '.agents/skills/workspace-pm/references/visual-standard.md',
+  ]) {
+    assert(guideCommandFiles.includes(requiredFile), `命令扫描清单应包含 ${requiredFile}`)
+  }
+  assert(!guideCommandFiles.includes(SUBREPO_ENTRY_TEMPLATE), '不应将业务子仓入口模板 agent-entry.md 纳入本仓命令校验')
+  if (isTemplateRepo) {
+    assert(guideCommandFiles.includes('src/content/04-运维空间/02-知识空间发布手册.md'), '模板仓应校验 src/content/ 出厂操作文档')
+  } else {
+    assert(!guideCommandFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
+  }
   for (const file of guideCommandFiles) {
     checkGuideCommands(file, prepareGuideCommandContent(file, readFileSync(new URL(file, root), 'utf8')), packageScripts)
   }

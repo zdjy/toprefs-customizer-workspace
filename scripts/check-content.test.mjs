@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -145,7 +145,7 @@ test('both modes reject broken links, missing headings, duplicate slugs, missing
   }
 })
 
-test('check-content.mjs and knowledge.mjs run in a clean temp directory with zero node_modules', async () => {
+async function verifyZeroDepsSubprocesses(sourceRoot) {
   const isolated = await mkdtemp(path.join(os.tmpdir(), 'zero-deps-workspace-'))
   try {
     await mkdir(path.join(isolated, 'scripts'), { recursive: true })
@@ -154,27 +154,58 @@ test('check-content.mjs and knowledge.mjs run in a clean temp directory with zer
     for (const scriptName of ['check-content.mjs', 'navigation-order.mjs', 'knowledge.mjs']) {
       await cp(path.join(repoRoot, 'scripts', scriptName), path.join(isolated, 'scripts', scriptName))
     }
-    await cp(path.join(repoRoot, 'src/site.config.ts'), path.join(isolated, 'src/site.config.ts'))
-    await cp(path.join(repoRoot, 'src/content'), path.join(isolated, 'src/content'), { recursive: true })
-    await cp(path.join(repoRoot, 'public'), path.join(isolated, 'public'), { recursive: true })
+    await cp(path.join(sourceRoot, 'src/site.config.ts'), path.join(isolated, 'src/site.config.ts'))
+    await cp(path.join(sourceRoot, 'src/content'), path.join(isolated, 'src/content'), { recursive: true })
+    await cp(path.join(sourceRoot, 'public'), path.join(isolated, 'public'), { recursive: true })
     // Generate fresh catalog from current src/content using full repo environment first
     const { syncKnowledgeCatalog } = await import('./knowledge.mjs')
-    await syncKnowledgeCatalog(isolated)
+    let { catalog } = await syncKnowledgeCatalog(isolated)
+
+    let targetDoc = catalog.documents.find(doc => doc.meta?.lifecycle === 'current' && !doc.path.startsWith('src/content/08-提示词/'))
+    if (!targetDoc) {
+      await writeFile(
+        path.join(isolated, 'src/content/00-zero-deps-probe.md'),
+        [
+          '---',
+          'title: 零依赖探针文档',
+          'slug: zero-deps-probe',
+          'description: 验证无依赖运行环境的最小现行文档。',
+          'date: "2026-12-08"',
+          'status: 已确认',
+          'lifecycle: current',
+          'kind: guide',
+          'owner: 测试维护者',
+          'topic: 零依赖探针',
+          'updated: "2026-12-08"',
+          'tags: [探针]',
+          '---',
+          '## 说明',
+          '',
+          '最小现行文档正文。',
+          '',
+        ].join('\n'),
+      )
+      ;({ catalog } = await syncKnowledgeCatalog(isolated))
+      targetDoc = catalog.documents.find(doc => doc.slug === 'zero-deps-probe')
+    }
+    assert(targetDoc, 'isolated workspace should contain at least one current document')
 
     const contentRun = spawnSync(process.execPath, ['scripts/check-content.mjs'], { cwd: isolated, encoding: 'utf8' })
     assert.equal(contentRun.status, 0, contentRun.stderr || contentRun.stdout)
     assert.match(contentRun.stdout, /免依赖快速模式/)
 
-    const queryRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'query', 'MCP', '--json'], { cwd: isolated, encoding: 'utf8' })
+    const queryRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'query', targetDoc.slug, '--json'], { cwd: isolated, encoding: 'utf8' })
     assert.equal(queryRun.status, 0, queryRun.stderr || queryRun.stdout)
     const parsed = JSON.parse(queryRun.stdout)
     assert(parsed.count >= 1)
+    assert(parsed.documents.some(doc => doc.slug === targetDoc.slug))
 
     const checkRun = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'check'], { cwd: isolated, encoding: 'utf8' })
     assert.equal(checkRun.status, 0, checkRun.stderr || checkRun.stdout)
 
     // Mutating a markdown file without node_modules must fail check:knowledge until knowledge:catalog refreshes it (also dependency-free)
-    await writeFile(path.join(isolated, 'src/content/00-开始阅读/01-项目介绍.md'), (await import('node:fs/promises').then(fs => fs.readFile(path.join(isolated, 'src/content/00-开始阅读/01-项目介绍.md'), 'utf8'))) + '\n补充一行未编目修改。\n')
+    const targetFile = path.join(isolated, targetDoc.path)
+    await writeFile(targetFile, (await readFile(targetFile, 'utf8')) + '\n补充一行未编目修改。\n')
     const driftedCheck = spawnSync(process.execPath, ['scripts/knowledge.mjs', 'check'], { cwd: isolated, encoding: 'utf8' })
     assert.notEqual(driftedCheck.status, 0)
     assert.match(driftedCheck.stderr, /knowledge:catalog/)
@@ -187,5 +218,47 @@ test('check-content.mjs and knowledge.mjs run in a clean temp directory with zer
     assert.equal(contentRecheck.status, 0, contentRecheck.stderr || contentRecheck.stdout)
   } finally {
     await rm(isolated, { recursive: true, force: true })
+  }
+}
+
+test('check-content.mjs and knowledge.mjs run in a clean temp directory with zero node_modules', async () => {
+  await verifyZeroDepsSubprocesses(repoRoot)
+
+  // Also guard custom downstream content trees that rename/remove factory files and do not mention "MCP".
+  const customRoot = await mkdtemp(path.join(os.tmpdir(), 'custom-zero-deps-'))
+  try {
+    await mkdir(path.join(customRoot, 'src/content/01-custom'), { recursive: true })
+    await mkdir(path.join(customRoot, 'public/brand'), { recursive: true })
+    await writeFile(
+      path.join(customRoot, 'src/site.config.ts'),
+      "export const site = { name: 'Custom', slogan: 's', label: 'w', logo: './brand/logo.svg', hero: './brand/hero.png' } as const\n",
+    )
+    await writeFile(path.join(customRoot, 'public/brand/logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"></svg>\n')
+    await writeFile(path.join(customRoot, 'public/brand/hero.png'), 'png')
+    await writeFile(
+      path.join(customRoot, 'src/content/01-custom/01-overview.md'),
+      [
+        '---',
+        'title: 定制空间总览',
+        'slug: custom-overview',
+        'description: 不含出厂文件名与特定词汇的自定义知识库。',
+        'date: "2026-12-08"',
+        'status: 已确认',
+        'lifecycle: current',
+        'kind: overview',
+        'owner: 项目维护者',
+        'topic: 空间总览',
+        'updated: "2026-12-08"',
+        'tags: [总览]',
+        '---',
+        '## 目录',
+        '',
+        '自定义正文。',
+        '',
+      ].join('\n'),
+    )
+    await verifyZeroDepsSubprocesses(customRoot)
+  } finally {
+    await rm(customRoot, { recursive: true, force: true })
   }
 })

@@ -151,7 +151,7 @@ async function verifyZeroDepsSubprocesses(sourceRoot) {
     await mkdir(path.join(isolated, 'scripts'), { recursive: true })
     await mkdir(path.join(isolated, 'harness'), { recursive: true })
     await mkdir(path.join(isolated, 'src'), { recursive: true })
-    for (const scriptName of ['check-content.mjs', 'navigation-order.mjs', 'knowledge.mjs']) {
+    for (const scriptName of ['check-content.mjs', 'cli-args.mjs', 'navigation-order.mjs', 'knowledge.mjs']) {
       await cp(path.join(repoRoot, 'scripts', scriptName), path.join(isolated, 'scripts', scriptName))
     }
     await cp(path.join(sourceRoot, 'src/site.config.ts'), path.join(isolated, 'src/site.config.ts'))
@@ -216,6 +216,14 @@ async function verifyZeroDepsSubprocesses(sourceRoot) {
     assert.equal(recheckRun.status, 0, recheckRun.stderr || recheckRun.stdout)
     const contentRecheck = spawnSync(process.execPath, ['scripts/check-content.mjs'], { cwd: isolated, encoding: 'utf8' })
     assert.equal(contentRecheck.status, 0, contentRecheck.stderr || contentRecheck.stdout)
+
+    const rootEqRun = spawnSync(process.execPath, ['scripts/check-content.mjs', `--root=${isolated}`], { cwd: repoRoot, encoding: 'utf8' })
+    assert.equal(rootEqRun.status, 0, rootEqRun.stderr || rootEqRun.stdout)
+
+    for (const badArgs of [['--root=/nonexistent-workspace-dir'], ['--dir', isolated], [isolated]]) {
+      const badRun = spawnSync(process.execPath, ['scripts/check-content.mjs', ...badArgs], { cwd: repoRoot, encoding: 'utf8' })
+      assert.notEqual(badRun.status, 0, `expected check-content to reject ${badArgs.join(' ')}`)
+    }
   } finally {
     await rm(isolated, { recursive: true, force: true })
   }

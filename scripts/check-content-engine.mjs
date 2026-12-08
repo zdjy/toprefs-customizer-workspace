@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import path from 'node:path'
 import { createServer } from 'vite'
+import { parseStrictCliArgs } from './cli-args.mjs'
 import { parseNavigationOrder, serializeNavigationOrder, MAX_NAVIGATION_BYTES } from './navigation-order.mjs'
+const CHECK_ENGINE_USAGE = '用法：npm run check:engine'
+if (parseStrictCliArgs(process.argv.slice(2), { label: 'check:engine', usage: CHECK_ENGINE_USAGE, positionals: 'none' }).help) {
+  console.log(CHECK_ENGINE_USAGE)
+  process.exit(0)
+}
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } })
 try {
   const { site } = await server.ssrLoadModule('/src/site.config.ts')

@@ -1,9 +1,19 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 // Deterministic, offline ink-and-paper diagrams. JSON is the only editable fact source.
-const [source, destination, mode] = process.argv.slice(2)
-if (!source || !destination) throw new Error('Usage: node render-visuals.mjs diagrams.json output-directory [--check]')
-const checkOnly = mode === '--check', diagrams = JSON.parse(await fs.readFile(source, 'utf8'))
+const USAGE = 'Usage: node .agents/skills/workspace-pm/scripts/render-visuals.mjs <diagrams.json> <output-directory> [--check]'
+const rawArgs = process.argv.slice(2)
+if (rawArgs.length === 1 && (rawArgs[0] === '--help' || rawArgs[0] === '-h')) { console.log(USAGE); process.exit(0) }
+let checkOnly = false
+const positionalArgs = []
+for (const arg of rawArgs) {
+  if (arg === '--check') { checkOnly = true; continue }
+  if (arg.startsWith('-')) throw new Error(`Unsupported argument: ${arg} (${USAGE})`)
+  positionalArgs.push(arg)
+}
+if (positionalArgs.length !== 2) throw new Error(USAGE)
+const [source, destination] = positionalArgs
+const diagrams = JSON.parse(await fs.readFile(source, 'utf8'))
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))
 const palette = [ ['#e6edff','#395aa0'], ['#e5f2e9','#39765e'], ['#fff0bd','#92671f'], ['#f7e4ef','#975474'], ['#eee7fb','#73569f'], ['#ffeadb','#a96136'] ]
 const ink='#2b3544', muted='#596777', paper='#fffdf7'

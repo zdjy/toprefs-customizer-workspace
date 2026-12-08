@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseDocument } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
 import { BUILTIN_SKILLS } from './template-sync.mjs'
+import { parseStrictCliArgs } from './cli-args.mjs'
 import { createServer } from 'vite'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import MarkdownIt from 'markdown-it'
+const CHECK_HARNESS_USAGE = '用法：npm run check:harness'
+if (parseStrictCliArgs(process.argv.slice(2), { label: 'check:harness', usage: CHECK_HARNESS_USAGE, positionals: 'none' }).help) {
+  console.log(CHECK_HARNESS_USAGE)
+  process.exit(0)
+}
 const missing = () => Object.assign(new Error('missing'), { name: 'NotFoundError' })
 function directory(name, onWrite) {
   const entries = new Map()
@@ -293,6 +301,109 @@ try {
     return { rows: rows.length, textOnly }
   }
   const packageScripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts ?? {}
+  const rootDir = fileURLToPath(root)
+  const INTERPRETER_RE = /^(?:sh|bash|zsh|dash|python(?:\d+(?:\.\d+)*)?|node|deno|bun)$/i
+  const SCRIPT_PLACEHOLDER_RE = /[<>$*?{}\[\]]|\.\.\.|…/
+  const REPO_SCRIPT_PREFIX_RE = /^(?:scripts|\.agents\/skills|tools)\/.+/
+
+  function extractRepoScriptFromSegment(segment) {
+    let rest = segment.trim().replace(/^\$\s+/, '')
+    if (!rest || rest.startsWith('#')) return null
+    while (true) {
+      const envMatch = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s]*)\s+/)
+      if (envMatch) { rest = rest.slice(envMatch[0].length); continue }
+      const wrapMatch = rest.match(/^(?:exec|time|nohup|sudo|env)\s+(?:-[^\s]+\s+)*/)
+      if (wrapMatch) { rest = rest.slice(wrapMatch[0].length); continue }
+      break
+    }
+    const tokens = rest.split(/\s+/).map(tok => tok.replace(/^["']|["']$/g, '')).filter(Boolean)
+    if (!tokens.length) return null
+    const first = tokens[0]
+    const firstBase = path.posix.basename(first)
+    if (INTERPRETER_RE.test(firstBase)) {
+      if (/[\\/]/.test(first) && !first.startsWith('/usr/') && !first.startsWith('/bin/')) return null
+      let candidate = null
+      for (let i = 1; i < tokens.length; i++) {
+        const tok = tokens[i]
+        if (tok === '--') { candidate = tokens[i + 1] || null; break }
+        if (/^(?:-[ecmp]|--eval|--print)$/.test(tok)) return null
+        if (tok.startsWith('-')) continue
+        candidate = tok
+        break
+      }
+      if (!candidate || SCRIPT_PLACEHOLDER_RE.test(candidate)) return null
+      const clean = candidate.replace(/^\.\//, '')
+      return REPO_SCRIPT_PREFIX_RE.test(clean) && !clean.endsWith('/') ? clean : null
+    }
+    if (!SCRIPT_PLACEHOLDER_RE.test(first) && /^\.\/(?:scripts|\.agents\/skills|tools)\/.+/.test(first) && !first.endsWith('/')) {
+      return first.slice(2)
+    }
+    return null
+  }
+
+  function collectGuideScriptErrors(file, raw, existsFile) {
+    const errors = []
+    let fence = null
+    const inspectCodeText = (text, lineNo) => {
+      for (const seg of text.split(/&&|\|\||[;|]/)) {
+        const scriptRel = extractRepoScriptFromSegment(seg)
+        if (scriptRel && !existsFile(scriptRel)) {
+          errors.push(`${file}:${lineNo}：不存在的本仓脚本 ${scriptRel}；修正文档，或确认脚本路径存在`)
+        }
+      }
+    }
+    raw.split(/\r?\n/).forEach((line, index) => {
+      const lineNo = index + 1
+      if (!fence) {
+        const open = line.match(/^\s{0,3}(`{3,}|~{3,})\s*([^\s`~]*)/)
+        if (open) {
+          fence = { ch: open[1][0], len: open[1].length, lang: (open[2] || '').toLowerCase() }
+          return
+        }
+        for (const match of line.matchAll(/(`+)([^\r\n`]+?)\1/g)) {
+          inspectCodeText(match[2], lineNo)
+        }
+      } else if (new RegExp(`^\\s{0,3}${fence.ch}{${fence.len},}\\s*$`).test(line)) {
+        fence = null
+      } else if (!fence.lang || /^(?:sh|bash|zsh|shell|console)$/.test(fence.lang)) {
+        inspectCodeText(line, lineNo)
+      }
+    })
+    return errors
+  }
+
+  function collectGuideLinkErrors(file, raw, { isTemplateRepo: templateMode, rootDir: baseDir, existsFile }) {
+    if (file.startsWith('src/content/')) return []
+    const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+    if (file.startsWith('harness/templates/') && fmMatch && /^lifecycle:/m.test(fmMatch[1])) return []
+    const errors = []
+    for (const token of markdown.parse(raw, {})) {
+      if (token.type !== 'inline') continue
+      const lineNo = (token.map ? token.map[0] : 0) + 1
+      for (const child of token.children || []) {
+        if (child.type !== 'link_open') continue
+        const href = child.attrGet('href') || ''
+        if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\/)/i.test(href)) continue
+        let cleanPath
+        try {
+          cleanPath = decodeURIComponent(href.split(/[?#]/, 1)[0])
+        } catch {
+          errors.push(`${file}:${lineNo}：受管指南链接编码无效 ${href}`)
+          continue
+        }
+        if (!cleanPath || /[<>$*{}]/.test(cleanPath)) continue
+        const resolved = path.resolve(baseDir, path.dirname(file), cleanPath)
+        const rel = path.relative(baseDir, resolved).split(path.sep).join('/')
+        if (rel.startsWith('..') || path.isAbsolute(rel)) continue
+        if (!templateMode && (rel === 'src/content' || rel.startsWith('src/content/'))) continue
+        if (!existsFile(rel)) {
+          errors.push(`${file}:${lineNo}：受管指南引用了不存在的本地文件 ${href}（解析路径 ${rel}）`)
+        }
+      }
+    }
+    return errors
+  }
+
   // In these entry guides bare npm run means this workspace; examples for other repos use npm --prefix.
   function collectGuideCommandErrors(file, raw, scripts) {
     const errors = []
@@ -309,10 +420,15 @@ try {
     const errors = collectGuideCommandErrors(file, raw, scripts)
     assert.equal(errors.length, 0, errors.join('\n'))
   }
-  function checkAllGuideCommands(entries, scripts) {
-    const errors = entries.flatMap(([file, raw]) =>
-      collectGuideCommandErrors(file, prepareGuideCommandContent(file, raw), scripts),
-    )
+  function checkAllGuideCommands(entries, scripts, { existsFile = null, isTemplateRepo: templateMode = true, rootDir: baseDir = rootDir } = {}) {
+    const errors = entries.flatMap(([file, raw]) => {
+      const prepared = prepareGuideCommandContent(file, raw)
+      return [
+        ...collectGuideCommandErrors(file, prepared, scripts),
+        ...(existsFile ? collectGuideScriptErrors(file, prepared, existsFile) : []),
+        ...(existsFile ? collectGuideLinkErrors(file, prepared, { isTemplateRepo: templateMode, rootDir: baseDir, existsFile }) : []),
+      ]
+    })
     assert.equal(errors.length, 0, errors.join('\n'))
   }
   const MANAGED_PROJECTS_BLOCK_RE = /<!-- BEGIN ai-workspace managed projects -->[\s\S]*?<!-- END ai-workspace managed projects -->/g
@@ -421,9 +537,34 @@ try {
   } else {
     assert(!guideCommandFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
   }
+  const existingRepoFiles = new Set(['scripts/ok.mjs', 'tools/lan-wizard', '.agents/skills/demo/scripts/ok.sh'])
+  const hasSyntheticFile = rel => existingRepoFiles.has(rel)
+  assert.throws(
+    () => checkAllGuideCommands([
+      ['.agents/skills/workspace-pm-prototype/SKILL.md', '```sh\nnode .agents/skills/workspace-pm-prototype/scripts/missing.mjs --check\n```'],
+      ['harness/README.md', '运行 `python3 tools/missing-wizard` 或 `./scripts/missing.sh`。\n忽略 `node tools/<脚本>.mjs`、`python -m unittest`、`node -e "ok"`。\n````text\nnode scripts/ignored-in-text.mjs\n````'],
+      ['.agents/skills/demo/SKILL.md', '查看 [构建器](scripts/missing.mjs)，忽略 [外仓](../../../../other/README.md)。'],
+    ], { ok: '' }, { existsFile: hasSyntheticFile, isTemplateRepo: false }),
+    err => {
+      assert.match(err.message, /workspace-pm-prototype\/SKILL\.md:2：不存在的本仓脚本 \.agents\/skills\/workspace-pm-prototype\/scripts\/missing\.mjs/)
+      assert.match(err.message, /harness\/README\.md:1：不存在的本仓脚本 tools\/missing-wizard/)
+      assert.match(err.message, /harness\/README\.md:1：不存在的本仓脚本 scripts\/missing\.sh/)
+      assert.match(err.message, /demo\/SKILL\.md:1：受管指南引用了不存在的本地文件 scripts\/missing\.mjs/)
+      assert.doesNotMatch(err.message, /ignored-in-text/)
+      assert.doesNotMatch(err.message, /other\/README\.md/)
+      return true
+    },
+  )
+  checkAllGuideCommands([
+    ['AGENTS.md', '[正文页](src/content/01-renamed.md)'],
+    ['harness/README.md', '运行 `python3 tools/lan-wizard` 与 `node scripts/ok.mjs`。\n[正文页](../src/content/01-renamed.md)'],
+    ['harness/templates/collaboration.md', '---\nlifecycle: current\n---\n[授权](../../06-空间配置/02-连接与授权说明.md)'],
+  ], { ok: '' }, { existsFile: hasSyntheticFile, isTemplateRepo: false })
+  const diskFileExists = rel => Boolean(statSync(path.resolve(rootDir, rel), { throwIfNoEntry: false })?.isFile())
   checkAllGuideCommands(
     guideCommandFiles.map(file => [file, readFileSync(new URL(file, root), 'utf8')]),
     packageScripts,
+    { existsFile: diskFileExists, isTemplateRepo, rootDir },
   )
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)

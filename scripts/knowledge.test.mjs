@@ -131,6 +131,8 @@ test('check is read-only and rejects missing, stale and body-only drift; generat
     assert.equal(errors.length, 0)
     await assert.rejects(runKnowledgeCli(['query', '--status'], io), /需要参数/)
     await assert.rejects(runKnowledgeCli(['query', '--unknown'], io), /不支持的参数/)
+    await assert.rejects(runKnowledgeCli(['query', '-j', '新的知识'], io), /不支持的参数：-j/)
+    await runKnowledgeCli(['query', '--', '新的知识'], { log: () => {}, error: () => {} })
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 

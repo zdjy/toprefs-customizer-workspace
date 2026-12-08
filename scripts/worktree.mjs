@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { lstat, mkdir, readdir, readFile, realpath, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 import { ensureAgentLinks, findMainWorktree, initConfig, resolveProjectPath, syncLocalWorkspaceFiles, validateConfig } from './workspace.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -42,8 +43,9 @@ async function readOptionalExampleMap(mainRoot) {
 }
 
 function selectProjectIds(projects, filterRaw) {
-  if (!filterRaw) return new Set(projects.map(p => p.id))
+  if (filterRaw == null) return new Set(projects.map(p => p.id))
   const requested = [...new Set(String(filterRaw).split(',').map(s => s.trim()).filter(Boolean))]
+  if (!requested.length) throw new Error('请指定至少一个工程 id（例如 --projects web,api）')
   const known = new Set(projects.map(p => p.id))
   for (const id of requested) {
     if (!known.has(id)) throw new Error(`未知工程 id：${id}（可选：${[...known].join(', ') || '无'}）`)
@@ -481,45 +483,68 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
   io.log(`已安全移除并发分身套件 [${slug}]（Git 分支 ${manifest.branch} 已保留）。`)
 }
 
-function parseArgs(argv) {
-  const positional = []
-  let projects = null
-  let base = null
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === '--projects' || arg === '-p') { projects = argv[++i] || ''; continue }
-    if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
-    if (arg === '--base' || arg === '-b') { base = argv[++i] || ''; continue }
-    if (arg.startsWith('--base=')) { base = arg.slice('--base='.length); continue }
-    positional.push(arg)
-  }
-  return { positional, projects, base }
+const WORKTREE_USAGE = '用法：node scripts/worktree.mjs isolate <标识> [--projects id1,id2] [--base <分支>] | create <标识> [--projects id1,id2] [--base <分支>] | list | remove <标识>'
+
+const WORKTREE_CLI_SPECS = {
+  create: {
+    label: 'worktree:create',
+    usage: '用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]',
+    valueFlags: ['projects', 'base'],
+    shortAliases: { p: 'projects', b: 'base' },
+    positionals: 'optional',
+  },
+  isolate: {
+    label: 'worktree:isolate',
+    usage: '用法：npm run workspace:worktree -- isolate [任务标识] [--projects id1,id2] [--base <分支>]',
+    valueFlags: ['projects', 'base'],
+    shortAliases: { p: 'projects', b: 'base' },
+    positionals: 'optional',
+  },
+  list: {
+    label: 'worktree:list',
+    usage: '用法：npm run workspace:worktree -- list',
+    positionals: 'none',
+  },
+  remove: {
+    label: 'worktree:remove',
+    usage: '用法：npm run workspace:worktree -- remove <任务标识>',
+    positionals: 'optional',
+  },
 }
 
 async function main() {
   const [subcommand, ...rest] = process.argv.slice(2)
-  const { positional, projects, base } = parseArgs(rest)
+  if (subcommand === '--help' || subcommand === '-h') {
+    console.log(WORKTREE_USAGE)
+    return
+  }
+  const spec = WORKTREE_CLI_SPECS[subcommand]
+  if (!spec) throw new Error(WORKTREE_USAGE)
+  const parsed = parseStrictCliArgs(rest, spec)
+  if (parsed.help) {
+    console.log(spec.usage)
+    return
+  }
+  const { values, positionals } = parsed
+  const projects = values.projects ?? null
+  const base = values.base ?? null
   if (subcommand === 'create') {
-    if (!positional[0]) throw new Error('用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]')
-    await createSuite(positional[0], { projects, base })
+    if (!positionals[0]) throw new Error('用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]')
+    await createSuite(positionals[0], { projects, base })
     return
   }
   if (subcommand === 'isolate') {
-    await isolateProjects(positional[0] || null, { projects, base })
+    await isolateProjects(positionals[0] || null, { projects, base })
     return
   }
   if (subcommand === 'list') {
     await listSuites()
     return
   }
-  if (subcommand === 'remove') {
-    if (!positional[0]) throw new Error('用法：npm run workspace:worktree -- remove <任务标识>')
-    await removeSuite(positional[0])
-    return
-  }
-  throw new Error('用法：npm run workspace:worktree -- isolate <标识> [--projects id1,id2] [--base <分支>] | create <标识> [--projects id1,id2] [--base <分支>] | list | remove <标识>')
+  if (!positionals[0]) throw new Error('用法：npm run workspace:worktree -- remove <任务标识>')
+  await removeSuite(positionals[0])
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta.url)) {
   main().catch(error => { console.error(error.message); process.exitCode = 1 })
 }

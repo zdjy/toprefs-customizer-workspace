@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { execFileSync } from 'node:child_process'
-import { lstat, mkdtemp, mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFile, lstat, mkdtemp, mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { checkPaths } from './workspace.mjs'
@@ -250,4 +250,28 @@ test('listSuites classifies clean worktrees by merge status (unmerged vs removab
   assert.match(logsMerged.join('\n'), /已合入.*可回收/)
 
   await removeSuite('merge-check', space, { log: () => {} })
+}))
+
+test('worktree CLI rejects unknown flags and empty --projects before creating worktrees', () => makeMultiRepoFixture(async ({ space, web }) => {
+  await mkdir(path.join(space, 'scripts'), { recursive: true })
+  await mkdir(path.join(space, 'harness'), { recursive: true })
+  for (const file of ['scripts/worktree.mjs', 'scripts/workspace.mjs', 'scripts/cli-args.mjs', 'harness/config.mjs', 'harness/roles.json']) {
+    await copyFile(new URL(`../${file}`, import.meta.url), path.join(space, file))
+  }
+  const cli = path.join(space, 'scripts/worktree.mjs')
+  for (const args of [
+    ['create', 'demo', '--dry-run'],
+    ['isolate', 'demo', '--projects='],
+    ['isolate', 'demo', '--project', 'web'],
+    ['list', '--json'],
+    ['remove', 'demo', '--dry-run'],
+  ]) {
+    const res = spawnSync(process.execPath, [cli, ...args], { cwd: space, encoding: 'utf8' })
+    assert.notEqual(res.status, 0, `expected failure for ${args.join(' ')}`)
+    assert.match(res.stderr, /不支持|需要参数值/)
+  }
+  const helpRes = spawnSync(process.execPath, [cli, '--help'], { cwd: space, encoding: 'utf8' })
+  assert.equal(helpRes.status, 0, helpRes.stderr)
+  assert.equal((await listSuites(space, { log: () => {} })).length, 0)
+  assert.equal(git(['branch', '--list', 'wt/demo'], web).trim(), '')
 }))

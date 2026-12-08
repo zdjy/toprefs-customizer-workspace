@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 import { parseNavigationOrder } from './navigation-order.mjs'
 
 const defaultRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -454,17 +455,23 @@ export async function checkWorkspaceContent(root = defaultRoot, { forceFallback 
   return { count: docs.length, fallback: Boolean(!markdownDeps || forceFallback) }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2)
-  let root = defaultRoot
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--root') {
-      const val = args[++i]
-      if (!val) throw new Error('--root 需要目录路径')
-      root = path.resolve(val)
+const CHECK_CONTENT_USAGE = '用法：node scripts/check-content.mjs [--root <目录>]'
+
+if (isCliEntrypoint(import.meta.url)) {
+  Promise.resolve().then(() => {
+    const parsed = parseStrictCliArgs(process.argv.slice(2), {
+      label: 'check:content',
+      usage: CHECK_CONTENT_USAGE,
+      valueFlags: ['root'],
+      positionals: 'none',
+    })
+    if (parsed.help) {
+      console.log(CHECK_CONTENT_USAGE)
+      return
     }
-  }
-  checkWorkspaceContent(root).catch(error => {
+    const root = parsed.values.root ? path.resolve(parsed.values.root) : defaultRoot
+    return checkWorkspaceContent(root)
+  }).catch(error => {
     console.error(error.message)
     process.exitCode = 1
   })

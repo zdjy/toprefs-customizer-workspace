@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 
 async function collectMediaDimensions(workspaceRoot = process.cwd()) {
   const directory = path.join(workspaceRoot, 'public/media')
@@ -73,9 +73,22 @@ export async function checkMediaManifest(workspaceRoot = process.cwd()) {
   return { count, output }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const check = process.argv.includes('--check')
-  const ensure = process.argv.includes('--ensure')
+const MEDIA_USAGE = '用法：node scripts/media-dimensions.mjs [--check | --ensure]'
+
+async function main() {
+  const parsed = parseStrictCliArgs(process.argv.slice(2), {
+    label: 'media-dimensions',
+    usage: MEDIA_USAGE,
+    boolFlags: ['check', 'ensure'],
+    positionals: 'none',
+  })
+  if (parsed.help) {
+    console.log(MEDIA_USAGE)
+    return
+  }
+  const check = Boolean(parsed.bools.check)
+  const ensure = Boolean(parsed.bools.ensure)
+  if (check && ensure) throw new Error('media-dimensions 不能同时传入 --check 与 --ensure')
   if (check) {
     const { count } = await checkMediaManifest(process.cwd())
     console.log(`Verified intrinsic sizes for ${count} PNG/SVG assets.`)
@@ -86,4 +99,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { count } = await generateMediaManifest(process.cwd())
     console.log(`Generated intrinsic sizes for ${count} PNG/SVG assets.`)
   }
+}
+
+if (isCliEntrypoint(import.meta.url)) {
+  main().catch(error => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
 }

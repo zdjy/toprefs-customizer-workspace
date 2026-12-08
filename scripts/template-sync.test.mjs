@@ -55,11 +55,18 @@ async function makeSpace(template) {
 }
 
 async function withFixture(run) {
-  const template = await makeTemplate()
+  const prevTemplateRepo = process.env.AI_WORKSPACE_TEMPLATE_REPO
+  delete process.env.AI_WORKSPACE_TEMPLATE_REPO
   try {
-    const space = await makeSpace(template)
-    try { await run(template, space) } finally { await rm(space, { recursive: true, force: true }) }
-  } finally { await rm(template, { recursive: true, force: true }) }
+    const template = await makeTemplate()
+    try {
+      const space = await makeSpace(template)
+      try { await run(template, space) } finally { await rm(space, { recursive: true, force: true }) }
+    } finally { await rm(template, { recursive: true, force: true }) }
+  } finally {
+    if (prevTemplateRepo === undefined) delete process.env.AI_WORKSPACE_TEMPLATE_REPO
+    else process.env.AI_WORKSPACE_TEMPLATE_REPO = prevTemplateRepo
+  }
 }
 
 test('template ownership follows spec, project layers excluded', () => {

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 
 let schema = null
 try {
@@ -906,28 +907,33 @@ query 筛选：--lifecycle current|planned|reference|archived|all
 lint 参数：--stale-days 天数（默认 90） --draft-days 天数（默认 30） --glossary-min-docs 篇数（默认 3） --today YYYY-MM-DD --json
 所有命令可用 --root <workspace> 指定目标目录。current 表示当前维护位置，不代表已审批。`
 
+const KNOWLEDGE_CLI_SPECS = {
+  generate: { valueFlags: ['root'], positionals: 'none' },
+  check: { valueFlags: ['root'], positionals: 'none' },
+  lint: { boolFlags: ['json'], valueFlags: ['root', 'stale-days', 'draft-days', 'glossary-min-docs', 'today'], positionals: 'none' },
+  query: { boolFlags: ['json'], valueFlags: ['root', 'lifecycle', 'status', 'kind', 'topic', 'owner', 'tag'], positionals: 'many', allowDoubleDashTerms: true },
+}
+
 export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
-  if (!args.length || args.includes('--help') || args.includes('-h')) { io.log(help); return }
+  if (!args.length || args[0] === '--help' || args[0] === '-h') { io.log(help); return }
   const [command, ...rest] = args
-  if (!['generate', 'check', 'query', 'lint'].includes(command)) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
-  const options = { terms: [] }
+  const spec = KNOWLEDGE_CLI_SPECS[command]
+  if (!spec) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
+  const parsed = parseStrictCliArgs(rest, { ...spec, usage: help })
+  if (parsed.help) { io.log(help); return }
+  const options = { terms: parsed.positionals }
   const lintOptions = {}
-  let root = process.cwd(), json = false
-  for (let index = 0; index < rest.length; index++) {
-    const arg = rest[index]
-    if (arg === '--json' && (command === 'query' || command === 'lint')) { json = true; continue }
-    if (arg === '--root' || command === 'query' && ['--lifecycle', '--status', '--kind', '--topic', '--owner', '--tag'].includes(arg) || command === 'lint' && ['--stale-days', '--draft-days', '--glossary-min-docs', '--today'].includes(arg)) {
-      const value = rest[++index]
-      if (!value || value.startsWith('--')) throw new Error(`${arg} 需要参数值`)
-      if (arg === '--root') root = path.resolve(value)
-      else if (command === 'lint') {
-        if (arg === '--stale-days') lintOptions.staleDays = parseDaysOption(arg, value)
-        else if (arg === '--draft-days') lintOptions.draftDays = parseDaysOption(arg, value)
-        else if (arg === '--glossary-min-docs') lintOptions.glossaryMinDocs = parsePositiveIntOption(arg, value)
-        else lintOptions.today = value
-      } else options[arg.slice(2)] = value
-    } else if (arg.startsWith('--') || command !== 'query') throw new Error(`不支持的参数：${arg}`)
-    else options.terms.push(arg)
+  const root = parsed.values.root ? path.resolve(parsed.values.root) : process.cwd()
+  const json = Boolean(parsed.bools.json)
+  if (command === 'lint') {
+    if (parsed.values['stale-days'] !== undefined) lintOptions.staleDays = parseDaysOption('--stale-days', parsed.values['stale-days'])
+    if (parsed.values['draft-days'] !== undefined) lintOptions.draftDays = parseDaysOption('--draft-days', parsed.values['draft-days'])
+    if (parsed.values['glossary-min-docs'] !== undefined) lintOptions.glossaryMinDocs = parsePositiveIntOption('--glossary-min-docs', parsed.values['glossary-min-docs'])
+    if (parsed.values.today !== undefined) lintOptions.today = parsed.values.today
+  } else if (command === 'query') {
+    for (const key of ['lifecycle', 'status', 'kind', 'topic', 'owner', 'tag']) {
+      if (parsed.values[key] !== undefined) options[key] = parsed.values[key]
+    }
   }
   if (command === 'lint') {
     const { catalog, documents, warnings } = forceCatalogFallback
@@ -967,6 +973,6 @@ export async function runKnowledgeCli(args, io = console, { forceCatalogFallback
   return result
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta.url)) {
   runKnowledgeCli(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1 })
 }

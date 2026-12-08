@@ -472,7 +472,7 @@ test('validateSharedExampleConfig and buildSharedExampleConfig sanitize personal
 
 test('init and check warn about Codex MCP compatibility without logging argument values', async () => fixture(async (_temp, root) => {
   for (const dir of ['scripts', 'harness']) await mkdir(path.join(root, dir))
-  for (const file of ['scripts/workspace.mjs', 'harness/config.mjs', 'harness/roles.json']) {
+  for (const file of ['scripts/workspace.mjs', 'scripts/cli-args.mjs', 'harness/config.mjs', 'harness/roles.json']) {
     await copyFile(new URL(`../${file}`, import.meta.url), path.join(root, file))
   }
   await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([])))
@@ -1482,6 +1482,11 @@ test('media-dimensions --ensure creates missing manifest without overwriting sta
   const checkStale = spawnSync(process.execPath, [scriptPath, '--check'], { cwd: root, encoding: 'utf8' })
   assert.notEqual(checkStale.status, 0)
   assert.match(checkStale.stderr, /stale/i)
+
+  const badFlag = spawnSync(process.execPath, [scriptPath, '--chek'], { cwd: root, encoding: 'utf8' })
+  assert.notEqual(badFlag.status, 0)
+  assert.match(badFlag.stderr, /不支持的参数/)
+  assert.equal(await readFile(manifestPath, 'utf8'), '{}\n')
 }))
 
 test('checkVerifySkills rejects missing or misspelled invoked scripts without false-positiving business repo scripts', async () => fixture(async (_temp, root) => {
@@ -1887,6 +1892,7 @@ test('startCommand --no-pull skips git pull when origin is ahead and CLI rejects
   const mainRepo = path.join(temp, 'main')
   const peerRepo = path.join(temp, 'peer')
   const workspaceScriptPath = fileURLToPath(new URL('./workspace.mjs', import.meta.url))
+  const cliArgsScriptPath = fileURLToPath(new URL('./cli-args.mjs', import.meta.url))
   const harnessConfigPath = fileURLToPath(new URL('../harness/config.mjs', import.meta.url))
   const harnessRolesPath = fileURLToPath(new URL('../harness/roles.json', import.meta.url))
 
@@ -1896,6 +1902,7 @@ test('startCommand --no-pull skips git pull when origin is ahead and CLI rejects
   await mkdir(path.join(seedRepo, 'scripts'), { recursive: true })
   await mkdir(path.join(seedRepo, 'harness'), { recursive: true })
   await copyFile(workspaceScriptPath, path.join(seedRepo, 'scripts/workspace.mjs'))
+  await copyFile(cliArgsScriptPath, path.join(seedRepo, 'scripts/cli-args.mjs'))
   await copyFile(harnessConfigPath, path.join(seedRepo, 'harness/config.mjs'))
   await copyFile(harnessRolesPath, path.join(seedRepo, 'harness/roles.json'))
   await writeFile(path.join(seedRepo, 'README.md'), '# Space\n')
@@ -1946,4 +1953,49 @@ test('startCommand --no-pull skips git pull when origin is ahead and CLI rejects
   assert.match(pullLogs.join('\n'), /已同步远端/)
   assert.notEqual(git(['rev-parse', 'HEAD'], mainRepo).trim(), initialHead)
   assert.equal(existsSync(path.join(mainRepo, 'remote-new.md')), true)
+}))
+
+test('workspace CLI rejects misspelled flags, missing/flag-swallowed values, and empty --projects before mutating files', async () => fixture(async (_temp, root) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
+  for (const dir of ['scripts', 'harness/tasks', 'code']) {
+    await mkdir(path.join(root, dir), { recursive: true })
+  }
+  for (const file of ['scripts/workspace.mjs', 'scripts/cli-args.mjs', 'harness/config.mjs', 'harness/roles.json']) {
+    await copyFile(new URL(`../${file}`, import.meta.url), path.join(root, file))
+  }
+  await writeFile(path.join(root, 'code/projects.example.json'), JSON.stringify(config([{ id: 'web', name: 'Web', path: '../web', repo: 'https://example.com/web.git' }])))
+  const taskPath = path.join(root, 'harness/tasks/2026-12-08-demo.md')
+  await writeFile(taskPath, '# 任务：演示\n\n## 待办\n- [x] 完成\n')
+  git(['init', '-q'], root)
+  git(['add', '.'], root)
+  git(['commit', '-qm', 'init'], root)
+
+  const cli = path.join(root, 'scripts/workspace.mjs')
+  for (const args of [
+    ['archive', '2026-12-08-demo.md', '--dryrun'],
+    ['archive', '2026-12-08-demo.md', '--months=2026-12'],
+    ['archive', '2026-12-08-demo.md', '-n'],
+    ['start', '--dir'],
+    ['add', '../repo', '--note', '--no-clone'],
+    ['add', '../repo', '--noclone'],
+    ['clone', '--projects='],
+    ['clone', '--project', 'web'],
+    ['init', '--projects', 'web'],
+    ['hooks', '--dir'],
+    ['discover', '--skill'],
+    ['check', '--dry-run'],
+  ]) {
+    const res = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' })
+    assert.notEqual(res.status, 0, `expected non-zero exit for ${args.join(' ')}`)
+    assert.match(res.stderr, /不支持|需要参数值/)
+    assert.equal(existsSync(taskPath), true, `task card must not be moved on rejected args: ${args.join(' ')}`)
+  }
+
+  const helpArchive = spawnSync(process.execPath, [cli, 'archive', '2026-12-08-demo.md', '--help'], { cwd: root, encoding: 'utf8' })
+  assert.equal(helpArchive.status, 0, helpArchive.stderr)
+  assert.match(helpArchive.stdout, /task:archive/)
+  assert.equal(existsSync(taskPath), true)
 }))

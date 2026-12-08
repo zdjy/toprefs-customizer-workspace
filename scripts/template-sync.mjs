@@ -4,6 +4,7 @@ import { readdir, readFile, writeFile, mkdir, cp, lstat } from 'node:fs/promises
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 export const VERSION_FILE = '.template-version.json'
@@ -364,46 +365,29 @@ export async function pullCommand(workspaceRoot, target, options = {}) {
 const USAGE = '用法：node scripts/template-sync.mjs init --repo <地址> --base <tag> | check [--repo <地址>] | pull --to <tag> [--repo <地址>] [--dry-run] [--root <目录>]'
 
 const COMMAND_FLAG_SPECS = {
-  init: { valueFlags: new Set(['repo', 'base', 'root']), boolFlags: new Set() },
-  check: { valueFlags: new Set(['repo', 'root']), boolFlags: new Set() },
-  pull: { valueFlags: new Set(['to', 'version', 'repo', 'root']), boolFlags: new Set(['dry-run']) },
+  init: { valueFlags: ['repo', 'base', 'root'], boolFlags: [], positionals: 'none', allowHelp: false },
+  check: { valueFlags: ['repo', 'root'], boolFlags: [], positionals: 'none', allowHelp: false },
+  pull: { valueFlags: ['to', 'version', 'repo', 'root'], boolFlags: ['dry-run'], positionals: 'none', allowHelp: false },
 }
 
 export function parseTemplateCliArgs(argv) {
   const [command, ...rest] = argv
   const spec = COMMAND_FLAG_SPECS[command]
   if (!spec) throw new Error(USAGE)
-
-  const flags = Object.create(null)
-  for (let index = 0; index < rest.length; index++) {
-    const arg = rest[index]
-    if (!arg.startsWith('--')) throw new Error(`不支持的位置参数：${arg}；${USAGE}`)
-    const eqIndex = arg.indexOf('=')
-    const rawName = (eqIndex === -1 ? arg : arg.slice(0, eqIndex)).slice(2)
-    if (!rawName) throw new Error(`不支持的参数：${arg}`)
-
-    if (spec.boolFlags.has(rawName)) {
-      if (eqIndex !== -1) throw new Error(`布尔参数 --${rawName} 不接受等号赋值`)
-      flags[rawName] = true
-      continue
-    }
-    if (!spec.valueFlags.has(rawName)) {
-      throw new Error(`命令 ${command} 不支持的参数：--${rawName}`)
-    }
-    const value = eqIndex === -1 ? rest[++index] : arg.slice(eqIndex + 1)
-    if (!value || value.startsWith('--')) throw new Error(`--${rawName} 需要参数值`)
-    if (Object.hasOwn(flags, rawName) && flags[rawName] !== value) {
-      throw new Error(`参数 --${rawName} 重复且值不一致`)
-    }
-    flags[rawName] = value
-  }
-  if (command === 'pull' && flags.to && flags.version && flags.to !== flags.version) {
+  const parsed = parseStrictCliArgs(rest, { ...spec, label: `命令 ${command}`, usage: USAGE })
+  const out = { command, ...parsed.values }
+  if (parsed.bools['dry-run']) out['dry-run'] = true
+  if (command === 'pull' && out.to && out.version && out.to !== out.version) {
     throw new Error('不能同时传入不同的 --to 与 --version')
   }
-  return { command, ...flags }
+  return out
 }
 
 export async function runTemplateCli(argv, io = console, defaultRoot = root) {
+  if (argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
+    io.log(USAGE)
+    return
+  }
   const parsed = parseTemplateCliArgs(argv)
   const targetRoot = parsed.root ? path.resolve(parsed.root) : defaultRoot
   const { command } = parsed
@@ -454,6 +438,6 @@ export async function runTemplateCli(argv, io = console, defaultRoot = root) {
 
 export { TEMPLATE_SPEC, diffSnapshot, collectFiles, fetchSnapshot, report }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta.url)) {
   runTemplateCli(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1 })
 }

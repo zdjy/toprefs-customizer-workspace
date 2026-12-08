@@ -1,6 +1,14 @@
 #!/bin/sh
 # Start a disposable copy of the committed workspace runtime, with one synthetic document.
 set -eu
+if [ "$#" -eq 1 ] && { [ "$1" = "--help" ] || [ "$1" = "-h" ]; }; then
+  printf '用法：[VERIFY_PORT=5197] sh .agents/skills/verify-workspace/scripts/start.sh\n'
+  exit 0
+fi
+if [ "$#" -gt 0 ]; then
+  printf '不支持的参数：%s；端口请通过环境变量 VERIFY_PORT 指定\n用法：[VERIFY_PORT=5197] sh .agents/skills/verify-workspace/scripts/start.sh\n' "$*" >&2
+  exit 1
+fi
 cd "$(git rev-parse --show-toplevel)"
 revision=$(git rev-parse HEAD)
 run=$(mktemp -d "${TMPDIR:-/tmp}/verify-workspace.XXXXXXXX")

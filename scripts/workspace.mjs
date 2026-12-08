@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { constants, realpathSync } from 'node:fs'
+import { constants } from 'node:fs'
 import { access, chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 import {
@@ -1101,7 +1102,7 @@ export async function initConfig(workspaceRoot = root, io = null) {
 }
 
 function parseProjectFilter(filterRaw, knownIds) {
-  if (filterRaw == null || filterRaw === '') return null
+  if (filterRaw == null) return null
   const list = Array.isArray(filterRaw) ? filterRaw : String(filterRaw).split(',')
   const requested = [...new Set(list.map(item => String(item).trim()).filter(Boolean))]
   if (!requested.length) throw new Error('请指定至少一个工程 id（例如 --projects web,api）')
@@ -2983,108 +2984,161 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
   return { installed: true, hookPath }
 }
 
-function parseCliArgs(argv) {
-  const flags = new Set()
-  const positionals = []
-  let projects = null
-  const dirs = []
-  const named = {}
-  const valueFlags = new Set(['id', 'name', 'path', 'repo', 'branch', 'note', 'group', 'month'])
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === '--projects' || arg === '-p') { projects = argv[++i] ?? ''; continue }
-    if (arg.startsWith('--projects=')) { projects = arg.slice('--projects='.length); continue }
-    if (arg === '--dir' || arg === '-d') { if (argv[i + 1]) dirs.push(argv[++i]); continue }
-    if (arg.startsWith('--dir=')) { const val = arg.slice('--dir='.length); if (val) dirs.push(val); continue }
-    if (arg.startsWith('--')) {
-      const eqIdx = arg.indexOf('=')
-      if (eqIdx !== -1) {
-        const key = arg.slice(2, eqIdx)
-        if (valueFlags.has(key)) { named[key] = arg.slice(eqIdx + 1); continue }
-      } else {
-        const key = arg.slice(2)
-        if (valueFlags.has(key)) { named[key] = argv[++i] ?? ''; continue }
-      }
-      flags.add(arg)
-      continue
-    }
-    if (arg.startsWith('-')) { flags.add(arg); continue }
-    positionals.push(arg)
-  }
-  return { flags, positionals, projects, dirs, named }
+const WORKSPACE_USAGE = '用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--path <共享路径>] [--repo <地址>] [--branch <分支>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch] [--no-pull]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>'
+
+const WORKSPACE_CLI_SPECS = {
+  start: {
+    label: 'task:start',
+    usage: '用法：npm run task:start [-- --fetch] [--no-pull]',
+    boolFlags: ['fetch', 'no-pull'],
+    positionals: 'none',
+  },
+  archive: {
+    label: 'task:archive',
+    usage: '用法：npm run task:archive -- --list | <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]',
+    boolFlags: ['list', 'dry-run', 'partial'],
+    valueFlags: ['month'],
+    positionals: 'many',
+  },
+  debt: {
+    label: 'workspace:debt',
+    usage: '用法：npm run workspace:debt [-- --json]',
+    boolFlags: ['json'],
+    positionals: 'none',
+  },
+  add: {
+    label: 'workspace:add',
+    usage: '用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--path <共享路径>] [--repo <地址>] [--branch <分支>] [--group <分组>] [--note <备注>] [--no-clone]',
+    boolFlags: ['no-clone'],
+    valueFlags: ['id', 'name', 'path', 'repo', 'branch', 'note', 'group'],
+    positionals: 'optional',
+  },
+  hooks: {
+    label: 'workspace:hooks',
+    usage: '用法：npm run workspace:hooks [-- --dir <仓库路径>] [--remove] [--force]',
+    boolFlags: ['remove', 'force'],
+    repeatableFlags: ['dir'],
+    shortAliases: { d: 'dir' },
+    positionals: 'none',
+  },
+  discover: {
+    label: 'workspace:discover',
+    usage: '用法：npm run workspace:discover [-- --dir <目录>] [--skills] [--json]',
+    boolFlags: ['skills', 'json'],
+    repeatableFlags: ['dir'],
+    shortAliases: { d: 'dir' },
+    positionals: 'none',
+  },
+  role: {
+    label: 'workspace:role',
+    usage: '用法：npm run workspace:role -- <角色...>',
+    positionals: 'many',
+  },
+  clone: {
+    label: 'workspace:clone',
+    usage: '用法：npm run workspace:clone [-- --projects id1,id2]',
+    valueFlags: ['projects'],
+    shortAliases: { p: 'projects' },
+    positionals: 'none',
+  },
+  init: {
+    label: 'workspace:init',
+    usage: '用法：npm run workspace:init [-- --clone [--projects id1,id2]]',
+    boolFlags: ['clone'],
+    valueFlags: ['projects'],
+    shortAliases: { p: 'projects' },
+    positionals: 'none',
+  },
+  check: {
+    label: 'workspace:check',
+    usage: '用法：npm run workspace:check',
+    positionals: 'none',
+  },
+  'check-template': {
+    label: 'check:workspace',
+    usage: '用法：npm run check:workspace',
+    positionals: 'none',
+  },
 }
 
 async function main(command) {
-  const { flags, positionals, projects, dirs, named } = parseCliArgs(process.argv.slice(3))
+  if (command === '--help' || command === '-h') {
+    console.log(WORKSPACE_USAGE)
+    return
+  }
+  const spec = WORKSPACE_CLI_SPECS[command]
+  if (!spec) throw new Error(WORKSPACE_USAGE)
+  const parsed = parseStrictCliArgs(process.argv.slice(3), spec)
+  if (parsed.help) {
+    console.log(spec.usage)
+    return
+  }
+  const { bools, values, lists, positionals } = parsed
+
   if (command === 'start') {
-    const allowedStartFlags = new Set(['--fetch', '--no-pull'])
-    const unknownArgs = [
-      ...[...flags].filter(flag => !allowedStartFlags.has(flag)),
-      ...(projects !== null ? ['--projects'] : []),
-      ...(dirs.length ? ['--dir'] : []),
-      ...Object.keys(named).map(key => `--${key}`),
-      ...positionals,
-    ]
-    if (unknownArgs.length) {
-      throw new Error(`task:start 不支持的参数：${unknownArgs.join(', ')}（仅支持 --fetch 与 --no-pull）`)
-    }
     await startCommand(root, console, {
-      fetch: flags.has('--fetch'),
-      noPull: flags.has('--no-pull'),
+      fetch: Boolean(bools.fetch),
+      noPull: Boolean(bools['no-pull']),
     })
     return
   }
   if (command === 'archive') {
+    if (bools.list && (positionals.length || bools['dry-run'] || bools.partial || values.month !== undefined)) {
+      throw new Error(spec.usage)
+    }
     await archiveTaskCommand(root, positionals, {
-      list: flags.has('--list'),
-      dryRun: flags.has('--dry-run'),
-      partial: flags.has('--partial'),
-      month: named.month,
+      list: Boolean(bools.list),
+      dryRun: Boolean(bools['dry-run']),
+      partial: Boolean(bools.partial),
+      month: values.month,
     }, console)
     return
   }
   if (command === 'debt') {
-    await debtCommand(root, console, { json: flags.has('--json') })
+    await debtCommand(root, console, { json: Boolean(bools.json) })
     return
   }
   if (command === 'add') {
     await addProject(root, positionals[0] || '', {
-      ...named,
-      noClone: flags.has('--no-clone'),
+      ...values,
+      noClone: Boolean(bools['no-clone']),
     }, console)
     return
   }
   if (command === 'hooks') {
-    await installGitHooks(dirs[0] ? path.resolve(dirs[0]) : root, {
-      remove: flags.has('--remove'),
-      force: flags.has('--force'),
+    if (lists.dir.length > 1) throw new Error('workspace:hooks 只允许传入一个 --dir 目录')
+    await installGitHooks(lists.dir[0] ? path.resolve(lists.dir[0]) : root, {
+      remove: Boolean(bools.remove),
+      force: Boolean(bools.force),
     }, console)
     return
   }
   if (command === 'discover') {
-    if (flags.has('--skills')) {
-      await discoverPersonalSkills(root, { skillDirs: dirs, json: flags.has('--json') }, console)
+    if (bools.skills) {
+      await discoverPersonalSkills(root, { skillDirs: lists.dir, json: Boolean(bools.json) }, console)
     } else {
-      await discoverProjects(root, { dirs, json: flags.has('--json') }, console)
+      await discoverProjects(root, { dirs: lists.dir, json: Boolean(bools.json) }, console)
     }
     return
   }
   if (command === 'role') {
-    const selected = await selectRole(process.argv.slice(3))
+    const selected = await selectRole(positionals)
     console.log(`已选择 ${selected.join('、')}，可维护各角色目录的并集。`)
     return
   }
-  if (command === 'clone' || (command === 'init' && flags.has('--clone'))) {
-    const result = await cloneProjects(root, console, { projects })
+  if (command === 'clone' || (command === 'init' && bools.clone)) {
+    const result = await cloneProjects(root, console, { projects: values.projects ?? null })
     console.log(`仓库同步完成：新增克隆 ${result.cloned} 个，跳过 ${result.skipped} 个。`)
     return
   }
   if (command === 'init') {
+    if (values.projects !== undefined) {
+      throw new Error('workspace:init 不支持在未启用 --clone 时传入 --projects')
+    }
     const created = await initConfig(root, console)
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch] [--no-pull]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }
@@ -3108,9 +3162,6 @@ async function main(command) {
   const verifySuffix = verifyReport.checked ? `（已校验 ${verifyReport.checked} 个业务仓复验技能）` : ''
   console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用${verifySuffix}。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }
-const resolveEntrypoint = target => {
-  try { return realpathSync(target) } catch { return path.resolve(target) }
-}
-if (process.argv[1] && resolveEntrypoint(process.argv[1]) === resolveEntrypoint(fileURLToPath(import.meta.url))) {
+if (isCliEntrypoint(import.meta.url)) {
   main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1 })
 }

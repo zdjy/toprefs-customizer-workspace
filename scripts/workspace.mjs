@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { constants } from 'node:fs'
+import { constants, realpathSync } from 'node:fs'
 import { access, chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rmdir, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -2129,7 +2129,9 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
 
 export async function startCommand(workspaceRoot = root, io = console, options = {}) {
   const mainWorktree = await findMainWorktree(workspaceRoot)
-  if (mainWorktree) {
+  if (options.noPull) {
+    io.log('已跳过远端拉取（--no-pull 只读模式）。')
+  } else if (mainWorktree) {
     io.log(`当前为独立 Git Worktree（主工作树：${mainWorktree}），跳过 git pull --ff-only。`)
   } else {
     const pull = spawnSync('git', ['pull', '--ff-only'], { cwd: workspaceRoot, encoding: 'utf8' })
@@ -3015,7 +3017,21 @@ function parseCliArgs(argv) {
 async function main(command) {
   const { flags, positionals, projects, dirs, named } = parseCliArgs(process.argv.slice(3))
   if (command === 'start') {
-    await startCommand(root, console, { fetch: flags.has('--fetch') })
+    const allowedStartFlags = new Set(['--fetch', '--no-pull'])
+    const unknownArgs = [
+      ...[...flags].filter(flag => !allowedStartFlags.has(flag)),
+      ...(projects !== null ? ['--projects'] : []),
+      ...(dirs.length ? ['--dir'] : []),
+      ...Object.keys(named).map(key => `--${key}`),
+      ...positionals,
+    ]
+    if (unknownArgs.length) {
+      throw new Error(`task:start 不支持的参数：${unknownArgs.join(', ')}（仅支持 --fetch 与 --no-pull）`)
+    }
+    await startCommand(root, console, {
+      fetch: flags.has('--fetch'),
+      noPull: flags.has('--no-pull'),
+    })
     return
   }
   if (command === 'archive') {
@@ -3068,7 +3084,7 @@ async function main(command) {
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return
   }
-  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>')
+  if (!['check', 'check-template'].includes(command)) throw new Error('用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch] [--no-pull]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>')
   const template = command === 'check-template'
   let config, inheritedFrom = null
   try { config = JSON.parse(await readFile(path.join(root, `code/projects.${template ? 'example' : 'local'}.json`), 'utf8')) }
@@ -3092,6 +3108,9 @@ async function main(command) {
   const verifySuffix = verifyReport.checked ? `（已校验 ${verifyReport.checked} 个业务仓复验技能）` : ''
   console.log(`${template ? '模板结构' : '本地项目配置'}检查通过${inheritedFrom ? '（继承自主工作树配置）' : ''}，共 ${config.projects.length} 个代码引用${verifySuffix}。${!config.projects.length ? '尚未关联业务工程。' : ''}`)
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const resolveEntrypoint = target => {
+  try { return realpathSync(target) } catch { return path.resolve(target) }
+}
+if (process.argv[1] && resolveEntrypoint(process.argv[1]) === resolveEntrypoint(fileURLToPath(import.meta.url))) {
   main(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1 })
 }

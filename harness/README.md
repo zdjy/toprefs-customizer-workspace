@@ -51,7 +51,7 @@ npm run dev
 
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
-| 多人/跨仓开工巡检 | `npm run task:start` | 只读核查空间与业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
+| 多人/跨仓开工巡检 | `npm run task:start` | 快进同步本空间（加 `-- --no-pull` 纯只读跳过拉取），并只读核查业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
 | 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/` 并自动修正可确定的相对链接，或 `--list` 查看在办状态 |
 | 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话；回收前用 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动 |
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |

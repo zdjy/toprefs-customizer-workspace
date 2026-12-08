@@ -1876,3 +1876,74 @@ test('task:archive preflights read-only link-rewrite cards and rolls back mid-fl
   assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-25-rollback-dir/task.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
   assert.match(await readFile(path.join(root, 'harness/tasks/archive/2026-11/2026-11-25-rollback-dir/notes.md'), 'utf8'), /\[模板\]\(\.\.\/\.\.\/\.\.\/\.\.\/templates\/task\.md\)/)
 }))
+
+test('startCommand --no-pull skips git pull when origin is ahead and CLI rejects unknown start flags', async () => fixture(async (temp) => {
+  const git = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+  })
+  const originBare = path.join(temp, 'origin.git')
+  const seedRepo = path.join(temp, 'seed')
+  const mainRepo = path.join(temp, 'main')
+  const peerRepo = path.join(temp, 'peer')
+  const workspaceScriptPath = fileURLToPath(new URL('./workspace.mjs', import.meta.url))
+  const harnessConfigPath = fileURLToPath(new URL('../harness/config.mjs', import.meta.url))
+  const harnessRolesPath = fileURLToPath(new URL('../harness/roles.json', import.meta.url))
+
+  git(['init', '--bare', '-q', '-b', 'master', originBare], temp)
+  git(['clone', '-q', originBare, seedRepo], temp)
+  await mkdir(path.join(seedRepo, 'code'), { recursive: true })
+  await mkdir(path.join(seedRepo, 'scripts'), { recursive: true })
+  await mkdir(path.join(seedRepo, 'harness'), { recursive: true })
+  await copyFile(workspaceScriptPath, path.join(seedRepo, 'scripts/workspace.mjs'))
+  await copyFile(harnessConfigPath, path.join(seedRepo, 'harness/config.mjs'))
+  await copyFile(harnessRolesPath, path.join(seedRepo, 'harness/roles.json'))
+  await writeFile(path.join(seedRepo, 'README.md'), '# Space\n')
+  await writeFile(path.join(seedRepo, 'code/projects.example.json'), JSON.stringify(config([])))
+  git(['add', '.'], seedRepo)
+  git(['commit', '-qm', 'init'], seedRepo)
+  git(['push', '-q', 'origin', 'master'], seedRepo)
+
+  git(['clone', '-q', originBare, mainRepo], temp)
+  await writeFile(path.join(mainRepo, 'code/projects.local.json'), JSON.stringify({ ...config([]), role: undefined, roles: ['POM'] }))
+  const initialHead = git(['rev-parse', 'HEAD'], mainRepo).trim()
+
+  git(['clone', '-q', originBare, peerRepo], temp)
+  await writeFile(path.join(peerRepo, 'remote-new.md'), '远端新提交\n')
+  git(['add', 'remote-new.md'], peerRepo)
+  git(['commit', '-qm', 'ahead on origin'], peerRepo)
+  git(['push', '-q', 'origin', 'master'], peerRepo)
+
+  const noPullLogs = []
+  await startCommand(mainRepo, { log: line => noPullLogs.push(line) }, { noPull: true })
+  assert.match(noPullLogs.join('\n'), /--no-pull/)
+  assert.equal(git(['rev-parse', 'HEAD'], mainRepo).trim(), initialHead)
+  assert.equal(existsSync(path.join(mainRepo, 'remote-new.md')), false)
+
+  const mainCliPath = path.join(mainRepo, 'scripts/workspace.mjs')
+  const cliNoPull = spawnSync(process.execPath, [mainCliPath, 'start', '--no-pull'], {
+    cwd: mainRepo,
+    encoding: 'utf8',
+  })
+  assert.equal(cliNoPull.status, 0, cliNoPull.stderr)
+  assert.match(cliNoPull.stdout, /--no-pull/)
+  assert.equal(git(['rev-parse', 'HEAD'], mainRepo).trim(), initialHead)
+  assert.equal(existsSync(path.join(mainRepo, 'remote-new.md')), false)
+
+  for (const badArgs of [['start', '--no-pul'], ['start', 'extra']]) {
+    const badRes = spawnSync(process.execPath, [mainCliPath, ...badArgs], {
+      cwd: mainRepo,
+      encoding: 'utf8',
+    })
+    assert.notEqual(badRes.status, 0, `expected failure for ${badArgs.join(' ')}`)
+    assert.match(badRes.stderr, /task:start 不支持的参数/)
+    assert.equal(git(['rev-parse', 'HEAD'], mainRepo).trim(), initialHead)
+    assert.equal(existsSync(path.join(mainRepo, 'remote-new.md')), false)
+  }
+
+  const pullLogs = []
+  await startCommand(mainRepo, { log: line => pullLogs.push(line) })
+  assert.match(pullLogs.join('\n'), /已同步远端/)
+  assert.notEqual(git(['rev-parse', 'HEAD'], mainRepo).trim(), initialHead)
+  assert.equal(existsSync(path.join(mainRepo, 'remote-new.md')), true)
+}))

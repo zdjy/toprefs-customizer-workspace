@@ -278,24 +278,42 @@ try {
     const rows = section.split(/\r?\n/).filter(line => line.startsWith('|') && !/^\|\s*(规则\s*\||-)/.test(line))
     assert(rows.length > 0, '「规则与执行方式对照」表不能为空')
     let textOnly = 0
+    const missing = []
     for (const row of rows) {
       const cells = row.split('|').slice(1, -1).map(cell => cell.trim())
       assert.equal(cells.length, 3, `对照表每行须为 3 列：${row}`)
       if (cells[2].startsWith('仅文字')) textOnly++
       for (const [, name] of cells[2].matchAll(/npm run ([\w:-]+)/g)) {
-        assert(Object.hasOwn(scripts, name), `对照表引用了不存在的命令 npm run ${name}（${cells[0]}）`)
+        if (!Object.hasOwn(scripts, name)) {
+          missing.push(`对照表引用了不存在的命令 npm run ${name}（${cells[0]}）`)
+        }
       }
     }
+    assert.equal(missing.length, 0, missing.join('\n'))
     return { rows: rows.length, textOnly }
   }
   const packageScripts = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts ?? {}
   // In these entry guides bare npm run means this workspace; examples for other repos use npm --prefix.
-  function checkGuideCommands(file, raw, scripts) {
+  function collectGuideCommandErrors(file, raw, scripts) {
+    const errors = []
     for (const [index, line] of raw.split(/\r?\n/).entries()) {
       for (const [, name] of line.matchAll(/\bnpm[ \t]+run[ \t]+([a-zA-Z0-9@][\w.:/@-]*)/g)) {
-        assert(Object.hasOwn(scripts, name), `${file}:${index + 1}：不存在的本仓命令 npm run ${name}；修正文档，其他仓的命令用 npm --prefix <仓库路径> run 标明位置`)
+        if (!Object.hasOwn(scripts, name)) {
+          errors.push(`${file}:${index + 1}：不存在的本仓命令 npm run ${name}；修正文档，其他仓的命令用 npm --prefix <仓库路径> run 标明位置`)
+        }
       }
     }
+    return errors
+  }
+  function checkGuideCommands(file, raw, scripts) {
+    const errors = collectGuideCommandErrors(file, raw, scripts)
+    assert.equal(errors.length, 0, errors.join('\n'))
+  }
+  function checkAllGuideCommands(entries, scripts) {
+    const errors = entries.flatMap(([file, raw]) =>
+      collectGuideCommandErrors(file, prepareGuideCommandContent(file, raw), scripts),
+    )
+    assert.equal(errors.length, 0, errors.join('\n'))
   }
   const MANAGED_PROJECTS_BLOCK_RE = /<!-- BEGIN ai-workspace managed projects -->[\s\S]*?<!-- END ai-workspace managed projects -->/g
   function stripManagedProjectsKeepLines(raw) {
@@ -347,6 +365,20 @@ try {
     () => checkGuideCommands('AGENTS.md', prepareGuideCommandContent('AGENTS.md', `${agentsSampleHeader}npm run broken-script`), { check: '' }),
     /AGENTS\.md:5：不存在的本仓命令 npm run broken-script/,
   )
+  assert.throws(
+    () => checkAllGuideCommands([
+      ['AGENTS.md', 'npm run gone-a\n<!-- BEGIN ai-workspace managed projects -->\nnpm run ext-only\n<!-- END ai-workspace managed projects -->\n'],
+      ['README.md', 'ok\nnpm run gone-b\n'],
+      ['harness/README.md', 'npm run gone-a'],
+    ], { ok: '' }),
+    err => {
+      assert.match(err.message, /AGENTS\.md:1：不存在的本仓命令 npm run gone-a/)
+      assert.match(err.message, /README\.md:2：不存在的本仓命令 npm run gone-b/)
+      assert.match(err.message, /harness\/README\.md:1：不存在的本仓命令 npm run gone-a/)
+      assert.doesNotMatch(err.message, /ext-only/)
+      return true
+    },
+  )
   const syntheticSampleInput = {
     templateFiles: [SUBREPO_ENTRY_TEMPLATE, 'harness/templates/task.md', 'harness/templates/new-unlisted-guide.md'],
     skillFiles: ['.agents/skills/workspace-pm/references/visual-standard.md'],
@@ -389,13 +421,18 @@ try {
   } else {
     assert(!guideCommandFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
   }
-  for (const file of guideCommandFiles) {
-    checkGuideCommands(file, prepareGuideCommandContent(file, readFileSync(new URL(file, root), 'utf8')), packageScripts)
-  }
+  checkAllGuideCommands(
+    guideCommandFiles.map(file => [file, readFileSync(new URL(file, root), 'utf8')]),
+    packageScripts,
+  )
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)
   const sampleTable = '## 规则与执行方式对照\n\n| 规则 | 出处 | 执行方式 |\n| --- | --- | --- |\n'
   assert.throws(() => checkRuleEnforcerTable(`${sampleTable}| 示例 | 本表 | \`npm run not-a-script\` |\n`, packageScripts), /不存在的命令/)
+  assert.throws(
+    () => checkRuleEnforcerTable(`${sampleTable}| 示例A | 本表 | \`npm run gone-one\` |\n| 示例B | 本表 | \`npm run gone-two\` |\n`, packageScripts),
+    err => /npm run gone-one/.test(err.message) && /npm run gone-two/.test(err.message),
+  )
   assert.throws(() => checkRuleEnforcerTable('# 无对照表\n', packageScripts), /缺少/)
   assert.throws(() => checkRuleEnforcerTable(`${sampleTable}| 缺列 | 本表 |\n`, packageScripts), /3 列/)
   assert.deepEqual(checkRuleEnforcerTable(`${sampleTable}| 示例 | 本表 | 仅文字 |\n\n## 下一节\n| a | b | \`npm run nope\` |\n`, {}), { rows: 1, textOnly: 1 })

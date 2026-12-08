@@ -1151,7 +1151,7 @@
         ],
         "title": "知识空间发布手册",
         "topic": "知识空间发布",
-        "updated": "2026-11-12"
+        "updated": "2026-12-08"
       },
       "headings": [
         "影响摘要",
@@ -1160,7 +1160,7 @@
         "常见情况"
       ],
       "links": [],
-      "content_hash": "4a0f7f5cb4cb02d42b6c131c0589068daef0b57475b24d8039441406dc31174c"
+      "content_hash": "cf977d4c7ddc7da8fd8d4fbdb0be8aa0ba877a482a83899b2676568b41f2c247"
     },
     {
       "slug": "workspace-settings",

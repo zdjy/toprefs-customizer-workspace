@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { parseDocument } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
 import { BUILTIN_SKILLS } from './template-sync.mjs'
@@ -297,14 +297,82 @@ try {
       }
     }
   }
+  const MANAGED_PROJECTS_BLOCK_RE = /<!-- BEGIN ai-workspace managed projects -->[\s\S]*?<!-- END ai-workspace managed projects -->/g
+  function stripManagedProjectsKeepLines(raw) {
+    return raw.replace(MANAGED_PROJECTS_BLOCK_RE, block => block.replace(/[^\r\n]/g, ''))
+  }
+  function prepareGuideCommandContent(file, raw) {
+    return file === 'AGENTS.md' ? stripManagedProjectsKeepLines(raw) : raw
+  }
+  function listMarkdownFiles(relDir) {
+    const out = []
+    function walk(dir) {
+      const dirUrl = new URL(`${dir}/`, root)
+      if (!statSync(dirUrl, { throwIfNoEntry: false })?.isDirectory()) return
+      for (const entry of readdirSync(dirUrl, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+        if (entry.name.startsWith('.')) continue
+        const child = `${dir}/${entry.name}`
+        if (entry.isDirectory()) walk(child)
+        else if (entry.isFile() && /\.md$/i.test(entry.name)) out.push(child)
+      }
+    }
+    walk(relDir)
+    return out
+  }
+  const builtinTemplateGuides = [
+    'collaboration.md',
+    'decision.md',
+    'knowledge-answer-cases.md',
+    'mcp-recipes.md',
+    'prompt-recipes.md',
+    'requirement.md',
+    'spec-task.md',
+    'task.md',
+    'verification.md',
+  ].map(name => `harness/templates/${name}`)
+  function collectGuideCommandFiles({ isTemplateRepo }) {
+    return [
+      'AGENTS.md',
+      'README.md',
+      'code/README.md',
+      'harness/README.md',
+      'harness/tasks/README.md',
+      ...engineeringPaths,
+      'harness/rules/knowledge-governance.md',
+      ...builtinTemplateGuides,
+      ...BUILTIN_SKILLS.filter(name => !externalVendoredSkills.has(name)).flatMap(name => listMarkdownFiles(`.agents/skills/${name}`)),
+      ...(isTemplateRepo ? listMarkdownFiles('src/content') : []),
+    ]
+  }
   assert.throws(() => checkGuideCommands('指南', 'npm run check && npm run missing', { check: '' }), /指南:1.*npm run missing/)
   checkGuideCommands('指南', 'npm --prefix ../other run external', {})
-  const guideCommandFiles = [
-    'README.md',
-    'harness/README.md',
-    ...BUILTIN_SKILLS.filter(name => !externalVendoredSkills.has(name)).map(name => `.agents/skills/${name}/SKILL.md`),
-  ]
-  for (const file of guideCommandFiles) checkGuideCommands(file, readFileSync(new URL(file, root), 'utf8'), packageScripts)
+  const agentsSampleHeader = 'npm run check\n<!-- BEGIN ai-workspace managed projects -->\n- app: 改后跑 npm run external-only\n<!-- END ai-workspace managed projects -->\n'
+  checkGuideCommands('AGENTS.md', prepareGuideCommandContent('AGENTS.md', `${agentsSampleHeader}ok`), { check: '' })
+  assert.throws(
+    () => checkGuideCommands('AGENTS.md', prepareGuideCommandContent('AGENTS.md', `${agentsSampleHeader}npm run broken-script`), { check: '' }),
+    /AGENTS\.md:5：不存在的本仓命令 npm run broken-script/,
+  )
+  const templateGuideFiles = collectGuideCommandFiles({ isTemplateRepo: true })
+  const downstreamGuideFiles = collectGuideCommandFiles({ isTemplateRepo: false })
+  for (const files of [templateGuideFiles, downstreamGuideFiles]) {
+    for (const requiredFile of [
+      'AGENTS.md',
+      'code/README.md',
+      'harness/tasks/README.md',
+      'harness/rules/knowledge-governance.md',
+      '.agents/skills/workspace-pm/references/visual-standard.md',
+    ]) {
+      assert(files.includes(requiredFile), `命令扫描清单应包含 ${requiredFile}`)
+    }
+    assert(!files.includes('harness/templates/agent-entry.md'), '不应将业务子仓入口模板 agent-entry.md 纳入本仓命令校验')
+  }
+  assert(templateGuideFiles.includes('src/content/04-运维空间/02-知识空间发布手册.md'), '模板仓应校验 src/content/ 出厂操作文档')
+  assert(!downstreamGuideFiles.some(file => file.startsWith('src/content/')), '下游项目空间不应拿本仓 scripts 校验 src/content/')
+  const isTemplateRepo = !existsSync(new URL('.template-version.json', root))
+  const guideCommandFiles = collectGuideCommandFiles({ isTemplateRepo })
+  for (const file of guideCommandFiles) {
+    checkGuideCommands(file, prepareGuideCommandContent(file, readFileSync(new URL(file, root), 'utf8')), packageScripts)
+  }
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)
   const sampleTable = '## 规则与执行方式对照\n\n| 规则 | 出处 | 执行方式 |\n| --- | --- | --- |\n'

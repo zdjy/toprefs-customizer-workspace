@@ -120,7 +120,7 @@ npm run dev
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查本机工程引用路径、配置与业务仓复验技能结构 |
 
-根 `AGENTS.md`（受管工程块除外）、根 `README.md`、`code/README.md`、本页、`harness/tasks/README.md`、内置通用规则与模板、内置自研技能文档（及模板仓自身 `src/content/` 出厂文档）中直接给出的 `npm run` 命令及直调本仓脚本路径（`scripts/`、`.agents/skills/`、`tools/`），以及非 `src/content/` 受管指南中的仓内本地文件链接，由 `check:harness` 对照本仓脚本清单与磁盘真源一次全量检查。上述入口中提及业务工程专属命令请写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
+根 `AGENTS.md`（受管工程块除外）、根 `README.md`、`code/README.md`、本页、`harness/tasks/README.md`、内置通用规则与模板、内置自研技能文档（及模板仓自身 `src/content/` 出厂文档）中直接给出的 `npm run` 命令（含显式写出的本仓命令参数合法性与 `--` 透传分隔符）及直调本仓脚本路径（`scripts/`、`.agents/skills/`、`tools/`），以及非 `src/content/` 受管指南中的仓内本地文件链接，由 `check:harness` 对照本仓脚本清单、真实 CLI 参数规格与磁盘真源一次全量检查。上述入口中提及业务工程专属命令请写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
 
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
@@ -137,7 +137,7 @@ npm run dev
 | 未经用户要求不推送、不发布、不建远程单据 | 根 `AGENTS.md`「验证与完成」 | 仅文字 |
 | 技能 description 精简、流程技能写明何时不启用、重流程仅手动调用 | 本表 | `npm run check:harness` |
 | 根 `AGENTS.md` 扣除受管工程块后不超过 10 KB | 本表 | `npm run check:harness` |
-| 根入口、受管规则/模板/自研技能（及模板仓出厂正文）中的 `npm run` 命令、直调本仓脚本与受管指南仓内链接须真实存在 | 本页「验证入口」 | `npm run check:harness` |
+| 根入口、受管规则/模板/自研技能（及模板仓出厂正文）中的 `npm run` 命令（含显式本仓命令参数）、直调本仓脚本与受管指南仓内链接须真实存在且签名合法 | 本页「验证入口」 | `npm run check:harness` |
 | 文档元数据完整、同主题唯一 current、派生目录同步 | [知识治理规则](rules/knowledge-governance.md) | `npm run check:content` |
 | 孤儿文档、超期复核、标注块格式、来源字面量 | [knowledge-lint](../.agents/skills/knowledge-lint/SKILL.md) | `npm run knowledge:lint`（只报告） |
 | 项目空间不直改模板拥有的文件 | [learn-rule](../.agents/skills/learn-rule/SKILL.md) | `npm run template:check` |

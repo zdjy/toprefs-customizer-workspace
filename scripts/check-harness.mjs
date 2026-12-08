@@ -6,6 +6,7 @@ import { parseDocument } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
 import { BUILTIN_SKILLS } from './template-sync.mjs'
 import { parseStrictCliArgs } from './cli-args.mjs'
+import { collectGuideCommandArgErrors, createWorkspaceCommandContract } from './command-contract.mjs'
 import { createServer } from 'vite'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -420,11 +421,12 @@ try {
     const errors = collectGuideCommandErrors(file, raw, scripts)
     assert.equal(errors.length, 0, errors.join('\n'))
   }
-  function checkAllGuideCommands(entries, scripts, { existsFile = null, isTemplateRepo: templateMode = true, rootDir: baseDir = rootDir } = {}) {
+  function checkAllGuideCommands(entries, scripts, { existsFile = null, isTemplateRepo: templateMode = true, rootDir: baseDir = rootDir, commandContract = null } = {}) {
     const errors = entries.flatMap(([file, raw]) => {
       const prepared = prepareGuideCommandContent(file, raw)
       return [
         ...collectGuideCommandErrors(file, prepared, scripts),
+        ...(commandContract ? collectGuideCommandArgErrors(file, prepared, commandContract) : []),
         ...(existsFile ? collectGuideScriptErrors(file, prepared, existsFile) : []),
         ...(existsFile ? collectGuideLinkErrors(file, prepared, { isTemplateRepo: templateMode, rootDir: baseDir, existsFile }) : []),
       ]
@@ -560,11 +562,25 @@ try {
     ['harness/README.md', '运行 `python3 tools/lan-wizard` 与 `node scripts/ok.mjs`。\n[正文页](../src/content/01-renamed.md)'],
     ['harness/templates/collaboration.md', '---\nlifecycle: current\n---\n[授权](../../06-空间配置/02-连接与授权说明.md)'],
   ], { ok: '' }, { existsFile: hasSyntheticFile, isTemplateRepo: false })
+  const commandContract = createWorkspaceCommandContract({ rootDir })
+  assert.throws(
+    () => checkAllGuideCommands([
+      ['.agents/skills/workspace-pom/SKILL.md', '运行 `npm run task:start -- --no-pul`'],
+      ['README.md', '运行 `npm run task:start --no-pull`'],
+      ['AGENTS.md', '<!-- BEGIN ai-workspace managed projects -->\n`npm run task:start -- --bad-ext`\n<!-- END ai-workspace managed projects -->\n'],
+    ], packageScripts, { commandContract }),
+    err => {
+      assert.match(err.message, /workspace-pom\/SKILL\.md:1：本仓命令参数无效.*--no-pul/)
+      assert.match(err.message, /README\.md:1：本仓命令参数无效.*加 --/)
+      assert.doesNotMatch(err.message, /--bad-ext/)
+      return true
+    },
+  )
   const diskFileExists = rel => Boolean(statSync(path.resolve(rootDir, rel), { throwIfNoEntry: false })?.isFile())
   checkAllGuideCommands(
     guideCommandFiles.map(file => [file, readFileSync(new URL(file, root), 'utf8')]),
     packageScripts,
-    { existsFile: diskFileExists, isTemplateRepo, rootDir },
+    { existsFile: diskFileExists, isTemplateRepo, rootDir, commandContract },
   )
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)

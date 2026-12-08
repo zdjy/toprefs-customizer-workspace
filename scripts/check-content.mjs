@@ -457,14 +457,18 @@ export async function checkWorkspaceContent(root = defaultRoot, { forceFallback 
 
 const CHECK_CONTENT_USAGE = '用法：node scripts/check-content.mjs [--root <目录>]'
 
+export function validateCheckContentCliArgs(argv) {
+  return parseStrictCliArgs(argv, {
+    label: 'check:content',
+    usage: CHECK_CONTENT_USAGE,
+    valueFlags: ['root'],
+    positionals: 'none',
+  })
+}
+
 if (isCliEntrypoint(import.meta.url)) {
   Promise.resolve().then(() => {
-    const parsed = parseStrictCliArgs(process.argv.slice(2), {
-      label: 'check:content',
-      usage: CHECK_CONTENT_USAGE,
-      valueFlags: ['root'],
-      positionals: 'none',
-    })
+    const parsed = validateCheckContentCliArgs(process.argv.slice(2))
     if (parsed.help) {
       console.log(CHECK_CONTENT_USAGE)
       return

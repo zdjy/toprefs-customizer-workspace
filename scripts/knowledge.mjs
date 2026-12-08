@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
+import { isCliEntrypoint, isDocPlaceholderValue, parseStrictCliArgs } from './cli-args.mjs'
 
 let schema = null
 try {
@@ -907,34 +907,61 @@ query 筛选：--lifecycle current|planned|reference|archived|all
 lint 参数：--stale-days 天数（默认 90） --draft-days 天数（默认 30） --glossary-min-docs 篇数（默认 3） --today YYYY-MM-DD --json
 所有命令可用 --root <workspace> 指定目标目录。current 表示当前维护位置，不代表已审批。`
 
-const KNOWLEDGE_CLI_SPECS = {
+export const KNOWLEDGE_CLI_SPECS = {
   generate: { valueFlags: ['root'], positionals: 'none' },
   check: { valueFlags: ['root'], positionals: 'none' },
   lint: { boolFlags: ['json'], valueFlags: ['root', 'stale-days', 'draft-days', 'glossary-min-docs', 'today'], positionals: 'none' },
   query: { boolFlags: ['json'], valueFlags: ['root', 'lifecycle', 'status', 'kind', 'topic', 'owner', 'tag'], positionals: 'many', allowDoubleDashTerms: true },
 }
 
-export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
-  if (!args.length || args[0] === '--help' || args[0] === '-h') { io.log(help); return }
-  const [command, ...rest] = args
+export function validateKnowledgeCliArgs(args, { allowPlaceholders = false } = {}) {
+  if (!Array.isArray(args) || !args.length || (args.length === 1 && (args[0] === '--help' || args[0] === '-h'))) {
+    return { help: true, usage: help }
+  }
+  const [command, ...rest] = args.map(String)
   const spec = KNOWLEDGE_CLI_SPECS[command]
   if (!spec) throw new Error(`未知命令 ${command}；运行 node scripts/knowledge.mjs --help 查看用法`)
   const parsed = parseStrictCliArgs(rest, { ...spec, usage: help })
-  if (parsed.help) { io.log(help); return }
-  const options = { terms: parsed.positionals }
+  if (parsed.help) return { help: true, command, usage: help }
+
   const lintOptions = {}
-  const root = parsed.values.root ? path.resolve(parsed.values.root) : process.cwd()
-  const json = Boolean(parsed.bools.json)
+  const options = { terms: parsed.positionals }
+  const shouldCheckValue = val => !(allowPlaceholders && isDocPlaceholderValue(val))
+
   if (command === 'lint') {
-    if (parsed.values['stale-days'] !== undefined) lintOptions.staleDays = parseDaysOption('--stale-days', parsed.values['stale-days'])
-    if (parsed.values['draft-days'] !== undefined) lintOptions.draftDays = parseDaysOption('--draft-days', parsed.values['draft-days'])
-    if (parsed.values['glossary-min-docs'] !== undefined) lintOptions.glossaryMinDocs = parsePositiveIntOption('--glossary-min-docs', parsed.values['glossary-min-docs'])
-    if (parsed.values.today !== undefined) lintOptions.today = parsed.values.today
+    if (parsed.values['stale-days'] !== undefined && shouldCheckValue(parsed.values['stale-days'])) {
+      lintOptions.staleDays = parseDaysOption('--stale-days', parsed.values['stale-days'])
+    }
+    if (parsed.values['draft-days'] !== undefined && shouldCheckValue(parsed.values['draft-days'])) {
+      lintOptions.draftDays = parseDaysOption('--draft-days', parsed.values['draft-days'])
+    }
+    if (parsed.values['glossary-min-docs'] !== undefined && shouldCheckValue(parsed.values['glossary-min-docs'])) {
+      lintOptions.glossaryMinDocs = parsePositiveIntOption('--glossary-min-docs', parsed.values['glossary-min-docs'])
+    }
+    if (parsed.values.today !== undefined && shouldCheckValue(parsed.values.today)) {
+      if (!isKnowledgeDate(parsed.values.today)) throw new Error(`today 必须是有效的 YYYY-MM-DD 日期：${parsed.values.today}`)
+      lintOptions.today = parsed.values.today
+    }
   } else if (command === 'query') {
     for (const key of ['lifecycle', 'status', 'kind', 'topic', 'owner', 'tag']) {
       if (parsed.values[key] !== undefined) options[key] = parsed.values[key]
     }
+    if (options.lifecycle !== undefined && shouldCheckValue(options.lifecycle) && options.lifecycle !== 'all' && !KNOWLEDGE_LIFECYCLES.includes(options.lifecycle)) {
+      throw new Error(`未知 lifecycle：${options.lifecycle}`)
+    }
+    if (options.kind !== undefined && shouldCheckValue(options.kind) && !KNOWLEDGE_KINDS.includes(options.kind)) {
+      throw new Error(`未知 kind：${options.kind}`)
+    }
   }
+  return { help: false, command, parsed, options, lintOptions }
+}
+
+export async function runKnowledgeCli(args, io = console, { forceCatalogFallback = process.env.AI_WORKSPACE_NO_DEPS === '1', forceHeadless = false } = {}) {
+  const validated = validateKnowledgeCliArgs(args)
+  if (validated.help) { io.log(validated.usage); return }
+  const { command, parsed, options, lintOptions } = validated
+  const root = parsed.values.root ? path.resolve(parsed.values.root) : process.cwd()
+  const json = Boolean(parsed.bools.json)
   if (command === 'lint') {
     const { catalog, documents, warnings } = forceCatalogFallback
       ? await loadCatalogDocuments(root, { requireFresh: false })

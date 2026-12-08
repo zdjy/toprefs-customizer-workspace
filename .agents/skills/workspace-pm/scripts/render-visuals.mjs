@@ -1,18 +1,31 @@
+import { realpathSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 // Deterministic, offline ink-and-paper diagrams. JSON is the only editable fact source.
 const USAGE = 'Usage: node .agents/skills/workspace-pm/scripts/render-visuals.mjs <diagrams.json> <output-directory> [--check]'
-const rawArgs = process.argv.slice(2)
-if (rawArgs.length === 1 && (rawArgs[0] === '--help' || rawArgs[0] === '-h')) { console.log(USAGE); process.exit(0) }
-let checkOnly = false
-const positionalArgs = []
-for (const arg of rawArgs) {
-  if (arg === '--check') { checkOnly = true; continue }
-  if (arg.startsWith('-')) throw new Error(`Unsupported argument: ${arg} (${USAGE})`)
-  positionalArgs.push(arg)
+export function validateRenderVisualsCliArgs(rawArgs) {
+  const args = (Array.isArray(rawArgs) ? rawArgs : []).map(String)
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return { help: true, usage: USAGE, checkOnly: false, source: '', destination: '' }
+  let checkOnly = false
+  const positionalArgs = []
+  for (const arg of args) {
+    if (arg === '--check') { checkOnly = true; continue }
+    if (arg.startsWith('-')) throw new Error(`Unsupported argument: ${arg} (${USAGE})`)
+    if (!arg.trim()) throw new Error(`Empty positional argument (${USAGE})`)
+    positionalArgs.push(arg)
+  }
+  if (positionalArgs.length !== 2) throw new Error(USAGE)
+  return { help: false, usage: USAGE, checkOnly, source: positionalArgs[0], destination: positionalArgs[1] }
 }
-if (positionalArgs.length !== 2) throw new Error(USAGE)
-const [source, destination] = positionalArgs
+function isEntrypoint() {
+  if (!process.argv[1]) return false
+  const norm = target => { try { return realpathSync(target) } catch { return path.resolve(target) } }
+  return norm(process.argv[1]) === norm(fileURLToPath(import.meta.url))
+}
+if (isEntrypoint()) {
+const { help, usage, checkOnly, source, destination } = validateRenderVisualsCliArgs(process.argv.slice(2))
+if (help) { console.log(usage); process.exit(0) }
 const diagrams = JSON.parse(await fs.readFile(source, 'utf8'))
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))
 const palette = [ ['#e6edff','#395aa0'], ['#e5f2e9','#39765e'], ['#fff0bd','#92671f'], ['#f7e4ef','#975474'], ['#eee7fb','#73569f'], ['#ffeadb','#a96136'] ]
@@ -101,3 +114,4 @@ for(const d of diagrams){
  await output(path.join(destination,'sources',`${d.id}.html`),`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title><style>body{margin:0;background:${paper}}svg{display:block;width:100%;height:auto}</style>${svg}</html>\n`)
 }
 console.log(`${checkOnly?'Verified':'Rendered'} ${diagrams.length} colorful sketch SVG/HTML diagrams with matching semantic sources.`)
+}

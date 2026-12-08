@@ -4,7 +4,7 @@ import { access, chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, ren
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
+import { isCliEntrypoint, isDocPlaceholderValue, parseStrictCliArgs } from './cli-args.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 import {
@@ -2986,7 +2986,7 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
 
 const WORKSPACE_USAGE = '用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--path <共享路径>] [--repo <地址>] [--branch <分支>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch] [--no-pull]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>'
 
-const WORKSPACE_CLI_SPECS = {
+export const WORKSPACE_CLI_SPECS = {
   start: {
     label: 'task:start',
     usage: '用法：npm run task:start [-- --fetch] [--no-pull]',
@@ -3061,19 +3061,66 @@ const WORKSPACE_CLI_SPECS = {
   },
 }
 
-async function main(command) {
-  if (command === '--help' || command === '-h') {
-    console.log(WORKSPACE_USAGE)
-    return
+export function validateWorkspaceCliArgs(argv, { allowPlaceholders = false } = {}) {
+  if (!Array.isArray(argv) || !argv.length) {
+    throw new Error(WORKSPACE_USAGE)
+  }
+  const [command, ...rest] = argv.map(String)
+  if (argv.length === 1 && (command === '--help' || command === '-h')) {
+    return { help: true, usage: WORKSPACE_USAGE }
   }
   const spec = WORKSPACE_CLI_SPECS[command]
   if (!spec) throw new Error(WORKSPACE_USAGE)
-  const parsed = parseStrictCliArgs(process.argv.slice(3), spec)
+  const parsed = parseStrictCliArgs(rest, spec)
   if (parsed.help) {
-    console.log(spec.usage)
-    return
+    return { help: true, command, spec, usage: spec.usage }
   }
   const { bools, values, lists, positionals } = parsed
+  if (command === 'archive') {
+    if (bools.list && (positionals.length || bools['dry-run'] || bools.partial || values.month !== undefined)) {
+      throw new Error(spec.usage)
+    }
+    if (!bools.list && !positionals.length) {
+      throw new Error(spec.usage)
+    }
+    if (values.month !== undefined && !(allowPlaceholders && isDocPlaceholderValue(values.month))) {
+      if (!ARCHIVE_MONTH_RE.test(values.month)) {
+        throw new Error(`无效的归档月份：${values.month}（格式须为 YYYY-MM）`)
+      }
+    }
+  } else if (command === 'add') {
+    if (!String(positionals[0] || '').trim()) {
+      throw new Error('用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--branch <分支>] [--no-clone]')
+    }
+  } else if (command === 'hooks') {
+    if (lists.dir.length > 1) throw new Error('workspace:hooks 只允许传入一个 --dir 目录')
+  } else if (command === 'role') {
+    if (!positionals.length) {
+      throw new Error('请选择一个或多个角色：' + Object.keys(roles).join(', '))
+    }
+    if (!allowPlaceholders || positionals.some(item => !isDocPlaceholderValue(item))) {
+      const concrete = allowPlaceholders ? positionals.filter(item => !isDocPlaceholderValue(item)) : positionals
+      const selected = [...new Set(concrete.flatMap(item => item.toUpperCase().split(',')).filter(Boolean))]
+      if (!selected.length || selected.some(role => !Object.hasOwn(roles, role))) {
+        throw new Error('请选择一个或多个角色：' + Object.keys(roles).join(', '))
+      }
+    }
+  } else if (command === 'init') {
+    if (!bools.clone && values.projects !== undefined) {
+      throw new Error('workspace:init 不支持在未启用 --clone 时传入 --projects')
+    }
+  }
+  return { help: false, command, spec, ...parsed }
+}
+
+async function main(command) {
+  const validated = validateWorkspaceCliArgs(process.argv.slice(2))
+  if (validated.help) {
+    console.log(validated.usage)
+    return
+  }
+  const { command: resolvedCommand, bools, values, lists, positionals } = validated
+  command = resolvedCommand
 
   if (command === 'start') {
     await startCommand(root, console, {
@@ -3083,9 +3130,6 @@ async function main(command) {
     return
   }
   if (command === 'archive') {
-    if (bools.list && (positionals.length || bools['dry-run'] || bools.partial || values.month !== undefined)) {
-      throw new Error(spec.usage)
-    }
     await archiveTaskCommand(root, positionals, {
       list: Boolean(bools.list),
       dryRun: Boolean(bools['dry-run']),
@@ -3106,7 +3150,6 @@ async function main(command) {
     return
   }
   if (command === 'hooks') {
-    if (lists.dir.length > 1) throw new Error('workspace:hooks 只允许传入一个 --dir 目录')
     await installGitHooks(lists.dir[0] ? path.resolve(lists.dir[0]) : root, {
       remove: Boolean(bools.remove),
       force: Boolean(bools.force),
@@ -3132,9 +3175,6 @@ async function main(command) {
     return
   }
   if (command === 'init') {
-    if (values.projects !== undefined) {
-      throw new Error('workspace:init 不支持在未启用 --clone 时传入 --projects')
-    }
     const created = await initConfig(root, console)
     console.log(created ? '已创建 code/projects.local.json，请填写本地业务项目路径（需要缺失工程时再按工程 ID 拉取）。' : '本地配置已存在，保留个人路径与角色（已同步共享工程元信息、Agent 技能链接与多端跨仓配置）。')
     return

@@ -75,20 +75,27 @@ export async function checkMediaManifest(workspaceRoot = process.cwd()) {
 
 const MEDIA_USAGE = '用法：node scripts/media-dimensions.mjs [--check | --ensure]'
 
-async function main() {
-  const parsed = parseStrictCliArgs(process.argv.slice(2), {
+export function validateMediaCliArgs(argv) {
+  const parsed = parseStrictCliArgs(argv, {
     label: 'media-dimensions',
     usage: MEDIA_USAGE,
     boolFlags: ['check', 'ensure'],
     positionals: 'none',
   })
-  if (parsed.help) {
-    console.log(MEDIA_USAGE)
-    return
-  }
+  if (parsed.help) return { help: true, usage: MEDIA_USAGE }
   const check = Boolean(parsed.bools.check)
   const ensure = Boolean(parsed.bools.ensure)
   if (check && ensure) throw new Error('media-dimensions 不能同时传入 --check 与 --ensure')
+  return { help: false, check, ensure }
+}
+
+async function main() {
+  const validated = validateMediaCliArgs(process.argv.slice(2))
+  if (validated.help) {
+    console.log(validated.usage)
+    return
+  }
+  const { check, ensure } = validated
   if (check) {
     const { count } = await checkMediaManifest(process.cwd())
     console.log(`Verified intrinsic sizes for ${count} PNG/SVG assets.`)

@@ -2,6 +2,12 @@ import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const DOC_PLACEHOLDER_RE = /[<>[\]{}*]|^\.\.\.|…|YYYY|天数|篇数|角色|状态|类型|主题|负责人|标签|目录|路径|地址|分支|标识/
+
+export function isDocPlaceholderValue(value) {
+  return DOC_PLACEHOLDER_RE.test(String(value ?? '').trim())
+}
+
 export function isCliEntrypoint(importMetaUrl, argv1 = process.argv[1]) {
   if (!argv1) return false
   const resolveCanonical = target => {

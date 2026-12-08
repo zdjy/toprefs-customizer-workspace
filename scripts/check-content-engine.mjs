@@ -1,15 +1,22 @@
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { createServer } from 'vite'
-import { parseStrictCliArgs } from './cli-args.mjs'
+import { isCliEntrypoint, parseStrictCliArgs } from './cli-args.mjs'
 import { parseNavigationOrder, serializeNavigationOrder, MAX_NAVIGATION_BYTES } from './navigation-order.mjs'
+
 const CHECK_ENGINE_USAGE = '用法：npm run check:engine'
-if (parseStrictCliArgs(process.argv.slice(2), { label: 'check:engine', usage: CHECK_ENGINE_USAGE, positionals: 'none' }).help) {
-  console.log(CHECK_ENGINE_USAGE)
-  process.exit(0)
+
+export function validateCheckEngineCliArgs(argv) {
+  return parseStrictCliArgs(argv, { label: 'check:engine', usage: CHECK_ENGINE_USAGE, positionals: 'none' })
 }
-const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } })
+
+async function main() {
+  if (validateCheckEngineCliArgs(process.argv.slice(2)).help) {
+    console.log(CHECK_ENGINE_USAGE)
+    return
+  }
+  const { createServer } = await import('vite')
+  const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } })
 try {
   const { site } = await server.ssrLoadModule('/src/site.config.ts')
   for (const field of ['logo', 'hero']) {
@@ -277,3 +284,8 @@ try {
   assert(buildKnowledge({}, ['目录/空子目录']).navigation[0].children[0].children, '空目录也应进入文档树')
   console.log(`已验证 ${docs.length} 篇文档：唯一链接、目录层级、导航稳定排序、内部链接、中文标题与安全渲染。`)
 } finally { await server.close() }
+}
+
+if (isCliEntrypoint(import.meta.url)) {
+  main().catch(error => { console.error(error?.message || error); process.exitCode = 1 })
+}

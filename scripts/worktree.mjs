@@ -485,7 +485,7 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
 
 const WORKTREE_USAGE = '用法：node scripts/worktree.mjs isolate <标识> [--projects id1,id2] [--base <分支>] | create <标识> [--projects id1,id2] [--base <分支>] | list | remove <标识>'
 
-const WORKTREE_CLI_SPECS = {
+export const WORKTREE_CLI_SPECS = {
   create: {
     label: 'worktree:create',
     usage: '用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]',
@@ -512,24 +512,36 @@ const WORKTREE_CLI_SPECS = {
   },
 }
 
-async function main() {
-  const [subcommand, ...rest] = process.argv.slice(2)
-  if (subcommand === '--help' || subcommand === '-h') {
-    console.log(WORKTREE_USAGE)
-    return
+export function validateWorktreeCliArgs(argv) {
+  if (!Array.isArray(argv) || !argv.length) {
+    throw new Error(WORKTREE_USAGE)
+  }
+  const [subcommand, ...rest] = argv.map(String)
+  if (argv.length === 1 && (subcommand === '--help' || subcommand === '-h')) {
+    return { help: true, usage: WORKTREE_USAGE }
   }
   const spec = WORKTREE_CLI_SPECS[subcommand]
   if (!spec) throw new Error(WORKTREE_USAGE)
   const parsed = parseStrictCliArgs(rest, spec)
   if (parsed.help) {
-    console.log(spec.usage)
+    return { help: true, subcommand, spec, usage: spec.usage }
+  }
+  if ((subcommand === 'create' || subcommand === 'remove') && !String(parsed.positionals[0] || '').trim()) {
+    throw new Error(spec.usage)
+  }
+  return { help: false, subcommand, spec, ...parsed }
+}
+
+async function main() {
+  const validated = validateWorktreeCliArgs(process.argv.slice(2))
+  if (validated.help) {
+    console.log(validated.usage)
     return
   }
-  const { values, positionals } = parsed
+  const { subcommand, values, positionals } = validated
   const projects = values.projects ?? null
   const base = values.base ?? null
   if (subcommand === 'create') {
-    if (!positionals[0]) throw new Error('用法：npm run workspace:worktree -- create <任务标识> [--projects id1,id2] [--base <分支>]')
     await createSuite(positionals[0], { projects, base })
     return
   }
@@ -541,7 +553,6 @@ async function main() {
     await listSuites()
     return
   }
-  if (!positionals[0]) throw new Error('用法：npm run workspace:worktree -- remove <任务标识>')
   await removeSuite(positionals[0])
 }
 

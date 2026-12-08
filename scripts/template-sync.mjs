@@ -383,17 +383,30 @@ export function parseTemplateCliArgs(argv) {
   return out
 }
 
+export function validateTemplateCliArgs(argv) {
+  if (Array.isArray(argv) && argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
+    return { help: true, usage: USAGE }
+  }
+  const parsed = parseTemplateCliArgs(Array.isArray(argv) ? argv : [])
+  if (parsed.command === 'init' && (!parsed.repo || !parsed.base)) {
+    throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
+  }
+  if (parsed.command === 'pull' && !(parsed.to || parsed.version)) {
+    throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>] [--dry-run]')
+  }
+  return { help: false, ...parsed }
+}
+
 export async function runTemplateCli(argv, io = console, defaultRoot = root) {
-  if (argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
-    io.log(USAGE)
+  const parsed = validateTemplateCliArgs(argv)
+  if (parsed.help) {
+    io.log(parsed.usage)
     return
   }
-  const parsed = parseTemplateCliArgs(argv)
   const targetRoot = parsed.root ? path.resolve(parsed.root) : defaultRoot
   const { command } = parsed
 
   if (command === 'init') {
-    if (!parsed.repo || !parsed.base) throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
     io.log(await initCommand(targetRoot, parsed.repo, parsed.base))
     return
   }

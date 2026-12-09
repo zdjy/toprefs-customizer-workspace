@@ -293,17 +293,44 @@ function expandDocArgVariants(rawTokens) {
   return { baseArgs, variants, hasOptional: optionalTokens.length > 0 }
 }
 
+const NODE_VALUE_FLAG_RE = /^(?:-[rC]|--(?:require|import|loader|env-file|env-file-if-exists|conditions|title|redirect-warnings))$/
+
+function resolveNodeScriptTokens(tokens) {
+  let scriptIdx = -1
+  for (let i = 1; i < tokens.length; i++) {
+    const tok = tokens[i]
+    if (tok.bracketed) return { kind: 'passthrough' }
+    if (tok.text === '--') { scriptIdx = i + 1; break }
+    if (/^(?:-[ecmp]|--eval|--print|--test(?:-[a-z-]+)?)$/.test(tok.text)) return { kind: 'passthrough' }
+    if (NODE_VALUE_FLAG_RE.test(tok.text)) {
+      i++
+      continue
+    }
+    if (tok.text.startsWith('-')) continue
+    scriptIdx = i
+    break
+  }
+  if (scriptIdx === -1 || scriptIdx >= tokens.length || tokens[scriptIdx].bracketed) return { kind: 'passthrough' }
+  return {
+    kind: 'resolved',
+    scriptRel: tokens[scriptIdx].text.replace(/^\.\//, ''),
+    presetArgs: tokens.slice(scriptIdx + 1).map(tok => tok.text),
+  }
+}
+
 function classifyPackageScript(rawCmd) {
   const segments = splitShellCommands(rawCmd).map(s => s.trim()).filter(Boolean)
   if (segments.length !== 1) return { kind: 'composite', raw: rawCmd }
   const tokens = stripLeadingCommandWrappers(tokenizeShellSegment(segments[0]))
   if (tokens.length >= 2 && tokens[0].text === 'node') {
-    const scriptRel = tokens[1].text.replace(/^\.\//, '')
-    if (SCRIPT_VALIDATORS.has(scriptRel)) {
-      return {
-        kind: 'node-script',
-        scriptRel,
-        presetArgs: tokens.slice(2).map(tok => tok.text),
+    const resolved = resolveNodeScriptTokens(tokens)
+    if (resolved.kind === 'resolved') {
+      const { scriptRel, presetArgs } = resolved
+      if (SCRIPT_VALIDATORS.has(scriptRel)) {
+        return { kind: 'node-script', scriptRel, presetArgs }
+      }
+      if (scriptRel.startsWith('scripts/')) {
+        return { kind: 'unregistered-node-script', scriptRel, raw: rawCmd }
       }
     }
   }
@@ -314,9 +341,20 @@ export function createWorkspaceCommandContract({ rootDir = defaultRoot, packageJ
   const pkg = packageJson ?? JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8'))
   const scripts = pkg?.scripts && typeof pkg.scripts === 'object' ? pkg.scripts : {}
   const npmScripts = new Map()
+  const unregistered = []
   for (const [name, cmd] of Object.entries(scripts)) {
     if (typeof cmd !== 'string') continue
-    npmScripts.set(name, classifyPackageScript(cmd))
+    const classified = classifyPackageScript(cmd)
+    if (classified.kind === 'unregistered-node-script') {
+      unregistered.push(`npm run ${name} -> ${classified.scriptRel}`)
+      continue
+    }
+    npmScripts.set(name, classified)
+  }
+  if (unregistered.length) {
+    throw new Error(
+      `package.json 中以下自有 scripts/ 命令未在 scripts/command-contract.mjs 的 SCRIPT_VALIDATORS 登记参数校验器：\n${unregistered.join('\n')}`,
+    )
   }
   return { npmScripts, scriptValidators: SCRIPT_VALIDATORS }
 }

@@ -22,6 +22,46 @@ test('createWorkspaceCommandContract classifies package.json scripts into node-s
   assert.equal(contract.npmScripts.get('test:harness')?.kind, 'passthrough')
 })
 
+test('createWorkspaceCommandContract fails closed on unregistered scripts/* and handles node runtime flags', () => {
+  assert.throws(
+    () => createWorkspaceCommandContract({
+      packageJson: {
+        scripts: {
+          'demo:new': 'node scripts/demo-new.mjs',
+          'demo:flagged': 'node --no-warnings scripts/demo-flagged.mjs --json',
+        },
+      },
+    }),
+    err => /demo:new -> scripts\/demo-new\.mjs/.test(err.message)
+      && /demo:flagged -> scripts\/demo-flagged\.mjs/.test(err.message)
+      && /SCRIPT_VALIDATORS/.test(err.message),
+  )
+
+  const contract = createWorkspaceCommandContract({
+    packageJson: {
+      scripts: {
+        'demo:warn': 'node --no-warnings scripts/workspace.mjs start',
+        'demo:env': 'node --env-file .env scripts/workspace.mjs debt',
+        'demo:test': 'node --test scripts/cli-args.test.mjs',
+        'demo:vite': 'vite --port 5173',
+        'demo:tool': 'node tools/custom.mjs',
+      },
+    },
+  })
+  assert.equal(contract.npmScripts.get('demo:warn')?.kind, 'node-script')
+  assert.deepEqual(contract.npmScripts.get('demo:warn')?.presetArgs, ['start'])
+  assert.equal(contract.npmScripts.get('demo:env')?.kind, 'node-script')
+  assert.deepEqual(contract.npmScripts.get('demo:env')?.presetArgs, ['debt'])
+  assert.equal(contract.npmScripts.get('demo:test')?.kind, 'passthrough')
+  assert.equal(contract.npmScripts.get('demo:vite')?.kind, 'passthrough')
+  assert.equal(contract.npmScripts.get('demo:tool')?.kind, 'passthrough')
+
+  const badErrors = collectGuideCommandArgErrors('doc.md', '运行 `npm run demo:warn -- --no-pul`。', contract)
+  assert.equal(badErrors.length, 1)
+  assert.match(badErrors[0], /doc\.md:1.*--no-pul/)
+  assert.deepEqual(collectGuideCommandArgErrors('doc.md', '运行 `npm run demo:tool -- --any-flag` 与 `npm run demo:vite -- --port 5174`。', contract), [])
+})
+
 test('collectGuideCommandArgErrors accepts valid commands, placeholders, optional bracket variants, and inline bare mentions', () => {
   const contract = createWorkspaceCommandContract({ rootDir })
   const validDoc = [

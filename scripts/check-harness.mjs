@@ -6,7 +6,7 @@ import { parseDocument } from 'yaml'
 import { roleDefinitions } from '../harness/config.mjs'
 import { BUILTIN_SKILLS } from './template-sync.mjs'
 import { parseStrictCliArgs } from './cli-args.mjs'
-import { collectGuideCommandArgErrors, createWorkspaceCommandContract } from './command-contract.mjs'
+import { collectCliHelpContractErrors, collectGuideCommandArgErrors, createWorkspaceCommandContract } from './command-contract.mjs'
 import { createServer } from 'vite'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -581,6 +581,20 @@ try {
     guideCommandFiles.map(file => [file, readFileSync(new URL(file, root), 'utf8')]),
     packageScripts,
     { existsFile: diskFileExists, isTemplateRepo, rootDir, commandContract },
+  )
+  const helpErrors = collectCliHelpContractErrors(commandContract, { rootDir })
+  assert.equal(helpErrors.length, 0, helpErrors.join('\n'))
+  assert.throws(
+    () => {
+      const broken = {
+        ...commandContract,
+        npmScripts: new Map([['demo:broken', { kind: 'node-script', scriptRel: 'scripts/demo-broken.mjs', presetArgs: [] }]]),
+        scriptValidators: new Map([['scripts/demo-broken.mjs', () => ({ help: true, usage: '用法：npm run demo:broken [-- --a] [--b]' })]]),
+      }
+      const errs = collectCliHelpContractErrors(broken, { includeScriptValidators: false })
+      assert.equal(errs.length, 0, errs.join('\n'))
+    },
+    /demo:broken.*加 --/,
   )
   const ruleTable = checkRuleEnforcerTable(readFileSync(new URL('harness/README.md', root), 'utf8'), packageScripts)
   console.log(`规则与执行方式对照：${ruleTable.rows} 条，其中 ${ruleTable.textOnly} 条仅靠文字约束（优先升级为检查）。`)

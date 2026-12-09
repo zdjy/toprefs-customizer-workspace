@@ -483,7 +483,13 @@ export async function removeSuite(slugInput, workspaceRoot = root, io = console)
   io.log(`已安全移除并发分身套件 [${slug}]（Git 分支 ${manifest.branch} 已保留）。`)
 }
 
-const WORKTREE_USAGE = '用法：node scripts/worktree.mjs isolate <标识> [--projects id1,id2] [--base <分支>] | create <标识> [--projects id1,id2] [--base <分支>] | list | remove <标识>'
+const WORKTREE_USAGE = [
+  '用法：',
+  '  node scripts/worktree.mjs isolate [任务标识] [--projects id1,id2] [--base <分支>]',
+  '  node scripts/worktree.mjs create <任务标识> [--projects id1,id2] [--base <分支>]',
+  '  node scripts/worktree.mjs list',
+  '  node scripts/worktree.mjs remove <任务标识>',
+].join('\n')
 
 export const WORKTREE_CLI_SPECS = {
   create: {

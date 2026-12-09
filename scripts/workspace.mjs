@@ -1876,7 +1876,7 @@ export async function archiveTaskCommand(workspaceRoot = root, targets = [], opt
   }
 
   if (!Array.isArray(targets) || targets.length === 0) {
-    throw new Error('用法：npm run task:archive -- --list | <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]')
+    throw new Error(WORKSPACE_CLI_SPECS.archive.usage)
   }
 
   const tasksDir = path.join(workspaceRoot, 'harness/tasks')
@@ -2608,7 +2608,7 @@ function uniquePortablePath(basePortable, id, takenPaths) {
 export async function addProject(workspaceRoot = root, targetInput = '', options = {}, io = console) {
   const target = String(targetInput || '').trim()
   if (!target) {
-    throw new Error('用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--branch <分支>] [--no-clone]')
+    throw new Error(WORKSPACE_CLI_SPECS.add.usage)
   }
   const initDetails = await initConfigWithDetails(workspaceRoot)
   const examplePath = path.join(workspaceRoot, 'code/projects.example.json')
@@ -2984,18 +2984,32 @@ export async function installGitHooks(workspaceRoot = root, options = {}, io = c
   return { installed: true, hookPath }
 }
 
-const WORKSPACE_USAGE = '用法：node scripts/workspace.mjs init [--clone [--projects id1,id2]]|add <路径或Git地址> [--id <id>] [--name <名称>] [--path <共享路径>] [--repo <地址>] [--branch <分支>] [--group <分组>] [--note <备注>] [--no-clone]|clone [--projects id1,id2]|discover [--dir <目录>] [--skills] [--json]|hooks [--dir <仓库路径>] [--remove] [--force]|start [--fetch] [--no-pull]|archive [--list|<任务...> [--partial] [--dry-run] [--month YYYY-MM]]|debt [--json]|check|check-template|role <角色...>'
+const WORKSPACE_USAGE = [
+  '用法：',
+  '  node scripts/workspace.mjs init [--clone [--projects id1,id2]]',
+  '  node scripts/workspace.mjs add <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--path <共享路径>] [--repo <地址>] [--branch <分支>] [--group <分组>] [--note <备注>] [--no-clone]',
+  '  node scripts/workspace.mjs clone [--projects id1,id2]',
+  '  node scripts/workspace.mjs discover [--dir <目录>] [--skills] [--json]',
+  '  node scripts/workspace.mjs hooks [--dir <仓库路径>] [--remove] [--force]',
+  '  node scripts/workspace.mjs start [--fetch] [--no-pull]',
+  '  node scripts/workspace.mjs archive --list',
+  '  node scripts/workspace.mjs archive <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]',
+  '  node scripts/workspace.mjs debt [--json]',
+  '  node scripts/workspace.mjs check',
+  '  node scripts/workspace.mjs check-template',
+  '  node scripts/workspace.mjs role <角色...>',
+].join('\n')
 
 export const WORKSPACE_CLI_SPECS = {
   start: {
     label: 'task:start',
-    usage: '用法：npm run task:start [-- --fetch] [--no-pull]',
+    usage: '用法：npm run task:start [-- [--fetch] [--no-pull]]',
     boolFlags: ['fetch', 'no-pull'],
     positionals: 'none',
   },
   archive: {
     label: 'task:archive',
-    usage: '用法：npm run task:archive -- --list | <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]',
+    usage: '用法：npm run task:archive -- --list\n      npm run task:archive -- <任务文件或目录...> [--partial] [--dry-run] [--month YYYY-MM]',
     boolFlags: ['list', 'dry-run', 'partial'],
     valueFlags: ['month'],
     positionals: 'many',
@@ -3015,7 +3029,7 @@ export const WORKSPACE_CLI_SPECS = {
   },
   hooks: {
     label: 'workspace:hooks',
-    usage: '用法：npm run workspace:hooks [-- --dir <仓库路径>] [--remove] [--force]',
+    usage: '用法：npm run workspace:hooks [-- [--dir <仓库路径>] [--remove] [--force]]',
     boolFlags: ['remove', 'force'],
     repeatableFlags: ['dir'],
     shortAliases: { d: 'dir' },
@@ -3023,7 +3037,7 @@ export const WORKSPACE_CLI_SPECS = {
   },
   discover: {
     label: 'workspace:discover',
-    usage: '用法：npm run workspace:discover [-- --dir <目录>] [--skills] [--json]',
+    usage: '用法：npm run workspace:discover [-- [--dir <目录>] [--skills] [--json]]',
     boolFlags: ['skills', 'json'],
     repeatableFlags: ['dir'],
     shortAliases: { d: 'dir' },
@@ -3090,7 +3104,7 @@ export function validateWorkspaceCliArgs(argv, { allowPlaceholders = false } = {
     }
   } else if (command === 'add') {
     if (!String(positionals[0] || '').trim()) {
-      throw new Error('用法：npm run workspace:add -- <本地目录或Git远端地址> [--id <id>] [--name <名称>] [--group <分组>] [--note <备注>] [--branch <分支>] [--no-clone]')
+      throw new Error(spec.usage)
     }
   } else if (command === 'hooks') {
     if (lists.dir.length > 1) throw new Error('workspace:hooks 只允许传入一个 --dir 目录')

@@ -66,7 +66,7 @@ export function parseStrictCliArgs(argv, spec = {}) {
     }
 
     if (allowHelp && (arg === '--help' || arg === '-h')) {
-      return { help: true, bools, values, lists, positionals: [] }
+      return { help: true, usage, bools, values, lists, positionals: [] }
     }
 
     if (arg.startsWith('--')) {

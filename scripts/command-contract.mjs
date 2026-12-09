@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseStrictCliArgs } from './cli-args.mjs'
-import { validateWorkspaceCliArgs } from './workspace.mjs'
-import { validateWorktreeCliArgs } from './worktree.mjs'
+import { validateWorkspaceCliArgs, WORKSPACE_CLI_SPECS } from './workspace.mjs'
+import { validateWorktreeCliArgs, WORKTREE_CLI_SPECS } from './worktree.mjs'
 import { validateTemplateCliArgs } from './template-sync.mjs'
-import { validateKnowledgeCliArgs } from './knowledge.mjs'
+import { validateKnowledgeCliArgs, KNOWLEDGE_CLI_SPECS } from './knowledge.mjs'
 import { validateMediaCliArgs } from './media-dimensions.mjs'
 import { validateCheckContentCliArgs } from './check-content.mjs'
 import { validateCheckEngineCliArgs } from './check-content-engine.mjs'
@@ -20,9 +20,21 @@ const ENV_ASSIGN_RE = /^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s]*)$/
 const REDIRECT_TOKEN_RE = /^(?:\d*(?:>>?|<<?|<>)(?:&\d+|\S*)?|\d*>&\d+)$/
 const SCRIPT_PLACEHOLDER_RE = /[<>$*?{}\[\]]|\.\.\.|…/
 
-function validateVerifyStartShArgs(argv) {
+const DEFAULT_VERIFY_START_USAGE = '用法：[VERIFY_PORT=5197] sh .agents/skills/verify-workspace/scripts/start.sh'
+
+function readVerifyStartUsage(rootDir = defaultRoot) {
+  const scriptPath = path.join(rootDir, '.agents/skills/verify-workspace/scripts/start.sh')
+  if (!existsSync(scriptPath)) return DEFAULT_VERIFY_START_USAGE
+  const raw = readFileSync(scriptPath, 'utf8')
+  const match = raw.match(/printf\s+'(用法：[^'\r\n]+?)(?:\\n)?'/)
+  return match ? match[1] : DEFAULT_VERIFY_START_USAGE
+}
+
+function validateVerifyStartShArgs(argv, { rootDir = defaultRoot } = {}) {
   const args = (Array.isArray(argv) ? argv : []).map(String)
-  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return { help: true }
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
+    return { help: true, usage: readVerifyStartUsage(rootDir) }
+  }
   if (args.length > 0) {
     throw new Error(`verify-workspace/scripts/start.sh 不支持的参数：${args[0]}；端口请通过环境变量 VERIFY_PORT 指定`)
   }
@@ -44,7 +56,7 @@ const SCRIPT_VALIDATORS = new Map([
   })],
   ['.agents/skills/workspace-pm-prototype/scripts/build-prototype.mjs', argv => validateBuildPrototypeCliArgs(argv)],
   ['.agents/skills/workspace-pm/scripts/render-visuals.mjs', argv => validateRenderVisualsCliArgs(argv)],
-  ['.agents/skills/verify-workspace/scripts/start.sh', argv => validateVerifyStartShArgs(argv)],
+  ['.agents/skills/verify-workspace/scripts/start.sh', (argv, opts) => validateVerifyStartShArgs(argv, opts)],
 ])
 
 function unquoteToken(raw) {
@@ -227,7 +239,11 @@ function stripLeadingCommandWrappers(tokens) {
   let idx = 0
   while (idx < tokens.length) {
     const tok = tokens[idx]
-    if (tok.bracketed) break
+    if (tok.bracketed) {
+      const inner = tok.text.slice(1, -1).trim()
+      if (ENV_ASSIGN_RE.test(inner)) { idx++; continue }
+      break
+    }
     if (ENV_ASSIGN_RE.test(tok.raw)) { idx++; continue }
     if (WRAPPER_RE.test(tok.text)) {
       idx++
@@ -261,8 +277,10 @@ function expandOptionalBracketToken(token) {
     const branchTokens = tokenizeShellSegment(branch)
     if (!branchTokens.length) continue
     const base = branchTokens.filter(item => !item.bracketed).map(item => item.text)
-    if (base.length) variants.push(base)
-    for (const nested of branchTokens.filter(item => item.bracketed)) {
+    const nestedTokens = branchTokens.filter(item => item.bracketed)
+    const isBareDoubleDashGroup = base.length === 1 && base[0] === '--' && nestedTokens.length > 0
+    if (base.length && !isBareDoubleDashGroup) variants.push(base)
+    for (const nested of nestedTokens) {
       for (const nestedVariant of expandOptionalBracketToken(nested)) {
         variants.push([...base, ...nestedVariant])
       }
@@ -278,16 +296,9 @@ function expandDocArgVariants(rawTokens) {
   const baseArgs = rawTokens.filter(tok => !tok.bracketed).map(tok => tok.text)
   const optionalTokens = rawTokens.filter(tok => tok.bracketed)
   const variants = [baseArgs]
-  let sawOptionalDoubleDash = false
   for (const opt of optionalTokens) {
-    const expanded = expandOptionalBracketToken(opt)
-    if (expanded.some(item => item[0] === '--')) sawOptionalDoubleDash = true
-    for (const item of expanded) {
-      if (baseArgs.length === 0 && sawOptionalDoubleDash && item[0] !== '--') {
-        variants.push(['--', ...item])
-      } else {
-        variants.push([...baseArgs, ...item])
-      }
+    for (const item of expandOptionalBracketToken(opt)) {
+      variants.push([...baseArgs, ...item])
     }
   }
   return { baseArgs, variants, hasOptional: optionalTokens.length > 0 }
@@ -499,6 +510,29 @@ function extractShellSnippets(raw) {
   return snippets
 }
 
+function validateInvocationVariants(inv, contract, { skipEmptyBaseWithOptional = false } = {}) {
+  const expanded = expandDocArgVariants(inv.rawArgTokens)
+  if (!expanded) return null
+  const candidates = (skipEmptyBaseWithOptional && expanded.hasOptional && expanded.baseArgs.length === 0)
+    ? expanded.variants.slice(1)
+    : expanded.variants
+
+  const seen = new Set()
+  for (const args of candidates) {
+    const key = JSON.stringify(args)
+    if (seen.has(key)) continue
+    seen.add(key)
+    const err = inv.kind === 'npm'
+      ? validateNpmRunInvocation(contract, inv.scriptName, args, { allowPlaceholders: true })
+      : validateDirectScriptInvocation(contract, inv.scriptRel, args, { allowPlaceholders: true })
+    if (err) {
+      const shown = args.length ? `${inv.label} ${args.join(' ')}` : inv.label
+      return { shown, err }
+    }
+  }
+  return null
+}
+
 export function collectGuideCommandArgErrors(file, raw, contract) {
   if (!contract) return []
   const errors = []
@@ -509,26 +543,91 @@ export function collectGuideCommandArgErrors(file, raw, contract) {
       // Inline bare `npm run <cmd>` without args is a prose/table symbol mention (Level 1 only).
       if (inv.kind === 'npm' && !snippet.inFence && inv.rawArgTokens.length === 0) continue
 
-      const expanded = expandDocArgVariants(inv.rawArgTokens)
-      if (!expanded) continue
-      const candidates = (!snippet.inFence && expanded.hasOptional && expanded.baseArgs.length === 0)
-        ? expanded.variants.slice(1)
-        : expanded.variants
+      const mismatch = validateInvocationVariants(inv, contract, { skipEmptyBaseWithOptional: !snippet.inFence })
+      if (mismatch) {
+        errors.push(`${file}:${snippet.lineNo}：本仓命令参数无效（${mismatch.shown}）——${mismatch.err}`)
+      }
+    }
+  }
+  return errors
+}
 
-      const seen = new Set()
-      for (const args of candidates) {
-        const key = JSON.stringify(args)
-        if (seen.has(key)) continue
-        seen.add(key)
-        const err = inv.kind === 'npm'
-          ? validateNpmRunInvocation(contract, inv.scriptName, args, { allowPlaceholders: true })
-          : validateDirectScriptInvocation(contract, inv.scriptRel, args, { allowPlaceholders: true })
-        if (err) {
-          const shown = args.length ? `${inv.label} ${args.join(' ')}` : inv.label
-          errors.push(`${file}:${snippet.lineNo}：本仓命令参数无效（${shown}）——${err}`)
-          break
+const SCRIPT_SUBCOMMANDS = new Map([
+  ['scripts/workspace.mjs', Object.keys(WORKSPACE_CLI_SPECS)],
+  ['scripts/worktree.mjs', Object.keys(WORKTREE_CLI_SPECS)],
+  ['scripts/knowledge.mjs', Object.keys(KNOWLEDGE_CLI_SPECS)],
+  ['scripts/template-sync.mjs', ['init', 'check', 'pull']],
+])
+
+const USAGE_PREFIX_RE = /^\s*(?:用法\s*[：:]|Usage\s*:)/i
+const USAGE_CMD_START_RE = /^(?:npm\s+run\b|node\b|sh\b|bash\b|zsh\b|python\d*\b|\.\/|\[[A-Za-z_][A-Za-z0-9_]*=)/
+
+export function collectCliHelpContractErrors(contract, { rootDir = defaultRoot, includeScriptValidators = true } = {}) {
+  if (!contract) return []
+  const probes = []
+  const seen = new Set()
+  const addProbe = (label, scriptRel, probeArgs) => {
+    const key = `${scriptRel}\0${JSON.stringify(probeArgs)}`
+    if (seen.has(key)) return
+    seen.add(key)
+    probes.push({ label, scriptRel, probeArgs })
+  }
+
+  for (const [scriptName, entry] of contract.npmScripts.entries()) {
+    if (entry.kind !== 'node-script') continue
+    addProbe(`npm run ${scriptName} -- --help`, entry.scriptRel, [...entry.presetArgs, '--help'])
+  }
+  if (includeScriptValidators) {
+    for (const scriptRel of contract.scriptValidators.keys()) {
+      addProbe(`${scriptRel} --help`, scriptRel, ['--help'])
+      for (const subcmd of SCRIPT_SUBCOMMANDS.get(scriptRel) ?? []) {
+        addProbe(`${scriptRel} ${subcmd} --help`, scriptRel, [subcmd, '--help'])
+      }
+    }
+  }
+
+  const errors = []
+  for (const { label, scriptRel, probeArgs } of probes) {
+    const validator = contract.scriptValidators.get(scriptRel)
+    if (!validator) continue
+    let res
+    try {
+      res = validator(probeArgs, { allowPlaceholders: true, rootDir })
+    } catch (error) {
+      errors.push(`${label}：执行 --help 抛错——${error?.message || String(error)}`)
+      continue
+    }
+    if (!res || res.help !== true || typeof res.usage !== 'string' || !res.usage.trim()) {
+      errors.push(`${label}：--help 未返回有效的 { help: true, usage }`)
+      continue
+    }
+
+    let recognizedCount = 0
+    res.usage.split(/\r?\n/).forEach((line, index) => {
+      const lineNo = index + 1
+      const hasUsagePrefix = USAGE_PREFIX_RE.test(line)
+      const cleaned = (hasUsagePrefix ? line.replace(USAGE_PREFIX_RE, '') : line).trimStart()
+      const cmdLine = cleaned.replace(/\s{2,}(?=[^\s-[<]).*$/, '').trim()
+      if (!cmdLine) return
+      if (!hasUsagePrefix && !USAGE_CMD_START_RE.test(cmdLine)) return
+
+      for (const seg of splitShellCommands(cmdLine)) {
+        const trimmedSeg = seg.trim()
+        if (!trimmedSeg) continue
+        const inv = extractCommandInvocation(trimmedSeg, contract)
+        if (!inv) {
+          errors.push(`${label}:${lineNo}：帮助用法包含无法识别的命令或未加括号的 | 分隔（${trimmedSeg}）`)
+          continue
+        }
+        recognizedCount++
+        const mismatch = validateInvocationVariants(inv, contract)
+        if (mismatch) {
+          errors.push(`${label}:${lineNo}：帮助命令参数无效（${mismatch.shown}）——${mismatch.err}`)
         }
       }
+    })
+    if (recognizedCount === 0) {
+      errors.push(`${label}：usage 未能解析出任何本仓受管命令`)
     }
   }
   return errors

@@ -417,4 +417,9 @@ test('CLI rejects unknown flags, missing flag values, and positional args before
   const logs = []
   await runTemplateCli(['check', '--root', space], { log: msg => logs.push(msg), error: msg => logs.push(msg) })
   assert.match(logs.join('\n'), /一致/)
+
+  // subcommand --help returns usage without touching disk
+  const helpLogs = []
+  await runTemplateCli(['pull', '--help'], { log: msg => helpLogs.push(msg), error: msg => helpLogs.push(msg) })
+  assert.match(helpLogs.join('\n'), /npm run template:pull -- --to <tag>.*--root/)
 }))

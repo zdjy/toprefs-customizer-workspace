@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { checkSkillDocsCommandArgs, collectGuideCommandArgErrors, createWorkspaceCommandContract } from './command-contract.mjs'
+import { checkSkillDocsCommandArgs, collectCliHelpContractErrors, collectGuideCommandArgErrors, createWorkspaceCommandContract } from './command-contract.mjs'
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url))
 
@@ -68,7 +68,7 @@ test('collectGuideCommandArgErrors accepts valid commands, placeholders, optiona
     '只读巡检：`npm run task:start -- --no-pull`（或加 `--fetch`）。',
     '切换角色：`npm run workspace:role -- FE QA` 或 `npm run workspace:role -- <角色...>`。',
     '单指称：`npm run workspace:worktree`、`npm run task:archive`、`npm run workspace:add`、`npm run template:pull`。',
-    '开发服务：`npm run dev -- --port 5174` 与 `npm run workspace:init [-- --clone [--projects id1,id2]]`。',
+    '开发服务：`npm run dev -- --port 5174` 与 `npm run workspace:init [-- --clone [--projects id1,id2]]`、`npm run task:start [-- [--fetch] [--no-pull]]` 与 `npm run workspace:discover [-- [--dir <目录>] [--skills] [--json]]`。',
     '媒体：`node scripts/media-dimensions.mjs [--check | --ensure]` 与 `npm run check:content`。',
     '脚本：`node scripts/workspace.mjs add <路径|Git地址> [--note "<一句话>"]`。',
     '忽略：`npm --prefix ../other run build -- --bad`、`git log --no-merges`、`node tools/<脚本>.mjs --bad`。',
@@ -97,12 +97,14 @@ test('collectGuideCommandArgErrors catches misspelled flags, missing --, composi
     { line: '运行 `npm run check:content -- --root dir` 检查。', match: /doc\.md:1.*复合命令/ },
     { line: '运行 `node scripts/workspace.mjs bogus` 测试。', match: /doc\.md:1.*用法/ },
     { line: '运行 `npm run workspace:worktree -- create` 建分身。', match: /doc\.md:1.*create/ },
-    { line: '```sh\nnpm run workspace:worktree\n```', match: /doc\.md:2.*isolate/ },
+    { line: '```sh\nnpm run workspace:worktree\n```', match: /doc\.md:2.*isolate/s },
     { line: '运行 `npm run template:pull -- --dry-run` 预览。', match: /doc\.md:1.*--to/ },
     { line: '运行 `npm run workspace:init -- --projects a` 同步。', match: /doc\.md:1.*--clone/ },
     { line: '运行 `npm run check:media -- --ensure` 检查。', match: /doc\.md:1.*不能同时传入/ },
     { line: '运行 `node .agents/skills/workspace-pm/scripts/render-visuals.mjs only-one.json` 渲染。', match: /doc\.md:1.*Usage:/ },
     { line: '运行 `node scripts/media-dimensions.mjs [--chek | --ensure]` 校验。', match: /doc\.md:1.*--chek/ },
+    { line: '运行 `npm run task:start [-- --fetch] [--no-pull]` 巡检。', match: /doc\.md:1.*加 --/ },
+    { line: '运行 `npm run task:start [--]` 巡检。', match: /doc\.md:1.*缺少实际参数/ },
   ]
 
   for (const item of badCases) {
@@ -119,4 +121,27 @@ test('checkSkillDocsCommandArgs validates against workspace root package.json an
   const errors = checkSkillDocsCommandArgs([['.agents/skills/workspace-pom/SKILL.md', mutated]], rootDir)
   assert.equal(errors.length, 1)
   assert.match(errors[0], /\.agents\/skills\/workspace-pom\/SKILL\.md:16.*--no-pul/)
+})
+
+test('collectCliHelpContractErrors verifies all registered CLI --help outputs and fails closed on broken usage', () => {
+  const contract = createWorkspaceCommandContract({ rootDir })
+  assert.deepEqual(collectCliHelpContractErrors(contract, { rootDir }), [])
+
+  const syntheticThrowContract = {
+    npmScripts: new Map([['demo:cmd', { kind: 'node-script', scriptRel: 'scripts/demo.mjs', presetArgs: [] }]]),
+    scriptValidators: new Map([['scripts/demo.mjs', () => { throw new Error('boom') }]]),
+  }
+  assert.match(collectCliHelpContractErrors(syntheticThrowContract, { includeScriptValidators: false }).join('\n'), /执行 --help 抛错/)
+
+  const syntheticEmptyContract = {
+    npmScripts: new Map([['demo:cmd', { kind: 'node-script', scriptRel: 'scripts/demo.mjs', presetArgs: [] }]]),
+    scriptValidators: new Map([['scripts/demo.mjs', () => ({ help: true, usage: '仅说明无命令' })]]),
+  }
+  assert.match(collectCliHelpContractErrors(syntheticEmptyContract, { includeScriptValidators: false }).join('\n'), /未能解析出任何本仓受管命令/)
+
+  const syntheticPipeContract = {
+    npmScripts: new Map([['demo:cmd', { kind: 'node-script', scriptRel: 'scripts/demo.mjs', presetArgs: [] }]]),
+    scriptValidators: new Map([['scripts/demo.mjs', () => ({ help: true, usage: '用法：npm run demo:cmd -- --a | --b' })]]),
+  }
+  assert.match(collectCliHelpContractErrors(syntheticPipeContract, { includeScriptValidators: false }).join('\n'), /未加括号的 \| 分隔/)
 })

@@ -362,19 +362,40 @@ export async function pullCommand(workspaceRoot, target, options = {}) {
   } finally { rmSync(snapshot, { recursive: true, force: true }) }
 }
 
-const USAGE = '用法：node scripts/template-sync.mjs init --repo <地址> --base <tag> | check [--repo <地址>] | pull --to <tag> [--repo <地址>] [--dry-run] [--root <目录>]'
+const USAGE = [
+  '用法：',
+  '  node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag> [--root <目录>]',
+  '  node scripts/template-sync.mjs check [--repo <地址>] [--root <目录>]',
+  '  node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>] [--dry-run] [--root <目录>]',
+].join('\n')
 
-const COMMAND_FLAG_SPECS = {
-  init: { valueFlags: ['repo', 'base', 'root'], boolFlags: [], positionals: 'none', allowHelp: false },
-  check: { valueFlags: ['repo', 'root'], boolFlags: [], positionals: 'none', allowHelp: false },
-  pull: { valueFlags: ['to', 'version', 'repo', 'root'], boolFlags: ['dry-run'], positionals: 'none', allowHelp: false },
+const TEMPLATE_CLI_SPECS = {
+  init: {
+    usage: '用法：npm run template:init -- --repo <模板仓库地址> --base <tag> [--root <目录>]',
+    valueFlags: ['repo', 'base', 'root'],
+    boolFlags: [],
+    positionals: 'none',
+  },
+  check: {
+    usage: '用法：npm run template:check [-- [--repo <地址>] [--root <目录>]]',
+    valueFlags: ['repo', 'root'],
+    boolFlags: [],
+    positionals: 'none',
+  },
+  pull: {
+    usage: '用法：npm run template:pull -- --to <tag> [--repo <地址或本地路径>] [--dry-run] [--root <目录>]',
+    valueFlags: ['to', 'version', 'repo', 'root'],
+    boolFlags: ['dry-run'],
+    positionals: 'none',
+  },
 }
 
 export function parseTemplateCliArgs(argv) {
   const [command, ...rest] = argv
-  const spec = COMMAND_FLAG_SPECS[command]
+  const spec = TEMPLATE_CLI_SPECS[command]
   if (!spec) throw new Error(USAGE)
-  const parsed = parseStrictCliArgs(rest, { ...spec, label: `命令 ${command}`, usage: USAGE })
+  const parsed = parseStrictCliArgs(rest, { ...spec, label: `命令 ${command}`, usage: spec.usage })
+  if (parsed.help) return { command, help: true, usage: spec.usage }
   const out = { command, ...parsed.values }
   if (parsed.bools['dry-run']) out['dry-run'] = true
   if (command === 'pull' && out.to && out.version && out.to !== out.version) {
@@ -388,11 +409,12 @@ export function validateTemplateCliArgs(argv) {
     return { help: true, usage: USAGE }
   }
   const parsed = parseTemplateCliArgs(Array.isArray(argv) ? argv : [])
+  if (parsed.help) return { help: true, command: parsed.command, usage: parsed.usage }
   if (parsed.command === 'init' && (!parsed.repo || !parsed.base)) {
-    throw new Error('用法：node scripts/template-sync.mjs init --repo <模板仓库地址> --base <tag>')
+    throw new Error(TEMPLATE_CLI_SPECS.init.usage)
   }
   if (parsed.command === 'pull' && !(parsed.to || parsed.version)) {
-    throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>] [--dry-run]')
+    throw new Error(TEMPLATE_CLI_SPECS.pull.usage)
   }
   return { help: false, ...parsed }
 }
@@ -427,7 +449,7 @@ export async function runTemplateCli(argv, io = console, defaultRoot = root) {
 
   const target = parsed.to || parsed.version
   const repoOverride = parsed.repo || process.env.AI_WORKSPACE_TEMPLATE_REPO
-  if (!target) throw new Error('用法：node scripts/template-sync.mjs pull --to <tag> [--repo <地址或本地路径>] [--dry-run]')
+  if (!target) throw new Error(TEMPLATE_CLI_SPECS.pull.usage)
   const dryRun = Boolean(parsed['dry-run'])
   const result = await pullCommand(targetRoot, target, {
     repo: typeof repoOverride === 'string' && repoOverride ? repoOverride : undefined,

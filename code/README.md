@@ -4,8 +4,8 @@
 
 ## 本地配置
 
-1. **一键新增关联仓库**：直接运行 `npm run workspace:add -- <本地路径或Git远端地址> [--group <分组>] [--note "<一句话职责或必读提示>"]`（自动写入共享清单与本机配置、按需克隆、刷新 `AGENTS.md` 受管块及三端跨仓权限，无需手改 JSON）。也可在 `code/projects.example.json` 中维护标准工程 `id`、`name`、`path` 及可选 `repo`、`defaultBranch`、`group`（关联仓库超过 15 个时自动按 `group` 折叠生成 `code/groups/<分组>.md` 二级索引，15 个以内保持平铺）、`note`；周边候选 Git 仓可跑 `npm run workspace:discover`（加 `-- --skills` 可只读盘点本机 `~/.agents/skills`、`~/.claude/skills` 中可迁入共享的自建技能）。
-2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块、将同 ID 工程的最新共享元信息 `name`/`repo`/`defaultBranch`/`note` 同步进本机配置，并将关联工程真实路径与根 `.mcp.json` 外部连接器同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有个人路径与角色绝不覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（支持 `-- --projects <id1,id2>` 按需挑仓拉取，等价于 `npm run workspace:init -- --clone`）。
+1. **一键新增关联仓库**：直接运行 `npm run workspace:add -- <本地路径或Git远端地址> [--group <分组>] [--note "<一句话职责或必读提示>"]`（自动写入共享清单与本机配置、按需克隆、刷新 `AGENTS.md` 受管块及三端跨仓权限，无需手改 JSON）。也可在 `code/projects.example.json` 中维护标准工程 `id`、`name`、`path` 及可选 `repo`、`defaultBranch`、`group`（关联仓库超过 15 个时自动按 `group` 折叠生成 `code/groups/<分组>.md` 二级索引，15 个以内保持平铺）、`note`；周边候选 Git 仓可跑 `npm run workspace:discover`（只读盘点本机 `~/.agents/skills`、`~/.claude/skills` 中可迁入共享的自建技能跑 `npm run workspace:discover -- --skills`）。
+2. 在 workspace 根目录运行 `npm run workspace:init` 创建 `code/projects.local.json`（同时自动按操作系统建立 `.claude/skills` 链接、将 `projects.example.json` 共享工程速览同步进 `AGENTS.md` 受管块、将同 ID 工程的最新共享元信息 `name`/`repo`/`defaultBranch`/`note` 同步进本机配置，并将关联工程真实路径与根 `.mcp.json` 外部连接器同步至本机 `.claude/settings.local.json`、`.codex/config.toml` 与 `workspace.code-workspace`），已有个人路径与角色绝不覆盖；若需按 `projects.example.json` 自动增量合并新工程并克隆本机缺失的业务仓库，可运行 `npm run workspace:clone`（按需挑仓拉取跑 `npm run workspace:clone -- --projects <id1,id2>`，全量等价于 `npm run workspace:init -- --clone`）。
 3. 也可手动修改 `code/projects.local.json` 中的本机路径：
 
 ```json

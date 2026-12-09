@@ -533,10 +533,17 @@ function validateInvocationVariants(inv, contract, { skipEmptyBaseWithOptional =
   return null
 }
 
+const DANGLING_NPM_PASSTHROUGH_RE = /^--\s+--\S/
+
 export function collectGuideCommandArgErrors(file, raw, contract) {
   if (!contract) return []
   const errors = []
   for (const snippet of extractShellSnippets(raw)) {
+    const trimmedSnippet = snippet.text.trim()
+    if (!snippet.inFence && DANGLING_NPM_PASSTHROUGH_RE.test(trimmedSnippet)) {
+      errors.push(`${file}:${snippet.lineNo}：悬空的 npm 透传参数片段（${trimmedSnippet}）——请写为包含 npm run <命令> -- ... 的完整可复制命令`)
+      continue
+    }
     for (const seg of splitShellCommands(snippet.text)) {
       const inv = extractCommandInvocation(seg, contract)
       if (!inv) continue

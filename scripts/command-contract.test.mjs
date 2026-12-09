@@ -72,6 +72,7 @@ test('collectGuideCommandArgErrors accepts valid commands, placeholders, optiona
     '媒体：`node scripts/media-dimensions.mjs [--check | --ensure]` 与 `npm run check:content`。',
     '脚本：`node scripts/workspace.mjs add <路径|Git地址> [--note "<一句话>"]`。',
     '忽略：`npm --prefix ../other run build -- --bad`、`git log --no-merges`、`node tools/<脚本>.mjs --bad`。',
+    '散文提及分隔符与普通标志：单独说明 `--` 分隔符、Git `--no-verify`、输出 `--json` 及 Mermaid `-->>` 不应报错。',
     '```sh',
     'npm ci && npm run workspace:init',
     'npm run knowledge:lint -- --stale-days 90 --today YYYY-MM-DD --json',
@@ -105,6 +106,8 @@ test('collectGuideCommandArgErrors catches misspelled flags, missing --, composi
     { line: '运行 `node scripts/media-dimensions.mjs [--chek | --ensure]` 校验。', match: /doc\.md:1.*--chek/ },
     { line: '运行 `npm run task:start [-- --fetch] [--no-pull]` 巡检。', match: /doc\.md:1.*加 --/ },
     { line: '运行 `npm run task:start [--]` 巡检。', match: /doc\.md:1.*缺少实际参数/ },
+    { line: '先跑 `npm run task:start`（加 `-- --no-pul` 只读巡检）。', match: /doc\.md:1.*悬空的 npm 透传参数片段.*-- --no-pul/ },
+    { line: '支持 `-- --dir <上级目录>` 跨层级扫描。', match: /doc\.md:1.*悬空的 npm 透传参数片段.*-- --dir <上级目录>/ },
   ]
 
   for (const item of badCases) {

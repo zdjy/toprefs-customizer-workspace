@@ -41,9 +41,9 @@ npm run workspace:check
 npm run dev
 ```
 
-复制 `code/projects.example.json` 的 `workspace:init` 创建本地配置、建立 `.claude/skills` 跨平台技能链接、在缺失时补全媒体尺寸清单（已有清单不覆盖以保留过期检查），并将共享工程速览同步进 `AGENTS.md` 受管块，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可运行 `npm run workspace:clone`（或 `-- --projects <id>` 按需挑仓）克隆缺失工程、按 `id` 增量同步到 `projects.local.json`、为缺少根 `AGENTS.md` 的工程自动补建回指入口（已有文件不覆盖），并同步生成本机 `.claude/settings.local.json`、`.codex/config.toml`（含 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace`。没有关联工程时，空列表合法。
+复制 `code/projects.example.json` 的 `workspace:init` 创建本地配置、建立 `.claude/skills` 跨平台技能链接、在缺失时补全媒体尺寸清单（已有清单不覆盖以保留过期检查），并将共享工程速览同步进 `AGENTS.md` 受管块，不创建业务工程；若 `projects.example.json` 已登记 `repo`，可运行 `npm run workspace:clone`（或 `npm run workspace:clone -- --projects <id>` 按需挑仓）克隆缺失工程、按 `id` 增量同步到 `projects.local.json`、为缺少根 `AGENTS.md` 的工程自动补建回指入口（已有文件不覆盖），并同步生成本机 `.claude/settings.local.json`、`.codex/config.toml`（含 `writable_roots` 与 `.mcp.json` 连接器受管块）与 `workspace.code-workspace`。没有关联工程时，空列表合法。
 
-首次关联业务工程时可先运行 `npm run workspace:discover` 只读探查周边候选 Git 仓，按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`（接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢），再运行 `workspace:check`。经外部 MCP / CLI 读取的工单、文档或讨论结论须先提炼沉淀入 `src/content/` 权威正文再改业务仓；单仓缺陷归对应业务仓 Issue Tracker，跨仓特性在 `harness/tasks/` 建总项并与各仓 PR / Issue 互链。日常跨仓研发推荐优先从本 workspace（大本营）启动会话并先运行 `npm run task:start`（可选 `-- --fetch`）同步空间并只读巡检业务子仓分支、未提交改动与远端时效，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（优先 `isolate <标识> --projects <id>` 在已授权业务仓内基于干净主干原地切分身、当前会话免重开直接读写；也支持在已有空间 Worktree 内运行 `isolate`，或用 `create` 成套创建空间+业务仓分身）隔离执行；项目自有技能可放入 `.agents/skills/<项目技能>/`、定制 CLI 脚本放入 `tools/`，模板升级不会覆盖。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
+首次关联业务工程时可先运行 `npm run workspace:discover` 只读探查周边候选 Git 仓，按 [Agent 入口模板](templates/agent-entry.md) 设置最小 `AGENTS.md`（接入含历史文档或规则的存量老仓时按 [repo-onboard 技能](../.agents/skills/repo-onboard/SKILL.md) 做 4 桶盘点收拢），再运行 `workspace:check`。经外部 MCP / CLI 读取的工单、文档或讨论结论须先提炼沉淀入 `src/content/` 权威正文再改业务仓；单仓缺陷归对应业务仓 Issue Tracker，跨仓特性在 `harness/tasks/` 建总项并与各仓 PR / Issue 互链。日常跨仓研发推荐优先从本 workspace（大本营）启动会话并先运行 `npm run task:start`（刷新远端计数跑 `npm run task:start -- --fetch`）同步空间并只读巡检业务子仓分支、未提交改动与远端时效，让 `.agents/skills/`（及 `CLAUDE.md` / `.claude/skills`）原生挂载；从项目总目录或业务工程启动时亦应先循入口读取本 workspace 规则。多 Agent 并发任务通过 `npm run workspace:worktree`（优先跑 `npm run workspace:worktree -- isolate <标识> --projects <id>` 在已授权业务仓内基于干净主干原地切分身、当前会话免重开直接读写；也支持在已有空间 Worktree 内跑 `npm run workspace:worktree -- isolate --projects <id>`，或跑 `npm run workspace:worktree -- create <标识> --projects <id>` 成套创建空间+业务仓分身）隔离执行；项目自有技能可放入 `.agents/skills/<项目技能>/`、定制 CLI 脚本放入 `tools/`，模板升级不会覆盖。现有会话需显式重读更新文件；新会话按工具的发现机制加载。首次配置后核对 Agent 报告的规则来源与完成标准。
 
 ## 场景速查路由
 
@@ -51,8 +51,8 @@ npm run dev
 
 | 场景 | 优先入口（技能 / 命令） | 说明 |
 | --- | --- | --- |
-| 多人/跨仓开工巡检 | `npm run task:start` | 快进同步本空间（加 `-- --no-pull` 纯只读跳过拉取），并只读核查业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
-| 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/` 并自动修正可确定的相对链接，或 `--list` 查看在办状态 |
+| 多人/跨仓开工巡检 | `npm run task:start` | 快进同步本空间（纯只读跳过拉取跑 `npm run task:start -- --no-pull`），并只读核查业务子仓分支、未提交改动、落后复验手册、搁置未结/待核对卡、已勾完待归档卡与活跃卡堆积 |
+| 任务卡按月归档 / 查在办清单 | `npm run task:archive` | 将已结案任务卡移入 `harness/tasks/archive/YYYY-MM/`（部分交付跑 `npm run task:archive -- <任务> --partial`）并自动修正可确定的相对链接，或跑 `npm run task:archive -- --list` 查看在办状态 |
 | 多窗口并发改同一业务仓 | `npm run workspace:worktree -- isolate <标识> --projects <id>` | 在业务仓内基于主干原地切出干净分身，免重开对话；回收前用 `npm run workspace:worktree -- list` 核对合并态（已合入·可回收 / 未合提交）与未提交改动 |
 | 查项目资料 / 历史决策 | `npm run knowledge:find -- <关键词>` | 先查目录再读权威正文并附出处；高价值新结论经确认后回写正文 |
 | 需求模糊 / 架构分歧排雷 | [grill](../.agents/skills/grill/SKILL.md) | 沿决策树追问、对齐术语表；拍不了板时可输出异步干系人问卷 |
@@ -111,8 +111,8 @@ npm run dev
 | --- | --- |
 | `npm run check:content` | 修改项目资料后 |
 | `npm run knowledge:lint` | 定期或大改后只读巡检孤儿文档（0 入链）、超期未复核、停滞草稿、`Disputed`/`Outdated` 标注块、引用来源字面量、原始资料的入链情况（无人引用、仅收录、现行正文引用）、术语表缺口嫌疑与所引正文已更新或归档替代的问答快照 |
-| `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），`--json` 机器可读 |
-| `npm run task:archive` | 按月将已结案（或 `--partial` 部分交付）任务卡移入 `harness/tasks/archive/YYYY-MM/` 并自动修正可确定的相对链接；`--list` 查看在办清单 |
+| `npm run workspace:debt` | 盘点 `shortcut:` 捷径债（含关联业务仓），机器可读输出跑 `npm run workspace:debt -- --json` |
+| `npm run task:archive` | 按月将已结案任务卡移入 `harness/tasks/archive/YYYY-MM/`（部分交付跑 `npm run task:archive -- <任务> --partial`）并自动修正可确定的相对链接；查看在办清单跑 `npm run task:archive -- --list` |
 | `npm run check:harness` | 检查规则文件、角色范围和页面保存边界 |
 | `npm run test:harness` | 修改本地引用脚本后 |
 | `npm run template:check` | 项目空间检测模板拥有路径相对基础版本的本地漂移；未配置 `.template-version.json` 时跳过 |
@@ -120,7 +120,7 @@ npm run dev
 | `npm run check` | 修改 workspace 模板或 harness 后，共享 CI 也可直接运行 |
 | `npm run workspace:check` | 本机初始化、工程入口或服务结构变化后，检查本机工程引用路径、配置与业务仓复验技能结构 |
 
-根 `AGENTS.md`（受管工程块除外）、根 `README.md`、`code/README.md`、本页、`harness/tasks/README.md`、内置通用规则与模板、内置自研技能文档（及模板仓自身 `src/content/` 出厂文档）中直接给出的 `npm run` 命令（含显式写出的本仓命令参数合法性与 `--` 透传分隔符）及直调本仓脚本路径（`scripts/`、`.agents/skills/`、`tools/`），以及非 `src/content/` 受管指南中的仓内本地文件链接，连同已登记本仓脚本自身输出的 `--help` / `usage` 用法文本，由 `check:harness` 对照本仓脚本清单、真实 CLI 参数规格与磁盘真源一次全量检查。上述入口中提及业务工程专属命令请写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
+根 `AGENTS.md`（受管工程块除外）、根 `README.md`、`code/README.md`、本页、`harness/tasks/README.md`、内置通用规则与模板、内置自研技能文档（及模板仓自身 `src/content/` 出厂文档）中直接给出的 `npm run` 命令（含显式写出的本仓命令参数合法性、`--` 透传分隔符与悬空透传参数片段拦截）及直调本仓脚本路径（`scripts/`、`.agents/skills/`、`tools/`），以及非 `src/content/` 受管指南中的仓内本地文件链接，连同已登记本仓脚本自身输出的 `--help` / `usage` 用法文本，由 `check:harness` 对照本仓脚本清单、真实 CLI 参数规格与磁盘真源一次全量检查。上述入口中提及业务工程专属命令请写作 `npm --prefix <业务仓路径> run <脚本名>`；工程契约和数据库检查不是模板自带命令。
 
 `check` 不要求私有配置存在，不依赖任何业务工程。构建不导入 `code/` 下的配置。静态站点只发布 `dist/`，不能以“已加入 gitignore”为理由把个人文件放入 `public/`。
 
@@ -133,7 +133,7 @@ npm run dev
 | 规则 | 出处 | 执行方式 |
 | --- | --- | --- |
 | 不执行强推、硬重置、强制清理、强删分支、清空暂存等破坏性 git 命令 | `.claude/settings.json` | deny 拦截（仅 Claude Code 读取）+ `npm run check:harness` 守护清单 |
-| 不强推、不删除远端分支或标签（对所有 Agent 与手敲命令生效） | `npm run workspace:hooks` 安装的 pre-push 钩子 | `npm run workspace:hooks`（需本机各仓自行启用，业务仓用 `-- --dir <仓库路径>`，无检查脚本的仓只做拦截；`--no-verify` 可绕过，确需强推设 `AI_WORKSPACE_ALLOW_FORCE_PUSH=1`） |
+| 不强推、不删除远端分支或标签（对所有 Agent 与手敲命令生效） | `npm run workspace:hooks` 安装的 pre-push 钩子 | `npm run workspace:hooks`（需本机各仓自行启用，业务仓用 `npm run workspace:hooks -- --dir <仓库路径>`，无检查脚本的仓只做拦截；`--no-verify` 可绕过，确需强推设 `AI_WORKSPACE_ALLOW_FORCE_PUSH=1`） |
 | 未经用户要求不推送、不发布、不建远程单据 | 根 `AGENTS.md`「验证与完成」 | 仅文字 |
 | 技能 description 精简、流程技能写明何时不启用、重流程仅手动调用 | 本表 | `npm run check:harness` |
 | 根 `AGENTS.md` 扣除受管工程块后不超过 10 KB | 本表 | `npm run check:harness` |

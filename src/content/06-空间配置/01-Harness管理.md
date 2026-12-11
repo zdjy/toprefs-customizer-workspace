@@ -6,7 +6,7 @@ date: '2026-09-16'
 status: 团队配置
 lifecycle: current
 kind: guide
-owner: Workspace维护者
+owner: 鼎裁商品设计平台维护者
 updated: 2026-11-12
 tags:
   - 工作空间

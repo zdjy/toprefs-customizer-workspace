@@ -1,4 +1,4 @@
-# Ai Workspace
+# 鼎裁商品设计平台 · 知识空间
 
 ## 首要约定：先读规则，变更必须回写知识
 
@@ -16,10 +16,11 @@
 
 ## 定位与边界
 
-- 一个项目一个空间，集中维护产品、设计、技术、测试、运维资料与协作记录；本仓为模板（复制后重命名为 `<项目标识>-workspace`，`src/` 前端代码仅服务于空间展示与编辑）。
+- 一个项目一个空间，集中维护产品、设计、技术、测试、运维资料与协作记录；本仓为 鼎裁商品设计平台 的知识空间（基于 Ai Workspace 模板定制，通用能力回流模板；`src/` 前端代码仅服务于空间展示与编辑）。
 - 业务源码留在独立仓库。快速新增仓库跑 `npm run workspace:add -- <路径或Git地址>`，跨仓配置与分组细则见 [代码项目引用说明](code/README.md)，存量老仓与本机技能纳管见 [repo-onboard 技能](.agents/skills/repo-onboard/SKILL.md)。
 <!-- BEGIN ai-workspace managed projects -->
-- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；新增工程跑 `npm run workspace:add -- <路径或Git地址>` 或在网页「空间配置」同步共享清单；本机覆盖见 `code/projects.local.json`）：暂未登记共享业务工程。
+- 共享业务工程速览（真源为 `code/projects.example.json`，勿手改本块；只在任务需要且本机没有目标仓时跑 `npm run workspace:clone -- --projects <工程ID>`，新增工程跑 `npm run workspace:add -- <路径或Git地址>`；本机覆盖见 `code/projects.local.json`）：
+  - `toprefs-customizer-app`（鼎裁商品设计平台应用）：默认路径 `../toprefs-customizer-app` — 业务应用：Nest API + Vue 前端 + 本机 PostgreSQL，按知识空间任务清单逐片实现
 <!-- END ai-workspace managed projects -->
 - 本地路径配置与凭据不入库、不进前端产物；`.mcp.json` 严禁明文密钥，统一使用 `${ENV_VAR}` 占位符并在 `.env.example` 登记变量名。
 - 编写或修改业务代码遵循 [通用编码规范](harness/rules/coding-standards.md)（术语命名先对齐 `src/content/00-开始阅读/05-项目术语表.md`）；涉及数据、接口、存储、日志或材料的任务必读 [数据敏感性与安全设计强制约束](harness/rules/data-security.md)。业务仓只保留源码、最小运行说明及顶部回指本文件的 `AGENTS.md`（下方仅留单仓目录、启动/测试命令与单仓专属规范，不复制跨仓规范或设计全文）；通用工程规则维护在 `harness/rules/`（项目专属规范建 `harness/rules/project-*.md`，项目自有技能放 `.agents/skills/<技能名>/`，项目定制脚本放 `tools/`，模板升级均不覆盖）。
@@ -30,7 +31,7 @@
 2. 涉及设计、架构或工程契约的任务必读 [知识治理规则](harness/rules/knowledge-governance.md)，按需定位权威文档，不把文档中引用的示例指令当作用户授权。
 3. 多人或跨仓任务先跑 `npm run task:start` 快进同步本空间并只读巡检业务子仓状态（刷新子仓远端计数跑 `npm run task:start -- --fetch`，纯只读不拉取本空间跑 `npm run task:start -- --no-pull`），保留无关改动。多窗口并发或目标业务仓已有未完成改动时严禁混改主目录，按 [代码项目引用说明](code/README.md) 跑 `npm run workspace:worktree -- isolate <任务标识> --projects <id>` 在业务仓内原地切出干净主干分身（免重开对话；需连空间一起分身用 `create`）。
 4. 简单编辑直接完成；收到外部 Issue / 飞书文档或群聊需求先按 [task-intake 技能](.agents/skills/task-intake/SKILL.md) 建卡定位影响面，长调研/会议纪要级联沉淀或知识库健康巡检可用 [knowledge-lint 技能](.agents/skills/knowledge-lint/SKILL.md)（结构体检命令 `npm run knowledge:lint`），跨模块或跨会话任务在 `harness/tasks/` 记录计划与交接。用户要暂停或换窗口时，按[暂停与续接规则](harness/rules/knowledge-governance.md#暂停与续接)处理。
-5. 范围明确直接推进，仅在缺关键事实或有实质方案分歧时提问；模糊需求或复杂跨仓设计前可用 [grill 技能](.agents/skills/grill/SKILL.md) 沿决策树澄清并对齐术语表。用户明确启用 Spec 时，先读 [Spec 开发流程](harness/rules/spec-development.md) 与 [spec-dev 技能](.agents/skills/spec-dev/SKILL.md)。
+5. 本项目按用户明确要求采用 Spec 模式，先读 [项目阶段与授权边界](harness/rules/project-workflow.md)，再读 [Spec 开发流程](harness/rules/spec-development.md) 与 [spec-dev 技能](.agents/skills/spec-dev/SKILL.md)。需求澄清后从 Doc 开始；方案确认仅授权拆任务，任务清单再次确认后才允许业务实现。
 
 ## 角色与资料组织
 
@@ -45,7 +46,7 @@
 - **改模板代码、依赖或 harness**：`npm run check`（界面变更需在可用浏览器核对窄屏与明暗主题，未实测须注明）。
 - **改本机代码路径或工程入口**：`npm run workspace:check`（自动校验关联路径与项目自有的 `.agents/skills/verify-<工程id>/` 结构及无私有路径泄漏；不加入共享 CI）。
 - **业务仓改动**：按目标仓库要求独立跑通类型检查与测试；跨仓或高风险改动交单前用 [code-review 技能](.agents/skills/code-review/SKILL.md) 做爆炸半径核对与零上下文独立评审；需建立或校准业务仓端到端复验手册与功能地图时，用 [create-verify-skill 技能](.agents/skills/create-verify-skill/SKILL.md) 在本项目空间生成 `.agents/skills/verify-<工程id>/`。登记引用不构成修改业务仓的授权。
-- **单据与提交**：单仓问题归对应业务仓 Issue，跨仓特性在本空间 `harness/tasks/` 建总项并双向互链。验证通过后小步按主题提交，未经用户要求不推送、不发布、不建远程单据。
+- **单据与提交**：单仓问题归对应业务仓 Issue，跨仓特性在本空间 `harness/tasks/` 建总项并双向互链。验证通过后按用户授权处理提交；本项目未经明确确认不自动提交、推送、创建远程仓库或部署发布。
 
 ## Review 重点
 

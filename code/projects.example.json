@@ -2,8 +2,15 @@
   "$schema": "./projects.schema.json",
   "version": 1,
   "workspace": {
-    "name": "Ai Workspace"
+    "name": "鼎裁商品设计平台"
   },
-  "projects": [],
-  "roles": []
+  "roles": [],
+  "projects": [
+    {
+      "id": "toprefs-customizer-app",
+      "name": "鼎裁商品设计平台应用",
+      "path": "../toprefs-customizer-app",
+      "note": "业务应用：Nest API + Vue 前端 + 本机 PostgreSQL，按知识空间任务清单逐片实现"
+    }
+  ]
 }

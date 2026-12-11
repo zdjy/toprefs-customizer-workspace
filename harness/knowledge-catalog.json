@@ -12,7 +12,7 @@
         "description": "一次只推进一个可验证的目标，把上下文和结果都说清楚。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "ai-collaboration",
         "status": "方法草案",
         "tags": [
@@ -31,7 +31,7 @@
         "最后：写一份短复盘"
       ],
       "links": [],
-      "content_hash": "f0254389d2b699430635c66c8bb787ac65c12ebd76578a7305c5ce8124c735b9"
+      "content_hash": "f20ed9a0e885d0c82045690fcb42351423bc98a56ffdff27e512d67683d8143b"
     },
     {
       "slug": "backend-design-guide",
@@ -43,7 +43,7 @@
         "description": "服务分层、接口契约、数据模型与归属边界。",
         "kind": "overview",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "backend-design-guide",
         "status": "使用指南",
         "tags": [
@@ -51,10 +51,11 @@
         ],
         "title": "后端设计说明",
         "topic": "后端设计",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
         "影响摘要",
+        "当前业务方案",
         "资料范围"
       ],
       "links": [
@@ -63,9 +64,21 @@
           "type": "document",
           "slug": "workspace-ai-guide",
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
         }
       ],
-      "content_hash": "a08c265d21c304f8571f1924879cdd2c029b3168edc998f170d9064c1dd9a854"
+      "content_hash": "1286a7d9069755ee2d179d0ca88833d9818a75045d01793501905cac30c9d94c"
     },
     {
       "slug": "connection-and-authorization",
@@ -77,7 +90,7 @@
         "description": "为什么网页要授权才能改文件、如何恢复工作目录、何时需要再次授权，以及配置中心与 Harness 管理的分工。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "connection-and-authorization",
         "status": "使用指南",
         "tags": [
@@ -117,7 +130,315 @@
           "path": "src/content/06-空间配置/01-Harness管理.md"
         }
       ],
-      "content_hash": "d6b5f14ae3ee56500492ad77f45582b84e5ddbf8ab3caf0c58ce6a2d7a4570ef"
+      "content_hash": "d0f2fa93ed504a96569dca930cd9106cb6f209a7d965e56330919e052fab5641"
+    },
+    {
+      "slug": "customizer-architecture",
+      "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+      "title": "商品设计平台方案",
+      "description": "首版商品设计平台的技术与流程评审稿，覆盖架构取舍、设计数据、登录保存、导出、发布、权限及恢复边界。",
+      "meta": {
+        "date": "2026-12-11",
+        "description": "首版商品设计平台的技术与流程评审稿，覆盖架构取舍、设计数据、登录保存、导出、发布、权限及恢复边界。",
+        "kind": "spec",
+        "lifecycle": "current",
+        "owner": "鼎裁商品设计平台维护者",
+        "slug": "customizer-architecture",
+        "status": "D1已确认，T1已授权实施，T01已完成；外部契约保留资料条件",
+        "tags": [
+          "商品定制",
+          "技术方案",
+          "Spec"
+        ],
+        "title": "商品设计平台方案",
+        "topic": "商品设计平台架构",
+        "updated": "2026-12-11"
+      },
+      "headings": [
+        "影响摘要",
+        "确认范围与当前阶段",
+        "评审范围与依据",
+        "关键方案对比",
+        "服务与技术栈",
+        "编辑与导出的内容依据",
+        "登录时保留游客设计",
+        "文件生成位置",
+        "模块、运行边界与数据流",
+        "设计文档、尺寸与素材契约",
+        "核心实体",
+        "坐标与完整区域约束",
+        "参数口径建议",
+        "登录、保存与并发",
+        "接口与错误边界",
+        "导出、低清与资源预算",
+        "固定版本与完整交付",
+        "性能与容量假设",
+        "商品草稿、发布与上下架",
+        "管理、回收站与资料生命周期",
+        "授权与负责人恢复",
+        "删除、恢复与清理",
+        "记录、缓存与暂存保留",
+        "备份、恢复与故障边界",
+        "验收与知识影响",
+        "验收矩阵",
+        "影响范围",
+        "资料阻塞与待确认取舍",
+        "技术资料核查",
+        "T1依赖候选补充"
+      ],
+      "links": [
+        {
+          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/05-%E9%A1%B9%E7%9B%AE%E6%9C%AF%E8%AF%AD%E8%A1%A8.md",
+          "type": "document",
+          "slug": "project-glossary",
+          "path": "src/content/00-开始阅读/05-项目术语表.md"
+        },
+        {
+          "href": "../../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/01-%E9%9C%80%E6%B1%82%E6%8E%A2%E7%B4%A2/01-%E6%A0%B8%E5%BF%83%E7%94%A8%E6%88%B7%E4%B8%8E%E5%9C%BA%E6%99%AF.md",
+          "type": "document",
+          "slug": "users-and-scenarios",
+          "path": "src/content/01-产品空间/01-产品设计/01-需求探索/01-核心用户与场景.md"
+        },
+        {
+          "href": "../../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/02-%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86/02-%E9%A6%96%E7%89%88%E4%BA%A4%E4%BB%98%E8%AE%A1%E5%88%92.md",
+          "type": "document",
+          "slug": "customizer-delivery-plan",
+          "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
+        },
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md"
+        },
+        {
+          "href": "./01-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "knowledge-base-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/01-知识库技术方案.md"
+        },
+        {
+          "href": "./03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
+        },
+        {
+          "href": "https://docs.nestjs.com/modules",
+          "type": "external"
+        },
+        {
+          "href": "https://github.com/foliojs/fontkit",
+          "type": "external"
+        },
+        {
+          "href": "https://github.com/google/fonts/blob/main/ofl/notosanssc/METADATA.pb",
+          "type": "external"
+        },
+        {
+          "href": "https://github.com/google/fonts/blob/main/ofl/notosanssc/OFL.txt",
+          "type": "external"
+        },
+        {
+          "href": "https://konvajs.org/docs/data_and_serialization/Best_Practices.html",
+          "type": "external"
+        },
+        {
+          "href": "https://konvajs.org/docs/vue/Save-Load.html",
+          "type": "external"
+        },
+        {
+          "href": "https://pdfkit.org/docs/vector.html",
+          "type": "external"
+        },
+        {
+          "href": "https://sharp.pixelplumbing.com/api-constructor/",
+          "type": "external"
+        },
+        {
+          "href": "https://sharp.pixelplumbing.com/api-output/",
+          "type": "external"
+        },
+        {
+          "href": "https://threejs.org/docs/#examples/en/loaders/GLTFLoader",
+          "type": "external"
+        },
+        {
+          "href": "https://threejs.org/manual/en/color-management.html",
+          "type": "external"
+        }
+      ],
+      "content_hash": "98d03a9ee7bfe1e000c3b4bd70125bb2e0d7d13580612fafb4d0898e4d473add"
+    },
+    {
+      "slug": "customizer-delivery-plan",
+      "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md",
+      "title": "首版交付计划",
+      "description": "基于已确认D1的T1任务评审入口，说明交付顺序、资料门槛与验收边界。",
+      "meta": {
+        "date": "2026-12-11",
+        "description": "基于已确认D1的T1任务评审入口，说明交付顺序、资料门槛与验收边界。",
+        "kind": "overview",
+        "lifecycle": "current",
+        "owner": "鼎裁商品设计平台维护者",
+        "slug": "customizer-delivery-plan",
+        "status": "D1、T1已确认并授权实施，T01已完成",
+        "tags": [
+          "商品定制",
+          "项目管理",
+          "Spec"
+        ],
+        "title": "首版交付计划",
+        "topic": "首版交付",
+        "updated": "2026-12-11"
+      },
+      "headings": [
+        "当前阶段",
+        "任务真源与拆分方式",
+        "交付顺序",
+        "资料门槛与可推进范围",
+        "验收与交接原则"
+      ],
+      "links": [
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#%E9%AA%8C%E6%94%B6%E7%9F%A9%E9%98%B5",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "验收矩阵"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
+        },
+        {
+          "href": "../01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        }
+      ],
+      "content_hash": "a626099b66e3592fbe7b4e8df22eb5b35d92e9474790455cac03c0c10861467f"
+    },
+    {
+      "slug": "customizer-interaction",
+      "path": "src/content/02-设计空间/02-商品设计交互方案.md",
+      "title": "商品设计交互方案",
+      "description": "首版客户编辑器与管理页面的结构、移动端操作、保存导出及异常交互评审稿。",
+      "meta": {
+        "date": "2026-12-11",
+        "description": "首版客户编辑器与管理页面的结构、移动端操作、保存导出及异常交互评审稿。",
+        "kind": "spec",
+        "lifecycle": "current",
+        "owner": "鼎裁商品设计平台维护者",
+        "slug": "customizer-interaction",
+        "status": "D1交互结构已确认，品牌视觉保留资料条件",
+        "tags": [
+          "商品定制",
+          "交互设计",
+          "移动端"
+        ],
+        "title": "商品设计交互方案",
+        "topic": "商品设计交互",
+        "updated": "2026-12-11"
+      },
+      "headings": [
+        "目标与范围",
+        "页面与导航",
+        "编辑器布局",
+        "编辑与可访问性",
+        "保存、登录与切换异常",
+        "导出交互",
+        "后台关键交互",
+        "评审与验收边界"
+      ],
+      "links": [
+        {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        }
+      ],
+      "content_hash": "6ccfafdefc048f0001c0ebd5119e29a1eb5575750f9717908fcc73c2fa8770ce"
+    },
+    {
+      "slug": "customizer-runtime-baseline",
+      "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md",
+      "title": "本机运行基线",
+      "description": "T01 已建立的最小可运行闭环：工程结构、命令契约、端口与数据库、健康接口及验证证据。",
+      "meta": {
+        "date": "2026-12-11",
+        "description": "T01 已建立的最小可运行闭环：工程结构、命令契约、端口与数据库、健康接口及验证证据。",
+        "kind": "spec",
+        "lifecycle": "current",
+        "owner": "鼎裁商品设计平台维护者",
+        "slug": "customizer-runtime-baseline",
+        "status": "T01已完成，本机可运行",
+        "tags": [
+          "商品定制",
+          "技术方案",
+          "运行基线"
+        ],
+        "title": "本机运行基线",
+        "topic": "本机运行基线",
+        "updated": "2026-12-11"
+      },
+      "headings": [
+        "影响摘要",
+        "范围",
+        "工程结构与职责",
+        "版本与依赖事实",
+        "命令契约",
+        "端口与配置",
+        "数据访问与迁移",
+        "前端技术栈与页面结构",
+        "统一响应体与请求层",
+        "健康接口契约",
+        "验证证据（2026-12-11）",
+        "边界与后续"
+      ],
+      "links": [
+        {
+          "href": "../../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "./02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        }
+      ],
+      "content_hash": "392521a60c3b5769331ea9710cb081e3c4f760d119969c318e257d72731fd144"
     },
     {
       "slug": "delivery-guide",
@@ -129,7 +450,7 @@
         "description": "里程碑、风险、依赖与交接。",
         "kind": "overview",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "delivery-guide",
         "status": "使用指南",
         "tags": [
@@ -137,9 +458,10 @@
         ],
         "title": "项目管理说明",
         "topic": "项目管理",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
+        "首版交付入口",
         "资料范围"
       ],
       "links": [
@@ -148,9 +470,15 @@
           "type": "document",
           "slug": "workspace-ai-guide",
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
+        },
+        {
+          "href": "./02-%E9%A6%96%E7%89%88%E4%BA%A4%E4%BB%98%E8%AE%A1%E5%88%92.md",
+          "type": "document",
+          "slug": "customizer-delivery-plan",
+          "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
         }
       ],
-      "content_hash": "a1bf7133e74d3ca749907e99cb482d6b87296434a0a74a54609ae1a72b94d9fc"
+      "content_hash": "2f1937e105fb2e811af420ac4aeb945cb519be19b6ca5b3f57eba4df2f1a18f6"
     },
     {
       "slug": "frontend-design-guide",
@@ -162,7 +490,7 @@
         "description": "组件契约、交互状态与可访问性。",
         "kind": "overview",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "frontend-design-guide",
         "status": "使用指南",
         "tags": [
@@ -170,10 +498,11 @@
         ],
         "title": "前端设计说明",
         "topic": "前端设计",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
         "影响摘要",
+        "当前业务方案",
         "资料范围"
       ],
       "links": [
@@ -182,9 +511,27 @@
           "type": "document",
           "slug": "workspace-ai-guide",
           "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
+        },
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
         }
       ],
-      "content_hash": "ce795a0908b9e06e9cb27aa63d527f2717a9fc8d5eb13d4d47e7037e1c8728c7"
+      "content_hash": "d17326af7288f374b7e8ee86a407af8a5ba325d5eeaf0c1ef8c2348243b46948"
     },
     {
       "slug": "knowledge-base-architecture",
@@ -196,7 +543,7 @@
         "description": "以文件为内容源，以静态构建提供稳定、轻量的阅读服务。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "knowledge-base-architecture",
         "status": "实现说明",
         "tags": [
@@ -222,110 +569,7 @@
           "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
         }
       ],
-      "content_hash": "6c56bdb068f07464e1ddeed8ccde8c1fc3ff362e3385a40168c4590f71bd5a83"
-    },
-    {
-      "slug": "knowledge-base-build-log",
-      "path": "src/content/03-技术空间/04-Coding实战/02-知识库搭建记录.md",
-      "title": "知识库搭建记录",
-      "description": "从空目录到可运行的文档站，记录第一次实现的范围、取舍和验证。",
-      "meta": {
-        "date": "2026-09-14",
-        "description": "从空目录到可运行的文档站，记录第一次实现的范围、取舍和验证。",
-        "kind": "record",
-        "lifecycle": "reference",
-        "owner": "Workspace维护者",
-        "slug": "knowledge-base-build-log",
-        "status": "历史开发记录",
-        "tags": [
-          "工作空间"
-        ],
-        "title": "知识库搭建记录",
-        "topic": "搭建记录",
-        "updated": "2026-11-12"
-      },
-      "headings": [
-        "记录范围",
-        "这次解决的问题",
-        "实现范围",
-        "为什么这样选择",
-        "评审中修复的问题",
-        "已完成的验证",
-        "下一步"
-      ],
-      "links": [
-        {
-          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
-          "type": "document",
-          "slug": "welcome",
-          "path": "src/content/00-开始阅读/01-项目介绍.md"
-        }
-      ],
-      "content_hash": "706ab1fda036c4df8ac42657e2156aa92b4b7ef5ebed774f1133c76f9d354318"
-    },
-    {
-      "slug": "knowledge-base-building",
-      "path": "src/content/00-开始阅读/03-Workspace指南/03-知识库搭建教程.md",
-      "title": "知识库搭建教程",
-      "description": "用一份可配置 Prompt，从零搭建自己的文档知识库，支持品牌定制与 Agent 设计问答。",
-      "meta": {
-        "date": "2026-09-15",
-        "description": "用一份可配置 Prompt，从零搭建自己的文档知识库，支持品牌定制与 Agent 设计问答。",
-        "kind": "guide",
-        "lifecycle": "reference",
-        "owner": "Workspace维护者",
-        "slug": "knowledge-base-building",
-        "status": "搭建教程",
-        "tags": [
-          "工作空间"
-        ],
-        "title": "知识库搭建教程",
-        "topic": "搭建教程",
-        "updated": "2026-11-12"
-      },
-      "headings": [
-        "这份资料能帮你做什么",
-        "三步开始搭建",
-        "Agent 会先问什么",
-        "常用参数怎么改",
-        "怎么确认搭建完成",
-        "使用范围与限制",
-        "完整 Prompt"
-      ],
-      "links": [
-        {
-          "href": "#%E5%AE%8C%E6%95%B4-prompt",
-          "type": "document",
-          "slug": "knowledge-base-building",
-          "path": "src/content/00-开始阅读/03-Workspace指南/03-知识库搭建教程.md",
-          "heading": "完整-prompt"
-        },
-        {
-          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/01-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md",
-          "type": "document",
-          "slug": "knowledge-base-architecture",
-          "path": "src/content/03-技术空间/01-架构设计/01-知识库技术方案.md"
-        },
-        {
-          "href": "../02-Workspace-AI%E6%96%B0%E8%8C%83%E5%BC%8F%E4%BB%8B%E7%BB%8D.md",
-          "type": "document",
-          "slug": "workspace-ai-guide",
-          "path": "src/content/00-开始阅读/02-Workspace-AI新范式介绍.md"
-        },
-        {
-          "href": "./01-%E5%86%85%E5%AE%B9%E5%86%99%E4%BD%9C%E6%8C%87%E5%8D%97.md",
-          "type": "document",
-          "slug": "writing-guide",
-          "path": "src/content/00-开始阅读/03-Workspace指南/01-内容写作指南.md"
-        },
-        {
-          "href": "./02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md",
-          "type": "document",
-          "slug": "local-editor",
-          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
-        }
-      ],
-      "content_hash": "135d5a0c13151a4d38a0e780d130963bcd4213125d6e245304e973094f13661b"
+      "content_hash": "3d9dfaac9dfa86731a4c3f7c56c22833e53842bb29ad331c8b48b8b74f9af331"
     },
     {
       "slug": "knowledge-governance",
@@ -337,7 +581,7 @@
         "description": "所有领域共用的命名、权威主题、生命周期、变更追溯与长期维护方式。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "knowledge-governance",
         "status": "使用指南",
         "tags": [
@@ -377,7 +621,7 @@
           "heading": "保存与发布的区别"
         }
       ],
-      "content_hash": "cb91e287efbe8cda40f65b0182447d14f58380912b202ae21540abcc0c5dcb45"
+      "content_hash": "3ba429b36224114700f91923d509553eb9a705e486517ce2bbe421f71fd3a6f9"
     },
     {
       "slug": "local-editor",
@@ -389,7 +633,7 @@
         "description": "直接在浏览器中维护项目文件，图片和视频与文档一起留在本地。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "local-editor",
         "status": "使用指南",
         "tags": [
@@ -410,86 +654,98 @@
         "保存与发布的区别"
       ],
       "links": [],
-      "content_hash": "aa5149c823a436f562f0deb02561631906d0f461b8aa8d5e1ae1c2cf41c91382"
+      "content_hash": "3972c18e050acc2c54d4ee66d650df35e0b56e9c06f836a9a5a10ec4b61e8b8e"
     },
     {
       "slug": "mvp-scope",
       "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
       "title": "MVP 范围",
-      "description": "覆盖项目空间复制、配置、知识沉淀与协作交接的基础流程。",
+      "description": "鼎裁商品设计平台第一版范围与边界的唯一维护入口，记录已确认能力与待澄清细则。",
       "meta": {
-        "date": "2026-09-17",
-        "description": "覆盖项目空间复制、配置、知识沉淀与协作交接的基础流程。",
-        "kind": "guide",
+        "date": "2026-12-10",
+        "description": "鼎裁商品设计平台第一版范围与边界的唯一维护入口，记录已确认能力与待澄清细则。",
+        "kind": "spec",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "mvp-scope",
-        "status": "当前范围",
+        "status": "D1、T1已确认并授权实施，T01已完成",
         "tags": [
-          "工作空间"
+          "商品定制",
+          "产品范围"
         ],
         "title": "MVP 范围",
         "topic": "产品范围",
-        "updated": "2026-11-24"
+        "updated": "2026-12-11"
       },
       "headings": [
-        "当前正在建设",
-        "核心流程",
-        "暂缓讨论的能力",
-        "下一次需要作出的决定"
+        "已确认的项目约束",
+        "第一版范围总览",
+        "素材与编辑工具",
+        "客户操作与保存规则",
+        "设计保留、数量与备份",
+        "商品版本与已保存设计",
+        "后台权限与回收站",
+        "导出与人工审稿制版资料",
+        "依赖与待补资料",
+        "待决参数与流程",
+        "验收标准状态",
+        "澄清收口与方案输入",
+        "确认与实施门槛"
       ],
       "links": [
         {
-          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/03-Workspace%E6%8C%87%E5%8D%97/02-%E6%9C%AC%E5%9C%B0%E7%BC%96%E8%BE%91%E4%B8%8E%E5%AA%92%E4%BD%93.md",
+          "href": "#%E4%BE%9D%E8%B5%96%E4%B8%8E%E5%BE%85%E8%A1%A5%E8%B5%84%E6%96%99",
           "type": "document",
-          "slug": "local-editor",
-          "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "依赖与待补资料"
         },
         {
-          "href": "../../06-%E7%A9%BA%E9%97%B4%E9%85%8D%E7%BD%AE/02-%E8%BF%9E%E6%8E%A5%E4%B8%8E%E6%8E%88%E6%9D%83%E8%AF%B4%E6%98%8E.md",
+          "href": "#%E5%AF%BC%E5%87%BA%E4%B8%8E%E4%BA%BA%E5%B7%A5%E5%AE%A1%E7%A8%BF%E5%88%B6%E7%89%88%E8%B5%84%E6%96%99",
           "type": "document",
-          "slug": "connection-and-authorization",
-          "path": "src/content/06-空间配置/02-连接与授权说明.md"
-        }
-      ],
-      "content_hash": "3e9f73dec1c7c46d6625370724de8107b9db60376b23ba0a39e48c509cd652ad"
-    },
-    {
-      "slug": "mvp-scope-example",
-      "path": "src/content/00-开始阅读/04-模板参考/02-Workspace范围示例.md",
-      "title": "Workspace 范围示例",
-      "description": "覆盖项目空间复制、配置、知识沉淀与协作交接的基础流程。",
-      "meta": {
-        "date": "2026-09-17",
-        "description": "覆盖项目空间复制、配置、知识沉淀与协作交接的基础流程。",
-        "kind": "template",
-        "lifecycle": "reference",
-        "owner": "PM",
-        "slug": "mvp-scope-example",
-        "status": "当前范围",
-        "tags": [
-          "Workspace",
-          "参考"
-        ],
-        "title": "Workspace 范围示例",
-        "topic": "workspace-scope",
-        "updated": "2026-09-21"
-      },
-      "headings": [
-        "当前正在建设",
-        "核心流程",
-        "暂缓讨论的能力",
-        "下一次需要作出的决定"
-      ],
-      "links": [
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "导出与人工审稿制版资料"
+        },
         {
-          "href": "../01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
+          "href": "#%E8%AE%BE%E8%AE%A1%E4%BF%9D%E7%95%99%E3%80%81%E6%95%B0%E9%87%8F%E4%B8%8E%E5%A4%87%E4%BB%BD",
           "type": "document",
-          "slug": "welcome",
-          "path": "src/content/00-开始阅读/01-项目介绍.md"
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "设计保留、数量与备份"
+        },
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
+        },
+        {
+          "href": "../02-%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86/02-%E9%A6%96%E7%89%88%E4%BA%A4%E4%BB%98%E8%AE%A1%E5%88%92.md",
+          "type": "document",
+          "slug": "customizer-delivery-plan",
+          "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
+        },
+        {
+          "href": "./01-%E9%9C%80%E6%B1%82%E6%8E%A2%E7%B4%A2/01-%E6%A0%B8%E5%BF%83%E7%94%A8%E6%88%B7%E4%B8%8E%E5%9C%BA%E6%99%AF.md",
+          "type": "document",
+          "slug": "users-and-scenarios",
+          "path": "src/content/01-产品空间/01-产品设计/01-需求探索/01-核心用户与场景.md"
         }
       ],
-      "content_hash": "47467b451751bdd981f5f74521399506c34637c8b19c34e67a1954e3854b89ae"
+      "content_hash": "953379681279dcf595f686c48c0bc24bedc1f9e21cd4cf34acd4ab574b47cf07"
     },
     {
       "slug": "operations-guide",
@@ -501,7 +757,7 @@
         "description": "环境、发布、监控与故障处置。",
         "kind": "overview",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "operations-guide",
         "status": "使用指南",
         "tags": [
@@ -528,37 +784,48 @@
           "path": "src/content/04-运维空间/02-知识空间发布手册.md"
         }
       ],
-      "content_hash": "1c67b6026f1ecaafc9bd44b20f3ef2c4b6551f9527c023f7aa6924eb0762d6e6"
+      "content_hash": "be4e9b88566596aa1b505878fd07d6abd4d0d53e7a1a7ff20e7d858bb82b4b1a"
     },
     {
       "slug": "project-glossary",
       "path": "src/content/00-开始阅读/05-项目术语表.md",
       "title": "项目术语表",
-      "description": "统一业务叫法、代码与接口英文标识及概念边界，避免跨团队和跨仓库命名分叉。",
+      "description": "记录已明确的项目术语；业务英文名和状态枚举在方案阶段确认。",
       "meta": {
-        "date": "2026-11-18",
-        "description": "统一业务叫法、代码与接口英文标识及概念边界，避免跨团队和跨仓库命名分叉。",
+        "date": "2026-12-10",
+        "description": "记录已明确的项目术语；业务英文名和状态枚举在方案阶段确认。",
         "kind": "spec",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "project-glossary",
-        "status": "模板待按项目补充",
+        "status": "D1术语语义已确认，数据库命名尚未实施",
         "tags": [
           "术语表",
-          "跨仓契约"
+          "商品定制"
         ],
         "title": "项目术语表",
         "topic": "领域术语字典",
-        "updated": "2026-11-18"
+        "updated": "2026-12-11"
       },
       "headings": [
-        "为什么先对齐术语",
-        "核心业务术语（按项目实际替换）",
-        "状态与枚举约定（可选）",
-        "维护约定"
+        "已明确的术语",
+        "状态与契约"
       ],
-      "links": [],
-      "content_hash": "12d215042f5ed0b50be04da11306378fe6708700f48cf3dc43239270d75439bb"
+      "links": [
+        {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        }
+      ],
+      "content_hash": "8e8c5b1fad7ab497432e1a8f74b4c64353a6880d2bad7873b9037363113f5f4a"
     },
     {
       "slug": "retrospective-template",
@@ -570,7 +837,7 @@
         "description": "让一次实践的收获，成为下一次可以复用的方法。",
         "kind": "template",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "retrospective-template",
         "status": "内容模板",
         "tags": [
@@ -588,45 +855,7 @@
         "可复用结论"
       ],
       "links": [],
-      "content_hash": "8d36253ee1741b78bfab24992aa869163130b58e5bdaa5473faa55b55ceb3a00"
-    },
-    {
-      "slug": "retrospective-template-guide",
-      "path": "src/content/00-开始阅读/04-模板参考/04-实践复盘模板.md",
-      "title": "实践复盘模板",
-      "description": "让一次实践的收获，成为下一次可以复用的方法。",
-      "meta": {
-        "date": "2026-09-14",
-        "description": "让一次实践的收获，成为下一次可以复用的方法。",
-        "kind": "template",
-        "lifecycle": "reference",
-        "owner": "RD",
-        "slug": "retrospective-template-guide",
-        "status": "内容模板",
-        "tags": [
-          "Workspace",
-          "参考"
-        ],
-        "title": "实践复盘模板",
-        "topic": "retrospective",
-        "updated": "2026-09-21"
-      },
-      "headings": [
-        "背景与目标",
-        "关键过程",
-        "结果与证据",
-        "踩坑与改进",
-        "可复用结论"
-      ],
-      "links": [
-        {
-          "href": "../01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
-          "type": "document",
-          "slug": "welcome",
-          "path": "src/content/00-开始阅读/01-项目介绍.md"
-        }
-      ],
-      "content_hash": "3dd1e736cbae3c8b3d0809d0ca2062326edf75152f1db165799dfa66268717c7"
+      "content_hash": "407f950f06b83b0e27cba5894c5b090d6f4ae199b605ff00ab8d301a44db2613"
     },
     {
       "slug": "tool-notes",
@@ -638,7 +867,7 @@
         "description": "从真实任务出发，记录工具在哪些地方帮上了忙。",
         "kind": "record",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "tool-notes",
         "status": "内容模板",
         "tags": [
@@ -655,110 +884,113 @@
         "是否值得复用"
       ],
       "links": [],
-      "content_hash": "c1e6a8be71385cf5611f6449865e709726a73a67b9c5dc59575d4b2c7a4cc21f"
-    },
-    {
-      "slug": "tool-notes-guide",
-      "path": "src/content/00-开始阅读/04-模板参考/05-工具体验模板.md",
-      "title": "工具体验模板",
-      "description": "从真实任务出发，记录工具在哪些地方帮上了忙。",
-      "meta": {
-        "date": "2026-09-14",
-        "description": "从真实任务出发，记录工具在哪些地方帮上了忙。",
-        "kind": "template",
-        "lifecycle": "reference",
-        "owner": "RD",
-        "slug": "tool-notes-guide",
-        "status": "内容模板",
-        "tags": [
-          "Workspace",
-          "参考"
-        ],
-        "title": "工具体验模板",
-        "topic": "tool-notes",
-        "updated": "2026-09-21"
-      },
-      "headings": [
-        "先记录使用场景",
-        "亲测过程",
-        "结果与限制",
-        "是否值得复用"
-      ],
-      "links": [
-        {
-          "href": "../01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
-          "type": "document",
-          "slug": "welcome",
-          "path": "src/content/00-开始阅读/01-项目介绍.md"
-        }
-      ],
-      "content_hash": "6ca9bd1bcec12793473a7bf45053d549b21a2b0e3bf274516c704330628db978"
+      "content_hash": "078fcf964a120a2cdd16cc30a8286f9c1f82517a2c62d4186231e4c1e28a3f4b"
     },
     {
       "slug": "users-and-scenarios",
       "path": "src/content/01-产品空间/01-产品设计/01-需求探索/01-核心用户与场景.md",
       "title": "核心用户与场景",
-      "description": "围绕项目模板复用、个人配置和研发知识交接验证使用场景。",
+      "description": "记录商品自定义设计的目标用户、场景事实与需求澄清事项。",
       "meta": {
-        "date": "2026-09-17",
-        "description": "围绕项目模板复用、个人配置和研发知识交接验证使用场景。",
+        "date": "2026-12-10",
+        "description": "记录商品自定义设计的目标用户、场景事实与需求澄清事项。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "users-and-scenarios",
-        "status": "待验证",
+        "status": "通用业务已澄清，商品与接入资料待补",
         "tags": [
-          "工作空间"
+          "商品定制",
+          "用户场景"
         ],
         "title": "核心用户与场景",
         "topic": "用户与场景",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
-        "初始用户假设",
-        "优先探索的场景",
-        "访谈问题",
-        "如何沉淀反馈"
-      ],
-      "links": [],
-      "content_hash": "34c77073349cc0b6a48abbca67af6bdd9fc1463db056a546532a64e877002447"
-    },
-    {
-      "slug": "users-and-scenarios-example",
-      "path": "src/content/00-开始阅读/04-模板参考/01-Workspace用户场景示例.md",
-      "title": "Workspace 用户场景示例",
-      "description": "围绕项目模板复用、个人配置和研发知识交接验证使用场景。",
-      "meta": {
-        "date": "2026-09-17",
-        "description": "围绕项目模板复用、个人配置和研发知识交接验证使用场景。",
-        "kind": "template",
-        "lifecycle": "reference",
-        "owner": "PM",
-        "slug": "users-and-scenarios-example",
-        "status": "待验证",
-        "tags": [
-          "Workspace",
-          "参考"
-        ],
-        "title": "Workspace 用户场景示例",
-        "topic": "workspace-users",
-        "updated": "2026-09-21"
-      },
-      "headings": [
-        "初始用户假设",
-        "优先探索的场景",
-        "访谈问题",
-        "如何沉淀反馈"
+        "用户提供的事实",
+        "已确认的设计能力",
+        "编辑、预览与商品维护",
+        "游客、账号与保存",
+        "优先澄清的问题",
+        "下一步：方案编写与资料补齐",
+        "相关正文"
       ],
       "links": [
         {
-          "href": "../01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md",
           "type": "document",
-          "slug": "welcome",
-          "path": "src/content/00-开始阅读/01-项目介绍.md"
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E4%BE%9D%E8%B5%96%E4%B8%8E%E5%BE%85%E8%A1%A5%E8%B5%84%E6%96%99",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "依赖与待补资料"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%90%8E%E5%8F%B0%E6%9D%83%E9%99%90%E4%B8%8E%E5%9B%9E%E6%94%B6%E7%AB%99",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "后台权限与回收站"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%95%86%E5%93%81%E7%89%88%E6%9C%AC%E4%B8%8E%E5%B7%B2%E4%BF%9D%E5%AD%98%E8%AE%BE%E8%AE%A1",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "商品版本与已保存设计"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%AF%BC%E5%87%BA%E4%B8%8E%E4%BA%BA%E5%B7%A5%E5%AE%A1%E7%A8%BF%E5%88%B6%E7%89%88%E8%B5%84%E6%96%99",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "导出与人工审稿制版资料"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%BE%85%E5%86%B3%E5%8F%82%E6%95%B0%E4%B8%8E%E6%B5%81%E7%A8%8B",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "待决参数与流程"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E6%BE%84%E6%B8%85%E6%94%B6%E5%8F%A3%E4%B8%8E%E6%96%B9%E6%A1%88%E8%BE%93%E5%85%A5",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "澄清收口与方案输入"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E7%B4%A0%E6%9D%90%E4%B8%8E%E7%BC%96%E8%BE%91%E5%B7%A5%E5%85%B7",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "素材与编辑工具"
+        },
+        {
+          "href": "../02-MVP%20%E8%8C%83%E5%9B%B4.md#%E8%AE%BE%E8%AE%A1%E4%BF%9D%E7%95%99%E3%80%81%E6%95%B0%E9%87%8F%E4%B8%8E%E5%A4%87%E4%BB%BD",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "设计保留、数量与备份"
+        },
+        {
+          "href": "../03-%E9%A1%B9%E7%9B%AE%E6%84%BF%E6%99%AF.md",
+          "type": "document",
+          "slug": "vision",
+          "path": "src/content/01-产品空间/01-产品设计/03-项目愿景.md"
+        },
+        {
+          "href": "https://tmart.topref.cc/tmart?view=all",
+          "type": "external"
         }
       ],
-      "content_hash": "11d574d63d5033609c268469abce37842779c208127cc6afab7f139fa7ec8395"
+      "content_hash": "b8d672c837e4f9cac589447a7eafd247b4f17ec645f5114203e489e194b6a3c9"
     },
     {
       "slug": "verification-guide",
@@ -770,7 +1002,7 @@
         "description": "让需求的验收条件与实际执行证据对应起来。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "verification-guide",
         "status": "使用指南",
         "tags": [
@@ -778,80 +1010,95 @@
         ],
         "title": "测试资料说明",
         "topic": "测试验收",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
         "由 QA 维护的资料",
+        "商品设计平台验证入口",
         "Workspace 检查"
       ],
-      "links": [],
-      "content_hash": "0cc7272ccedfe879357d6f3f232ec5eb37569240979bb37f3230d24013faef8b"
+      "links": [
+        {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/02-%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86/02-%E9%A6%96%E7%89%88%E4%BA%A4%E4%BB%98%E8%AE%A1%E5%88%92.md",
+          "type": "document",
+          "slug": "customizer-delivery-plan",
+          "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#%E9%AA%8C%E6%94%B6%E7%9F%A9%E9%98%B5",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "验收矩阵"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
+        }
+      ],
+      "content_hash": "be44ff9666c81c2721c38b049380bb305d890d513b2eadd844846baf571a4773"
     },
     {
       "slug": "vision",
       "path": "src/content/01-产品空间/01-产品设计/03-项目愿景.md",
       "title": "项目愿景",
-      "description": "一个项目一个空间，让人和 AI 围绕同一份研发知识持续协作。",
+      "description": "为现有裁判装备商城建设面向客户的商品自定义设计能力。",
       "meta": {
-        "date": "2026-09-17",
-        "description": "一个项目一个空间，让人和 AI 围绕同一份研发知识持续协作。",
+        "date": "2026-12-10",
+        "description": "为现有裁判装备商城建设面向客户的商品自定义设计能力。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "vision",
-        "status": "模板定位",
+        "status": "方向已提供，业务目标待细化",
         "tags": [
-          "工作空间"
+          "商品定制"
         ],
         "title": "项目愿景",
         "topic": "产品愿景",
-        "updated": "2026-11-12"
+        "updated": "2026-12-11"
       },
       "headings": [
-        "我们想做什么",
-        "已经明确的方向",
-        "仍需验证的假设",
-        "第一阶段的成功信号"
-      ],
-      "links": [],
-      "content_hash": "fb2ee730d8867c5b9dd899633dec8cc50371f5d7b089592cf18345be5d727f48"
-    },
-    {
-      "slug": "vision-example",
-      "path": "src/content/00-开始阅读/04-模板参考/03-Workspace愿景示例.md",
-      "title": "Workspace 愿景示例",
-      "description": "一个项目一个空间，让人和 AI 围绕同一份研发知识持续协作。",
-      "meta": {
-        "date": "2026-09-17",
-        "description": "一个项目一个空间，让人和 AI 围绕同一份研发知识持续协作。",
-        "kind": "template",
-        "lifecycle": "reference",
-        "owner": "PM",
-        "slug": "vision-example",
-        "status": "模板定位",
-        "tags": [
-          "Workspace",
-          "参考"
-        ],
-        "title": "Workspace 愿景示例",
-        "topic": "workspace-vision",
-        "updated": "2026-09-21"
-      },
-      "headings": [
-        "我们想做什么",
-        "已经明确的方向",
-        "仍需验证的假设",
-        "第一阶段的成功信号"
+        "项目方向",
+        "待明确的成功标准",
+        "建设方式"
       ],
       "links": [
         {
-          "href": "../01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
+          "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/01-%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.md",
           "type": "document",
           "slug": "welcome",
           "path": "src/content/00-开始阅读/01-项目介绍.md"
+        },
+        {
+          "href": "./01-%E9%9C%80%E6%B1%82%E6%8E%A2%E7%B4%A2/01-%E6%A0%B8%E5%BF%83%E7%94%A8%E6%88%B7%E4%B8%8E%E5%9C%BA%E6%99%AF.md",
+          "type": "document",
+          "slug": "users-and-scenarios",
+          "path": "src/content/01-产品空间/01-产品设计/01-需求探索/01-核心用户与场景.md"
+        },
+        {
+          "href": "./02-MVP%20%E8%8C%83%E5%9B%B4.md",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "./02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%AF%BC%E5%87%BA%E4%B8%8E%E4%BA%BA%E5%B7%A5%E5%AE%A1%E7%A8%BF%E5%88%B6%E7%89%88%E8%B5%84%E6%96%99",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "导出与人工审稿制版资料"
         }
       ],
-      "content_hash": "52af5f02b94885d1cf98751fbd9fa156c7be649479dabb69f341c20341693774"
+      "content_hash": "bfee5aa368dc7156ad0a62a16b49f025ae2dfa8700105d127490882e437e142b"
     },
     {
       "slug": "visual-principles",
@@ -863,15 +1110,15 @@
         "description": "让内容成为主角，让结构帮助阅读。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "visual-principles",
-        "status": "初版规范",
+        "status": "知识空间沿用模板视觉，业务UI待评审",
         "tags": [
           "工作空间"
         ],
         "title": "知识库视觉原则",
         "topic": "视觉原则",
-        "updated": "2026-11-12"
+        "updated": "2026-12-10"
       },
       "headings": [
         "视觉方向",
@@ -892,35 +1139,35 @@
           "type": "external"
         }
       ],
-      "content_hash": "a4b198b3e8f4352aa4299375c768f09e0e88e97494166e11bfda6a1e9170d2cb"
+      "content_hash": "5bc9526ef8c6398daeb4dd27b4972f0449c8aabef94bc0ee26c53ad7445ebfe5"
     },
     {
       "slug": "welcome",
       "path": "src/content/00-开始阅读/01-项目介绍.md",
       "title": "项目介绍",
-      "description": "Ai Workspace，面向项目的 AI 研发知识管理空间模板，统一沉淀资料、工程引用与协作上下文。",
+      "description": "鼎裁商品设计平台面向客户提供裁判装备的自定义设计；本空间集中管理需求、设计、技术方案、开发规则与任务进度。",
       "meta": {
-        "date": "2026-09-17",
-        "description": "Ai Workspace，面向项目的 AI 研发知识管理空间模板，统一沉淀资料、工程引用与协作上下文。",
+        "date": "2026-12-10",
+        "description": "鼎裁商品设计平台面向客户提供裁判装备的自定义设计；本空间集中管理需求、设计、技术方案、开发规则与任务进度。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "welcome",
-        "status": "已明确定位",
+        "status": "D1、T1已确认并授权实施，T01已完成；外部资料待补",
         "tags": [
+          "商品定制",
           "工作空间"
         ],
         "title": "项目介绍",
         "topic": "空间定位",
-        "updated": "2026-11-24"
+        "updated": "2026-12-11"
       },
       "headings": [
-        "Ai Workspace 是什么",
+        "鼎裁商品设计平台",
         "一个项目，一个空间",
-        "空间和代码工程如何协作",
-        "本地配置与协作规则",
+        "已有参考与依据",
         "从这里开始",
-        "当前状态"
+        "空间来源与当前边界"
       ],
       "links": [
         {
@@ -948,16 +1195,40 @@
           "path": "src/content/01-产品空间/02-项目管理/01-目录说明.md"
         },
         {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/02-%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86/02-%E9%A6%96%E7%89%88%E4%BA%A4%E4%BB%98%E8%AE%A1%E5%88%92.md",
+          "type": "document",
+          "slug": "customizer-delivery-plan",
+          "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
+        },
+        {
           "href": "../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/01-%E7%9F%A5%E8%AF%86%E5%BA%93%E8%A7%86%E8%A7%89%E5%8E%9F%E5%88%99.md",
           "type": "document",
           "slug": "visual-principles",
           "path": "src/content/02-设计空间/01-知识库视觉原则.md"
         },
         {
+          "href": "../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md"
+        },
+        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/01-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md",
           "type": "document",
           "slug": "knowledge-base-architecture",
           "path": "src/content/03-技术空间/01-架构设计/01-知识库技术方案.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
         },
         {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/02-%E5%89%8D%E7%AB%AF%E8%AE%BE%E8%AE%A1/01-%E7%9B%AE%E5%BD%95%E8%AF%B4%E6%98%8E.md",
@@ -978,12 +1249,6 @@
           "path": "src/content/03-技术空间/04-Coding实战/01-AI 协作工作流.md"
         },
         {
-          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/04-Coding%E5%AE%9E%E6%88%98/02-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%90%AD%E5%BB%BA%E8%AE%B0%E5%BD%95.md",
-          "type": "document",
-          "slug": "knowledge-base-build-log",
-          "path": "src/content/03-技术空间/04-Coding实战/02-知识库搭建记录.md"
-        },
-        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/05-%E7%BB%8F%E9%AA%8C%E4%B8%8E%E5%88%86%E4%BA%AB/01-%E5%AE%9E%E8%B7%B5%E5%A4%8D%E7%9B%98%E6%A8%A1%E6%9D%BF.md",
           "type": "document",
           "slug": "retrospective-template",
@@ -1000,6 +1265,12 @@
           "type": "document",
           "slug": "operations-guide",
           "path": "src/content/04-运维空间/01-目录说明.md"
+        },
+        {
+          "href": "../04-%E8%BF%90%E7%BB%B4%E7%A9%BA%E9%97%B4/02-%E7%9F%A5%E8%AF%86%E7%A9%BA%E9%97%B4%E5%8F%91%E5%B8%83%E6%89%8B%E5%86%8C.md",
+          "type": "document",
+          "slug": "workspace-publish-runbook",
+          "path": "src/content/04-运维空间/02-知识空间发布手册.md"
         },
         {
           "href": "../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md",
@@ -1044,12 +1315,6 @@
           "path": "src/content/00-开始阅读/03-Workspace指南/02-本地编辑与媒体.md"
         },
         {
-          "href": "./03-Workspace%E6%8C%87%E5%8D%97/03-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%90%AD%E5%BB%BA%E6%95%99%E7%A8%8B.md",
-          "type": "document",
-          "slug": "knowledge-base-building",
-          "path": "src/content/00-开始阅读/03-Workspace指南/03-知识库搭建教程.md"
-        },
-        {
           "href": "./03-Workspace%E6%8C%87%E5%8D%97/04-%E7%9F%A5%E8%AF%86%E7%AE%A1%E7%90%86%E6%8C%87%E5%8D%97.md",
           "type": "document",
           "slug": "knowledge-governance",
@@ -1060,9 +1325,17 @@
           "type": "document",
           "slug": "project-glossary",
           "path": "src/content/00-开始阅读/05-项目术语表.md"
+        },
+        {
+          "href": "https://gitee.com/panda-ai/ai-workspace-v2",
+          "type": "external"
+        },
+        {
+          "href": "https://tmart.topref.cc/tmart?view=all",
+          "type": "external"
         }
       ],
-      "content_hash": "c150b76d2a378d122b69e559e06e76b86661ad8b455ef507bb3d28934b893dbd"
+      "content_hash": "113bd27348bc648e99b8451910fdbc908c2566842895402b186dfc45e882dc08"
     },
     {
       "slug": "workspace-ai-guide",
@@ -1074,7 +1347,7 @@
         "description": "从创建项目空间，到关联代码仓库、配置 harness 和选择角色的完整入门。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "workspace-ai-guide",
         "status": "使用指南",
         "tags": [
@@ -1097,7 +1370,7 @@
         "一次跨角色协作示例"
       ],
       "links": [],
-      "content_hash": "8edf34855d0831e12f2927e584d0b7b1233b295df7abaadb64dd4bece7245ad9"
+      "content_hash": "000a6ad404e1d2116ec462ee56734253c143d307ff5acb3db5a698ad284c1d6b"
     },
     {
       "slug": "workspace-harness",
@@ -1109,7 +1382,7 @@
         "description": "在页面维护团队工作规则、角色目录约束和技能，直接保存到 workspace 工程。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "workspace-harness",
         "status": "团队配置",
         "tags": [
@@ -1130,37 +1403,39 @@
           "path": "src/content/06-空间配置/00-配置中心.md"
         }
       ],
-      "content_hash": "4278304586b38257fada9dddda122737d89c04216dbe4dd3a2533586520b79e9"
+      "content_hash": "bc91fcf2422aa4a7b367dd64608f7336ddc3c855fe17b13b9e3443f1c9f33dec"
     },
     {
       "slug": "workspace-publish-runbook",
       "path": "src/content/04-运维空间/02-知识空间发布手册.md",
-      "title": "知识空间发布手册",
-      "description": "OP 角色把团队改动发布成静态网站的固定步骤与分工边界。",
+      "title": "知识空间运行与发布",
+      "description": "单人维护下的知识站本机运行、停止与后续发布边界。",
       "meta": {
-        "date": "2026-11-12",
-        "description": "OP 角色把团队改动发布成静态网站的固定步骤与分工边界。",
+        "date": "2026-12-10",
+        "description": "单人维护下的知识站本机运行、停止与后续发布边界。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "OP",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "workspace-publish-runbook",
-        "status": "使用指南",
+        "status": "本地运行指南，未部署",
         "tags": [
-          "发布",
+          "工作空间",
           "运维"
         ],
-        "title": "知识空间发布手册",
+        "title": "知识空间运行与发布",
         "topic": "知识空间发布",
-        "updated": "2026-12-08"
+        "updated": "2026-12-10"
       },
       "headings": [
         "影响摘要",
-        "分工：谁负责哪一段",
-        "OP 发布七步",
-        "常见情况"
+        "本机运行",
+        "维护与检查",
+        "综合验证环境",
+        "Docker 启动故障处理边界",
+        "后续部署边界"
       ],
       "links": [],
-      "content_hash": "cf977d4c7ddc7da8fd8d4fbdb0be8aa0ba877a482a83899b2676568b41f2c247"
+      "content_hash": "652c4febbe4c382f22396ad511d9ebf80ba4c6d810bb64957b4168cb67c14c31"
     },
     {
       "slug": "workspace-settings",
@@ -1172,7 +1447,7 @@
         "description": "管理代码仓库、选择多个角色，查看目录约束和 workspace harness。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "workspace-settings",
         "status": "本地配置",
         "tags": [
@@ -1189,7 +1464,7 @@
         "保存本地配置"
       ],
       "links": [],
-      "content_hash": "43cee404b1ffd4620b700abcefcac80e965a613d48b4745fe84a2b9ebb8ee067"
+      "content_hash": "ead450c12927d5984a0ecb9a1ebffef2356e967f8b8a290d10500db1c8a0f28c"
     },
     {
       "slug": "writing-guide",
@@ -1201,7 +1476,7 @@
         "description": "用 Markdown 记录思考，让目录和排版交给知识库。",
         "kind": "guide",
         "lifecycle": "current",
-        "owner": "Workspace维护者",
+        "owner": "鼎裁商品设计平台维护者",
         "slug": "writing-guide",
         "status": "使用指南",
         "tags": [
@@ -1220,7 +1495,7 @@
         "发布前检查"
       ],
       "links": [],
-      "content_hash": "68c6bd47c5e339a436b152ab55da92be5f916ca9432ce3e0fa49cacf7e47d896"
+      "content_hash": "712b923f18dd33dc1044e1e3ed855b0d5aa5e521b877d1187ece92c41fb3228d"
     }
   ]
 }

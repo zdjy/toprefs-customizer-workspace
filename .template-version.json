@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "repo": "https://gitee.com/panda-ai/ai-workspace-v2.git",
+  "base": "v0.2.81",
+  "exclude": []
+}

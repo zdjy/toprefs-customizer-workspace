@@ -23,7 +23,7 @@
   - `toprefs-customizer-app`（鼎裁商品设计平台应用）：默认路径 `../toprefs-customizer-app` — 业务应用：Nest API + Vue 前端 + 本机 PostgreSQL，按知识空间任务清单逐片实现
 <!-- END ai-workspace managed projects -->
 - 本地路径配置与凭据不入库、不进前端产物；`.mcp.json` 严禁明文密钥，统一使用 `${ENV_VAR}` 占位符并在 `.env.example` 登记变量名。
-- 编写或修改业务代码遵循 [通用编码规范](harness/rules/coding-standards.md)（术语命名先对齐 `src/content/00-开始阅读/05-项目术语表.md`）；涉及数据、接口、存储、日志或材料的任务必读 [数据敏感性与安全设计强制约束](harness/rules/data-security.md)。业务仓只保留源码、最小运行说明及顶部回指本文件的 `AGENTS.md`（下方仅留单仓目录、启动/测试命令与单仓专属规范，不复制跨仓规范或设计全文）；通用工程规则维护在 `harness/rules/`（项目专属规范建 `harness/rules/project-*.md`，项目自有技能放 `.agents/skills/<技能名>/`，项目定制脚本放 `tools/`，模板升级均不覆盖）。
+- 编写或修改业务代码遵循 [通用编码规范](harness/rules/coding-standards.md)（术语命名先对齐 `src/content/00-开始阅读/05-项目术语表.md`）；涉及数据、接口、存储、日志或材料的任务必读 [数据敏感性与安全设计强制约束](harness/rules/data-security.md)。具体前端、后端与接口工程约定见技术空间 [前端规范](src/content/03-技术空间/02-前端设计/02-前端规范.md)、[后端规范](src/content/03-技术空间/03-后端设计/02-后端规范.md)与 [API 规范](src/content/03-技术空间/03-后端设计/03-API规范.md)，实现与验收按对应页末尾的验收清单执行。业务仓只保留源码、最小运行说明及顶部回指本文件的 `AGENTS.md`（下方仅留单仓目录、启动/测试命令与单仓专属规范，不复制跨仓规范或设计全文）；通用工程规则维护在 `harness/rules/`（项目专属规范建 `harness/rules/project-*.md`，项目自有技能放 `.agents/skills/<技能名>/`，项目定制脚本放 `tools/`，模板升级均不覆盖）。
 
 ## 工作流程
 

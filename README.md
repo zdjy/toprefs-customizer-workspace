@@ -8,9 +8,9 @@
 
 - 项目标识：`toprefs-customizer`，单人维护。
 - 知识分类：开始阅读、产品、设计、技术、运维、测试、空间配置。
-- 阶段一知识空间已完成验收，通用业务流程已完成二十六轮澄清；[商品设计平台方案D1](src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md)及关联[交互结构](src/content/02-设计空间/02-商品设计交互方案.md)已确认，现已形成T1任务清单，等待第二次确认并授权实施。首版同时覆盖裁判哨与服装，以保存导出为使用终点；[首版交付计划](src/content/01-产品空间/02-项目管理/02-首版交付计划.md)说明23项任务的交付顺序和资料门槛，完整任务真源在harness/tasks/project-bootstrap/task.md。
-- 业务工程引用为空，预留同级 `toprefs-customizer-app`，尚未创建。
-- 项目要求网页端适配移动端，先本机运行；D1采用Vue、TypeScript、NestJS、PostgreSQL，Konva平面编辑、Three.js三维预览。精确依赖版本随T1评审；商品、三维、商城登录、正式字体和制版资料及备份设备费用条件仍待核实。
+- D1方案与T1任务清单已确认并授权实施，当前处于 Changes。T01 本机运行基线与T02文字排版、毫米尺寸 PNG/轮廓 PDF 技术闭环已完成，下一步为T03游客平面编辑。首版同时覆盖裁判哨与服装，以保存导出为使用终点；[首版交付计划](src/content/01-产品空间/02-项目管理/02-首版交付计划.md)导航23项任务，完整进度见 [任务卡](harness/tasks/project-bootstrap/task.md)。
+- 同级独立业务工程 `toprefs-customizer-app` 已创建并登记引用；知识站不承载商品设计业务。运行入口、依赖与健康接口见[本机运行基线](src/content/03-技术空间/01-架构设计/03-本机运行基线.md)。
+- 当前采用 Vue、TypeScript、NestJS、Drizzle、PostgreSQL，前端使用 Router、Pinia、Tailwind 与 shadcn-vue；Konva编辑和Three.js三维留到相应切片。商城接口资料已收到，但登录方式与D1原假设不同，T05须先修订方案并重新确认；真实商品、三维、正式字体、制版软件和独立备份条件仍待补齐。技术样例通过不代表首版业务验收。
 
 ## 本地打开知识站
 
@@ -42,7 +42,7 @@ npm run dev
 | `npm run check` | 模板漂移、自动化测试、规则、内容、媒体与构建综合检查 |
 | `npm run build` | 类型检查并输出静态站 dist/ |
 
-构建成功不代表业务功能通过验收。业务源码尚未创建，业务运行、测试命令在工程初始化后登记。
+构建成功不代表业务功能通过验收。业务运行方式见 `../toprefs-customizer-app/README.md`，检查入口为 `npm --prefix ../toprefs-customizer-app run check`；真实场景由该仓 `test:integration`、`test:e2e` 执行，知识站检查不能替代业务验证。
 
 完整检查已在隔离 Linux 环境通过（Node.js 22.23.4、Git、Bash，197项自动化测试全部通过）。当前模板在 Windows 原生执行完整测试仍有符号链接、POSIX权限、路径与换行兼容限制；Windows 可运行知识站及内容/本机配置检查，完整门禁使用 Linux 环境。具体步骤与边界见 [知识空间运行与发布](src/content/04-运维空间/02-知识空间发布手册.md)。
 
@@ -56,4 +56,4 @@ npm run dev
 
 空间出身档案见官方模板仓库。获用户确认的模板参考及历史卡已移入本机 `.workspace-trash/`，不属于本项目知识或验证记录。
 
-**首次推送前必须配置并确认本项目自有知识空间远端。** 当前 origin 保留本次本地克隆来源，未改绑；不要向模板副本推送。本轮不自动提交、推送、创建远程仓库或部署。业务工程引用说明见 [code/README.md](code/README.md)。
+知识空间与业务工程目前均已配置本项目 GitHub origin；每次推送前仍须核对目标并取得用户授权。本任务不自动提交、推送、创建远程仓库或部署。业务工程引用说明见 [code/README.md](code/README.md)。

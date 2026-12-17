@@ -1,0 +1,161 @@
+{
+  "name": "palette",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": "reject",
+      "before": "728x654:39b19960e7f29f0b5e7d6378538a32fc26a74d4acea824addf2d1a9efc559d4f",
+      "rejected": "728x654:39b19960e7f29f0b5e7d6378538a32fc26a74d4acea824addf2d1a9efc559d4f",
+      "original": true,
+      "target": false,
+      "value": "99",
+      "error": "字号应在 0.5 至 40 mm 之间。",
+      "redo": true
+    },
+    {
+      "step": "retry",
+      "a": [
+        "鼎裁 08",
+        "6",
+        "5",
+        "5"
+      ],
+      "h": "728x654:19ce65fcdb1993958fba5e67779c49c6fb55ee9b31a80aac74c73db6d02df798",
+      "n": 2,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改底板配色\n#ffffff → #c7000b\n当前"
+      ],
+      "now": "2\n修改底板配色\n#ffffff → #c7000b\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": null,
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": null,
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": null,
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              517,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": false,
+        "dialog": [
+          264,
+          512,
+          384,
+          252
+        ],
+        "list": [
+          265,
+          566,
+          382,
+          136
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          632,
+          366,
+          62
+        ]
+      }
+    }
+  ],
+  "result": "PASS"
+}

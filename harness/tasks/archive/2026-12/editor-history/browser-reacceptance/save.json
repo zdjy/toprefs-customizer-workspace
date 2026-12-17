@@ -1,0 +1,130 @@
+{
+  "name": "save",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": "saved",
+      "saved": true,
+      "dirty": false,
+      "n": 4
+    },
+    {
+      "step": "esc",
+      "saved": true,
+      "dirty": false,
+      "n": 4
+    },
+    {
+      "step": "unchanged",
+      "saved": true,
+      "dirty": false,
+      "n": 4
+    },
+    {
+      "step": "undo",
+      "saved": false,
+      "dirty": true,
+      "n": 3
+    },
+    {
+      "step": "redo",
+      "saved": true,
+      "dirty": false,
+      "n": 4
+    },
+    {
+      "step": "update",
+      "saved": true,
+      "dirty": false,
+      "n": 5
+    },
+    {
+      "step": "after-update-undo",
+      "saved": false,
+      "dirty": true,
+      "n": 4
+    },
+    {
+      "step": "after-update-redo",
+      "saved": true,
+      "dirty": false,
+      "n": 5
+    },
+    {
+      "step": "data",
+      "writes": [
+        {
+          "method": "POST",
+          "keys": [
+            "contextId",
+            "operationId",
+            "schemaVersion",
+            "productVersionId",
+            "color",
+            "regionId",
+            "id",
+            "text",
+            "fontId",
+            "fontSizeMm",
+            "xMm",
+            "yMm",
+            "rotationDeg",
+            "flipX",
+            "flipY",
+            "opacity",
+            "kind",
+            "layers",
+            "regions",
+            "document",
+            "expectedRevision"
+          ],
+          "hit": false
+        },
+        {
+          "method": "PUT",
+          "keys": [
+            "contextId",
+            "operationId",
+            "schemaVersion",
+            "productVersionId",
+            "color",
+            "regionId",
+            "id",
+            "text",
+            "fontId",
+            "fontSizeMm",
+            "xMm",
+            "yMm",
+            "rotationDeg",
+            "flipX",
+            "flipY",
+            "opacity",
+            "kind",
+            "layers",
+            "regions",
+            "document",
+            "expectedRevision"
+          ],
+          "hit": false
+        }
+      ],
+      "storage": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "logged": 0
+    },
+    {
+      "step": "reload",
+      "n": 0
+    },
+    {
+      "step": "reopened",
+      "n": 0,
+      "layers": "2 / 20"
+    }
+  ],
+  "result": "PASS"
+}

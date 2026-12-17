@@ -1,0 +1,1130 @@
+{
+  "snapshot": "a05348099a5457b8a12ef577665953d773691c0d43b47b7b8e660ba0ce71c4e3",
+  "ports": {
+    "API_PORT": 24451,
+    "WEB_PORT": 24452,
+    "API_DEGRADED_PORT": 24453,
+    "WEB_DEGRADED_PORT": 24454,
+    "TEST_DB_PORT": 24455,
+    "CLOSED_DB_PORT": 24456,
+    "DB_PORT": 24457
+  },
+  "project": "toprefs-customizer-t8qa-450ce4acf8",
+  "files": 316,
+  "delta": [
+    "apps/api/drizzle/migrations/0004_big_dagger.sql",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json",
+    "apps/api/drizzle/migrations/meta/_journal.json",
+    "apps/api/src/app.module.ts",
+    "apps/api/src/database/schema.ts",
+    "apps/api/src/effects/controller.ts",
+    "apps/api/src/effects/service.ts",
+    "apps/api/src/effects/table.ts",
+    "apps/api/test/integration/effect-export.integration.test.ts",
+    "apps/web/src/api/client.ts",
+    "apps/web/src/api/effects/index.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/EditorView.vue",
+    "apps/web/src/views/editor/components/EffectDialog.vue",
+    "apps/worker/src/effect.ts",
+    "packages/contracts/src/index.ts",
+    "tests/e2e/effect-export.spec.ts",
+    "tools/scenario.mjs"
+  ],
+  "lock": "a70df1fac82adbfc46340bbc0394f0af9c075bcce6c4e6ed8a529122ac10d54e",
+  "node": "v22.23.3",
+  "commands": [
+    {
+      "command": "node tools/drizzle.mjs migrate --test",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/design-core",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/contracts",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/worker",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/api",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/web",
+      "exit": 0
+    },
+    {
+      "command": "node tools/import-catalog.cjs --test --product-template=6",
+      "exit": 0
+    }
+  ],
+  "checkedVersions": 300,
+  "checks": [
+    {
+      "name": "overlap",
+      "ok": true,
+      "details": {
+        "active": "running",
+        "stale": 409
+      }
+    },
+    {
+      "name": "aspect + icc",
+      "ok": true,
+      "details": {
+        "src": [
+          591,
+          581
+        ],
+        "face": [
+          2048,
+          2013
+        ],
+        "overview": [
+          4096,
+          2013
+        ],
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353"
+      }
+    },
+    {
+      "name": "at 30,10",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          0,
+          0
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -38,-18",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          0,
+          1
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -22,-18",
+      "ok": true,
+      "details": {
+        "actual": [
+          0,
+          255,
+          0
+        ],
+        "expected": [
+          0,
+          255,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -38,-2",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          255,
+          0
+        ],
+        "expected": [
+          255,
+          255,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -22,-2",
+      "ok": true,
+      "details": {
+        "actual": [
+          0,
+          0,
+          255
+        ],
+        "expected": [
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    {
+      "name": "at -17,-12",
+      "ok": true,
+      "details": {
+        "actual": [
+          127,
+          0,
+          128
+        ],
+        "expected": [
+          127,
+          0,
+          128
+        ]
+      }
+    },
+    {
+      "name": "at 17,-12",
+      "ok": true,
+      "details": {
+        "actual": [
+          127,
+          128,
+          0
+        ],
+        "expected": [
+          127,
+          128,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -17,12",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          128,
+          0
+        ],
+        "expected": [
+          255,
+          128,
+          0
+        ]
+      }
+    },
+    {
+      "name": "background, guides, text, revision, overview",
+      "ok": true,
+      "details": {
+        "letters": 1206,
+        "unexpected": 0,
+        "overviewDiff": 0,
+        "backgroundDiff": 0,
+        "sha": [
+          "091f9269dcb98b114670ec21b5484afeefc0016fffc92261073ef786b2067302",
+          "380c421a4c2e95efca4ad0fb3e3a77650946f9f7fb53ecd3174e696eb1ec0a9c",
+          "3cacdd2fe85150181e2720122a3ed3a2852b32f891abd76c5c1e5083c7944e26",
+          "52e1ed7548db6535118172628d06db9398cbd328653f444c93679a98d143d4cb"
+        ]
+      }
+    },
+    {
+      "name": "missing sibling",
+      "ok": true,
+      "details": {
+        "beforeDownload": "succeeded",
+        "http": 503,
+        "after": "failed"
+      }
+    },
+    {
+      "name": "kill after stage + restart",
+      "ok": true,
+      "details": {
+        "staged": true,
+        "after": "failed",
+        "retry": "succeeded"
+      }
+    },
+    {
+      "name": "1280-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "1280-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "1280-light target44",
+      "ok": true
+    },
+    {
+      "name": "1280-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "1280-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "1280-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "1280-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "1280-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "1280-light uncertain save",
+      "ok": true
+    },
+    {
+      "name": "1280-light resolved once",
+      "ok": true,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "1280-light poll retry",
+      "ok": false,
+      "details": {
+        "first": "succeeded",
+        "distinctOps": 2,
+        "newJobs": 2,
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "1280-light delist unseen",
+      "ok": false,
+      "details": {
+        "asked": 0,
+        "posts": 1,
+        "success": true
+      }
+    },
+    {
+      "name": "1280-light known delist cancel",
+      "ok": true
+    },
+    {
+      "name": "1280-light known delist accept",
+      "ok": false,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "1280-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "1280-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "1280-dark target44",
+      "ok": true
+    },
+    {
+      "name": "1280-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "1280-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "1280-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "1280-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "1280-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "390-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "390-light target44",
+      "ok": true
+    },
+    {
+      "name": "390-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "390-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "390-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "390-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "390-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "390-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "390-dark target44",
+      "ok": true
+    },
+    {
+      "name": "390-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "390-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "390-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "390-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "390-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-dark uncertain save",
+      "ok": true
+    },
+    {
+      "name": "390-dark resolved once",
+      "ok": true,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "390-dark poll retry",
+      "ok": false,
+      "details": {
+        "first": "succeeded",
+        "distinctOps": 2,
+        "newJobs": 2,
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "390-dark delist unseen",
+      "ok": false,
+      "details": {
+        "asked": 0,
+        "posts": 1,
+        "success": true
+      }
+    },
+    {
+      "name": "390-dark known delist cancel",
+      "ok": true
+    },
+    {
+      "name": "390-dark known delist accept",
+      "ok": false,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "320-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "320-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "320-light target44",
+      "ok": true
+    },
+    {
+      "name": "320-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "320-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "320-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "320-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "320-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "320-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "320-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "320-dark target44",
+      "ok": true
+    },
+    {
+      "name": "320-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "320-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "320-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "320-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "320-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "844-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "844-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 24,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "844-light target44",
+      "ok": true
+    },
+    {
+      "name": "844-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "844-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "844-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "844-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "844-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "844-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "844-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 24,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": true
+      }
+    },
+    {
+      "name": "844-dark target44",
+      "ok": true
+    },
+    {
+      "name": "844-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "844-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "844-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "844-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "844-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 2,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    }
+  ],
+  "logFlags": 3,
+  "chrome": "158.0.8127.109",
+  "step": "done",
+  "lostSaveStatus": 200,
+  "unchanged": true,
+  "networkRemoved": true
+}

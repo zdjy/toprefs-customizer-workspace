@@ -1,0 +1,5 @@
+2d71b2986c4c8d900634bacef24cd1755d4d780fcd63048d5a5c2e1659a3e577 *apps/web/src/stores/editor.ts
+84087a507b0a9214dffba7a3399e644c5a58d02dfc5e9243716aa7f507928065 *apps/web/src/views/editor/components/PropertyPanel.vue
+7103e430e0f4ee68586c299ecca5674453f0857cebd42bd559be73264fbb3b60 *apps/web/src/views/editor/components/ToolPanel.vue
+f5832c4c5e750b45645f446f411b5932e63d4e98d0216a2bb148e1e30f6a8474 *tests/e2e/design-save.spec.ts
+db032fc1a3c1cfe7fb882ac8d4ac85050a0ddea20328cb19734a7298f282f259 *tests/e2e/editor-guest.spec.ts

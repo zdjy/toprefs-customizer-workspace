@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="100" viewBox="0 0 640 100" role="img" aria-label="RefStudio">
+  <path d="M0 0H49Q66 0 66 16V29Q66 43 51 47L69 76H44L29 50H21V76H0Z M21 17V33H40Q45 33 45 28V22Q45 17 40 17Z" transform="matrix(1 0 -.235 1 30 12)" fill="#ED1524" fill-rule="evenodd" />
+  <path d="M0 0H62L51 17H21V30H55L45 46H21V59H62L51 76H0Z" transform="matrix(1 0 -.235 1 105 12)" fill="#ED1524" fill-rule="evenodd" />
+  <path d="M0 0H62L51 17H21V32H54L43 49H21V76H0Z" transform="matrix(1 0 -.235 1 173 12)" fill="#ED1524" fill-rule="evenodd" />
+  <path d="M68 0L56 18H27Q21 18 21 23Q21 27 27 28L50 32Q66 35 66 50V56Q66 76 44 76H-3L9 58H39Q45 58 45 53Q45 49 39 48L16 44Q0 41 0 26V20Q0 0 22 0Z" transform="matrix(1 0 -.235 1 238 12)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 0H60L48 18H40V76H19V18H0Z" transform="matrix(1 0 -.235 1 311 12)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 0H21V51Q21 58 28 58H39Q46 58 46 51V0H67V55Q67 76 46 76H21Q0 76 0 55Z" transform="matrix(1 0 -.235 1 377 12)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 0H43Q68 0 68 23V53Q68 76 43 76H0Z M21 18V58H38Q47 58 47 49V27Q47 18 38 18Z" transform="matrix(1 0 -.235 1 452 12)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 0H21V76H0Z" transform="matrix(1 0 -.235 1 528 12)" fill="#141518" fill-rule="evenodd" />
+  <path d="M22 0H48Q70 0 70 21V55Q70 76 48 76H22Q0 76 0 55V21Q0 0 22 0Z M28 18Q21 18 21 25V51Q21 58 28 58H42Q49 58 49 51V25Q49 18 42 18Z" transform="matrix(1 0 -.235 1 557 12)" fill="#141518" fill-rule="evenodd" />
+</svg>

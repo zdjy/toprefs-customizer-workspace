@@ -1,0 +1,118 @@
+npm run check exit=0
+npm run test:integration -- editor-policy exit=0
+npm run test:e2e -- editor-guest exit=0
+npm run test:e2e -- design-save exit=0
+npm run test:e2e -- design-reopen exit=0
+
+red
+  x  1 tests\e2e\editor-guest.spec.ts:1017:1 › history accessibility: keyboard shortcuts work immediately after either button disables (11.3s)
+  x  2 tests\e2e\editor-guest.spec.ts:1052:1 › history accessibility: current step text meets 4.5:1 on its highlight (1.2s)
+  x  3 tests\e2e\editor-guest.spec.ts:1074:1 › history accessibility: mobile icons have explicit names, hints and touch targets (967ms)
+    Expected: 1
+    Received: 0
+    Expected substring: "已应用 1 / 2 步"
+    Received string:    "操作记录已应用 2 / 2 步1添加文字「鼎裁 08」正面 · 矩形区域 · 对象 1 · 第 1 层已应用2修改文字「鼎裁 08」 → 「A1」正面 · 矩形区域 · 对象 1 · 第 1 层当前撤销重做"
+    Expected: >= 4.5
+    Received:    4.488511531879665
+    Error: undo
+    Expected: "撤销"
+    Received: null
+    Error: redo
+    Expected: "重做"
+    Received: null
+    Error: history-trigger
+    Expected: "操作记录"
+    Received: null
+  3 failed
+
+check
+静态规则检查通过（304 个文件）
+# pass 2
+      Tests  18 passed (18)
+
+policy
+      Tests  7 passed (7)
+场景 integration/editor-policy 通过
+
+guest
+  ok  1 tests\e2e\editor-guest.spec.ts:19:1 › anonymous synthetic route works without technical generation; tools draw actual pixels and never save/download (1.7s)
+  ok  2 tests\e2e\editor-guest.spec.ts:49:1 › layer tools, transformed properties, multiple faces/regions and undo/redo preserve complete documents (1.5s)
+  ok  3 tests\e2e\editor-guest.spec.ts:87:1 › memory image import checks real bytes, rejects animation/oversize and preserves original across undo without network (787ms)
+  ok  4 tests\e2e\editor-guest.spec.ts:115:1 › history fix: repeated left alignment keeps the exact origin, canvas and redo branch (1.3s)
+  ok  5 tests\e2e\editor-guest.spec.ts:146:1 › history fix: all six alignments are idempotent for text and rotated images (2.4s)
+  ok  6 tests\e2e\editor-guest.spec.ts:170:1 › history fix: numeric changes retain property precision through undo and redo (2.1s)
+  ok  7 tests\e2e\editor-guest.spec.ts:198:1 › history fix: distinguish same-name objects after reorder, deletion and region change (1.0s)
+  ok  8 tests\e2e\editor-guest.spec.ts:214:1 › history fix: a late close event cannot empty a reopened dialog (801ms)
+  ok  9 tests\e2e\editor-guest.spec.ts:231:1 › history fix: touch close during momentum scrolling survives consecutive rotations (2.7s)
+  ok 10 tests\e2e\editor-guest.spec.ts:273:1 › rotated image aligns to each visible edge and rejects actual overflow (946ms)
+  ok 11 tests\e2e\editor-guest.spec.ts:293:1 › rotated image can drag through zero while its visible bounds stay inside (855ms)
+  ok 12 tests\e2e\editor-guest.spec.ts:308:1 › rotated text accepts a negative origin when aligned left (791ms)
+  ok 13 tests\e2e\editor-guest.spec.ts:321:1 › preview shortcuts leave layers, positions and both history directions unchanged (1.7s)
+  ok 14 tests\e2e\editor-guest.spec.ts:344:1 › concave complete content validation restores invalid transform, not clipped pixels or center-only checks (836ms)
+  ok 15 tests\e2e\editor-guest.spec.ts:377:1 › IME composition is not truncated or committed mid-composition; one completed text edit is one history step (940ms)
+  ok 16 tests\e2e\editor-guest.spec.ts:400:1 › 20-layer limit, 50-step cap, unsaved leave cancellation and reopening with no history (3.8s)
+  ok 17 tests\e2e\editor-guest.spec.ts:425:1 › drag is a single step, keyboard has numeric alternatives, viewport zoom does not edit document, and narrow layout has no overflow (1.3s)
+  ok 18 tests\e2e\editor-guest.spec.ts:463:1 › dragging an unselected layer selects it and synchronizes its properties without destroying the gesture (972ms)
+  ok 19 tests\e2e\editor-guest.spec.ts:484:1 › touch-emulated narrow screen supports single-finger drag and two-finger viewport zoom without persisting gestures (913ms)
+  ok 20 tests\e2e\editor-guest.spec.ts:513:1 › API failure is explicit, preserves retry and never fabricates a product (579ms)
+  ok 21 tests\e2e\editor-guest.spec.ts:549:1 › R04 first drag confirms focused text once, then moves in a separate step (1.2s)
+  ok 22 tests\e2e\editor-guest.spec.ts:586:1 › R05 narrow screen moves a 5 mm image by its center and scales from every corner (1.5s)
+  ok 23 tests\e2e\editor-guest.spec.ts:618:1 › R06 alignment confirms width first and undoes independently (990ms)
+  ok 24 tests\e2e\editor-guest.spec.ts:640:1 › R07 completed Chinese composition previews and survives drag or alignment with separate undo (1.4s)
+  ok 25 tests\e2e\editor-guest.spec.ts:676:1 › R08 rejected text blocks alignment, flip and drag until correction or Escape (1.2s)
+  ok 26 tests\e2e\editor-guest.spec.ts:707:1 › R09 zoomed top edge keeps the small image center, both top corners and rotation usable (1.3s)
+  ok 27 tests\e2e\editor-guest.spec.ts:752:1 › T2 A live position and panel preview cancel without history (824ms)
+  ok 28 tests\e2e\editor-guest.spec.ts:777:1 › T2 B image scale and independent width preview follow fixed corner (896ms)
+  ok 29 tests\e2e\editor-guest.spec.ts:796:1 › T2 B text scales through font size, stays at last legal scale (876ms)
+  ok 30 tests\e2e\editor-guest.spec.ts:811:1 › T2 C rotation follows center, panel angle previews, history is per operation (1.1s)
+  ok 31 tests\e2e\editor-guest.spec.ts:843:1 › T2 D second finger cancels a live resize on narrow screens (859ms)
+  ok 32 tests\e2e\editor-guest.spec.ts:865:1 › mobile first view keeps add actions reachable and opens text in place (1.3s)
+  ok 33 tests\e2e\editor-guest.spec.ts:905:1 › adding text or an image keeps valid property changes as separate undo steps (1.2s)
+  ok 34 tests\e2e\editor-guest.spec.ts:936:1 › property blur commits once and manual confirmation does not duplicate history (1.2s)
+  ok 35 tests\e2e\editor-guest.spec.ts:979:1 › mobile collapse and layer navigation keep edits without an extra confirmation (1.1s)
+  ok 36 tests\e2e\editor-guest.spec.ts:1003:1 › mobile preview retains advanced properties only for the current layer (797ms)
+  ok 37 tests\e2e\editor-guest.spec.ts:1017:1 › history accessibility: keyboard shortcuts work immediately after either button disables (992ms)
+  ok 38 tests\e2e\editor-guest.spec.ts:1052:1 › history accessibility: current step text meets 4.5:1 on its highlight (670ms)
+  ok 39 tests\e2e\editor-guest.spec.ts:1074:1 › history accessibility: mobile icons have explicit names, hints and touch targets (592ms)
+  ok 40 tests\e2e\editor-guest.spec.ts:1089:3 › history shows the same edits and undo position at 1280px (1.4s)
+  ok 41 tests\e2e\editor-guest.spec.ts:1089:3 › history shows the same edits and undo position at 390px (1.4s)
+  ok 42 tests\e2e\editor-guest.spec.ts:1145:1 › rejected color change keeps the original selection and redo until a successful retry (1.1s)
+  42 passed (1.0m)
+场景 e2e/editor-guest 通过
+
+save-db
+  ok 1 tests\e2e\design-save-recovery.spec.ts:25:3 › 首次保存失败后，按当前画布恢复：重新上传 (1.3s)
+  ok 2 tests\e2e\design-save-recovery.spec.ts:25:3 › 首次保存失败后，按当前画布恢复：删除图层 (810ms)
+  ok 3 tests\e2e\design-save-recovery.spec.ts:25:3 › 首次保存失败后，按当前画布恢复：暂存过期 (844ms)
+  ok 4 tests\e2e\design-save-recovery.spec.ts:78:1 › 下架阻塞首次保存，重新上架后原画布可编辑并提交原上下文 (1.2s)
+  ok 5 tests\e2e\design-save-retry.spec.ts:3:1 › 请求未送达时允许手动重试原操作，不误标后续修改 (931ms)
+  ok 6 tests\e2e\design-save.spec.ts:3:1 › 游客明确保存，登录后仅创建一次并可覆盖 (1.3s)
+  ok 7 tests\e2e\design-save.spec.ts:49:1 › 窄屏保存中继续编辑，回执丢失仅查询原操作，重开只含点击时的图层 (1.5s)
+  7 passed (17.7s)
+场景 e2e/design-save 通过
+
+reopen-db
+  ok 1 tests\e2e\design-reopen.spec.ts:3:1 › 图片与文字保存后刷新，重新打开原规格并恢复图层 (1.9s)
+  1 passed (11.4s)
+场景 e2e/design-reopen 通过
+
+formal
+158.0.8127.109
+keys-1280 PASS
+exact-1280 PASS
+exact-390 PASS
+left-1280 PASS
+left-390 PASS
+rotation-320 PASS
+cap PASS
+objects PASS
+palette PASS
+text PASS
+image PASS
+158.0.8127.109
+save PASS
+
+boundaries
+158.0.8127.109
+keys-390 PASS
+keys-1280 PASS

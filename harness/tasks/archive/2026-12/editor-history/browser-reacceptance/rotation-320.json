@@ -1,0 +1,2287 @@
+{
+  "name": "rotation-320",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": 320,
+      "entry": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "add-text",
+        "focusVisible": false,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              267,
+              90.203125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              517,
+              147,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              164,
+              517,
+              147,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": false,
+        "dialog": [
+          0,
+          85.203125,
+          320,
+          482.796875
+        ],
+        "list": [
+          1,
+          139.203125,
+          318,
+          368.796875
+        ],
+        "scroll": 509,
+        "overflowList": 0,
+        "current": [
+          9,
+          450.203125,
+          302,
+          58
+        ]
+      },
+      "scrolled": 47,
+      "returned": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": false,
+        "dialog": null
+      },
+      "duration": 79
+    },
+    {
+      "step": 360,
+      "entry": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              307,
+              131,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              587,
+              167,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              184,
+              587,
+              167,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          126,
+          360,
+          514
+        ],
+        "list": [
+          1,
+          180,
+          358,
+          398
+        ],
+        "scroll": 480,
+        "overflowList": 0,
+        "current": [
+          9,
+          520,
+          342,
+          58
+        ]
+      },
+      "scrolled": 0,
+      "returned": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 80
+    },
+    {
+      "step": 568,
+      "entry": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              515,
+              53,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              269,
+              271,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              288,
+              269,
+              271,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          48,
+          568,
+          272
+        ],
+        "list": [
+          1,
+          102,
+          566,
+          158
+        ],
+        "scroll": 720,
+        "overflowList": 0,
+        "current": [
+          9,
+          202,
+          550,
+          58
+        ]
+      },
+      "scrolled": 541,
+      "returned": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 73
+    },
+    {
+      "step": 667,
+      "entry": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              614,
+              61.25,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              324,
+              320.5,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              337.5,
+              324,
+              320.5,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          56.25,
+          667,
+          318.75
+        ],
+        "list": [
+          1,
+          110.25,
+          665,
+          204.75
+        ],
+        "scroll": 673,
+        "overflowList": 0,
+        "current": [
+          9,
+          257.25,
+          649,
+          58
+        ]
+      },
+      "scrolled": 423,
+      "returned": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 74
+    },
+    {
+      "step": 320,
+      "entry": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              267,
+              90.203125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              517,
+              147,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              164,
+              517,
+              147,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          85.203125,
+          320,
+          482.796875
+        ],
+        "list": [
+          1,
+          139.203125,
+          318,
+          368.796875
+        ],
+        "scroll": 509,
+        "overflowList": 0,
+        "current": [
+          9,
+          450.203125,
+          302,
+          58
+        ]
+      },
+      "scrolled": 55,
+      "returned": {
+        "vw": 320,
+        "vh": 568,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              144,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              228,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              272,
+              254.53125,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 80
+    },
+    {
+      "step": 568,
+      "entry": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              515,
+              53,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              269,
+              271,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              288,
+              269,
+              271,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          48,
+          568,
+          272
+        ],
+        "list": [
+          1,
+          102,
+          566,
+          158
+        ],
+        "scroll": 720,
+        "overflowList": 0,
+        "current": [
+          9,
+          202,
+          550,
+          58
+        ]
+      },
+      "scrolled": 535,
+      "returned": {
+        "vw": 568,
+        "vh": 320,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              136.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              220.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              264.40625,
+              272,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 69
+    },
+    {
+      "step": 360,
+      "entry": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              307,
+              131,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              587,
+              167,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              184,
+              587,
+              167,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          126,
+          360,
+          514
+        ],
+        "list": [
+          1,
+          180,
+          358,
+          398
+        ],
+        "scroll": 480,
+        "overflowList": 0,
+        "current": [
+          9,
+          520,
+          342,
+          58
+        ]
+      },
+      "scrolled": 0,
+      "returned": {
+        "vw": 360,
+        "vh": 640,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              184,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              268,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              312,
+              300.609375,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 74
+    },
+    {
+      "step": 667,
+      "entry": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "ui": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              614,
+              61.25,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              9,
+              324,
+              320.5,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              337.5,
+              324,
+              320.5,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": true,
+        "dialog": [
+          0,
+          56.25,
+          667,
+          318.75
+        ],
+        "list": [
+          1,
+          110.25,
+          665,
+          204.75
+        ],
+        "scroll": 673,
+        "overflowList": 0,
+        "current": [
+          9,
+          257.25,
+          649,
+          58
+        ]
+      },
+      "scrolled": 435,
+      "returned": {
+        "vw": 667,
+        "vh": 375,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              4,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              48,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              92,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              190.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              274.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              318.859375,
+              327,
+              44,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "操作记录",
+        "focusVisible": true,
+        "dialog": null
+      },
+      "duration": 74
+    }
+  ],
+  "result": "PASS"
+}

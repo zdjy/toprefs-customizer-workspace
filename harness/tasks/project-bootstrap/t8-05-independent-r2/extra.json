@@ -1,0 +1,1940 @@
+{
+  "baseline": 306,
+  "deltaHashes": {
+    "apps/api/drizzle/migrations/0004_big_dagger.sql": "802e8baec47b2463470b91e6c6780294729751f2b9ae31a8602b301f64d460b3",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json": "d344e1429953f20b442fbf1567b3c173e574730b251b07a3a2bd8f8bc0017e11",
+    "apps/api/drizzle/migrations/meta/_journal.json": "ef70873c639f745d0444a9647a734515624842f905195a007eb669db4ba54a57",
+    "apps/api/src/app.module.ts": "4c1ee3e8fd6d247e95e71e4eed0e522cd768f6632d18703590e9a346fac6af45",
+    "apps/api/src/database/schema.ts": "510efca2e2480c1f0be4054c925a9256f244b1631f5b8a404a400470c25e9985",
+    "apps/api/src/effects/controller.ts": "4596be6c4838839d17202aa8359b17d16faac5cec620c861b1fdd95be528d453",
+    "apps/api/src/effects/service.ts": "4397d856c5f3bd47add7fd22646a781b085e9f24d0b5615c40c2cb826eef2b5a",
+    "apps/api/src/effects/table.ts": "244772491d6f36ce09da67b7fab4d74d0062ac7676a4c3cc206b5e28a571e891",
+    "apps/api/test/integration/effect-export.integration.test.ts": "0edcf7550d696a2dd090beeed23b374162d27558cde30f23face9c54d494f80d",
+    "apps/web/src/api/client.ts": "10a584b6533fe0537069d05f23ae905ae278eb1f5a53db4d5b13145ebf8ecb19",
+    "apps/web/src/api/effects/index.ts": "31001ea62a10fe2a53f9a7b43dd18cda8bf5a53d67716e6e3f0f7d0455a4e67d",
+    "apps/web/src/stores/editor.ts": "77635bf944bedf7503b5b168f6cf543086ccd3c9eb08d49506801d0e437d4f37",
+    "apps/web/src/views/editor/EditorView.vue": "1a82eefc639138d94ecee284c339407daa7d8518c91df1e4f092217b86f5e57b",
+    "apps/web/src/views/editor/components/EffectDialog.vue": "d8b1cb8dc0598e8ec0439476d2ac754edb0674267672679b49d7a8790b0c9a40",
+    "apps/worker/src/effect.ts": "f6e480d98e6f433dd21ee95d8d3f2fa1a63bab14ca59fa3a81b6ce503e4c3e38",
+    "packages/contracts/src/index.ts": "9cb51d2ca92775b551acc07a208e0cf51ea7575dfd6f025376fc8187c0f1b8ab",
+    "tests/e2e/design-tmart.spec.ts": "0e035d8b6405d88591bba6cebf936ba7b8cb96ad7d23fc65f424389664cb426a",
+    "tests/e2e/effect-export.spec.ts": "5b6492d25f91f12766c780a5f06ffce8406de97ec9c3b3b4deb46b506b4a7870",
+    "tools/scenario.mjs": "5ae9cb2089dddafd61a7a940550948c8b7b06e72742b9fbd10699da619395224"
+  },
+  "snapshot": "a09bb9ed86182a5fa674cfaa10ada09d1b33daebfe3d8690213ddfe092838984",
+  "ports": {
+    "API_PORT": 26451,
+    "WEB_PORT": 26452,
+    "API_DEGRADED_PORT": 26453,
+    "WEB_DEGRADED_PORT": 26454,
+    "TEST_DB_PORT": 26455,
+    "CLOSED_DB_PORT": 26456,
+    "DB_PORT": 26457
+  },
+  "project": "toprefs-customizer-t8r2-3eca511b74",
+  "files": 316,
+  "delta": [
+    "apps/api/drizzle/migrations/0004_big_dagger.sql",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json",
+    "apps/api/drizzle/migrations/meta/_journal.json",
+    "apps/api/src/app.module.ts",
+    "apps/api/src/database/schema.ts",
+    "apps/api/src/effects/controller.ts",
+    "apps/api/src/effects/service.ts",
+    "apps/api/src/effects/table.ts",
+    "apps/api/test/integration/effect-export.integration.test.ts",
+    "apps/web/src/api/client.ts",
+    "apps/web/src/api/effects/index.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/EditorView.vue",
+    "apps/web/src/views/editor/components/EffectDialog.vue",
+    "apps/worker/src/effect.ts",
+    "packages/contracts/src/index.ts",
+    "tests/e2e/design-tmart.spec.ts",
+    "tests/e2e/effect-export.spec.ts",
+    "tools/scenario.mjs"
+  ],
+  "lock": "a70df1fac82adbfc46340bbc0394f0af9c075bcce6c4e6ed8a529122ac10d54e",
+  "node": "v22.23.3",
+  "commands": [
+    {
+      "command": "node tools/drizzle.mjs migrate --test",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/design-core",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/contracts",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/worker",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/api",
+      "exit": 0
+    },
+    {
+      "command": "npm run build --workspace @toprefs-customizer/web",
+      "exit": 0
+    },
+    {
+      "command": "node tools/import-catalog.cjs --test --product-template=6",
+      "exit": 0
+    }
+  ],
+  "checkedVersions": 300,
+  "subnet": "10.238.193.0/28",
+  "checks": [
+    {
+      "name": "overlap",
+      "ok": true,
+      "details": {
+        "active": "running",
+        "stale": 409
+      }
+    },
+    {
+      "name": "aspect + icc",
+      "ok": true,
+      "details": {
+        "src": [
+          591,
+          581
+        ],
+        "face": [
+          2048,
+          2013
+        ],
+        "overview": [
+          4096,
+          2013
+        ],
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353"
+      }
+    },
+    {
+      "name": "at 30,10",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          0,
+          0
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -38,-18",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          0,
+          1
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -22,-18",
+      "ok": true,
+      "details": {
+        "actual": [
+          0,
+          255,
+          0
+        ],
+        "expected": [
+          0,
+          255,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -38,-2",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          255,
+          0
+        ],
+        "expected": [
+          255,
+          255,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -22,-2",
+      "ok": true,
+      "details": {
+        "actual": [
+          0,
+          0,
+          255
+        ],
+        "expected": [
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    {
+      "name": "at -17,-12",
+      "ok": true,
+      "details": {
+        "actual": [
+          127,
+          0,
+          128
+        ],
+        "expected": [
+          127,
+          0,
+          128
+        ]
+      }
+    },
+    {
+      "name": "at 17,-12",
+      "ok": true,
+      "details": {
+        "actual": [
+          127,
+          128,
+          0
+        ],
+        "expected": [
+          127,
+          128,
+          0
+        ]
+      }
+    },
+    {
+      "name": "at -17,12",
+      "ok": true,
+      "details": {
+        "actual": [
+          255,
+          128,
+          0
+        ],
+        "expected": [
+          255,
+          128,
+          0
+        ]
+      }
+    },
+    {
+      "name": "background, guides, text, revision, overview",
+      "ok": true,
+      "details": {
+        "letters": 1206,
+        "unexpected": 0,
+        "overviewDiff": 0,
+        "backgroundDiff": 0,
+        "sha": [
+          "091f9269dcb98b114670ec21b5484afeefc0016fffc92261073ef786b2067302",
+          "380c421a4c2e95efca4ad0fb3e3a77650946f9f7fb53ecd3174e696eb1ec0a9c",
+          "3cacdd2fe85150181e2720122a3ed3a2852b32f891abd76c5c1e5083c7944e26",
+          "52e1ed7548db6535118172628d06db9398cbd328653f444c93679a98d143d4cb"
+        ]
+      }
+    },
+    {
+      "name": "missing sibling",
+      "ok": true,
+      "details": {
+        "beforeDownload": "succeeded",
+        "http": 503,
+        "after": "failed"
+      }
+    },
+    {
+      "name": "kill after stage + restart",
+      "ok": true,
+      "details": {
+        "staged": true,
+        "after": "failed",
+        "retry": "succeeded"
+      }
+    },
+    {
+      "name": "1280-light C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "1280-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "1280-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "1280-light target44",
+      "ok": true
+    },
+    {
+      "name": "1280-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "1280-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "1280-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "1280-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "1280-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "1280-light uncertain save",
+      "ok": true
+    },
+    {
+      "name": "1280-light resolved once",
+      "ok": true,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "1280-light poll retry",
+      "ok": true,
+      "details": {
+        "first": "succeeded",
+        "distinctOps": 1,
+        "newJobs": 1,
+        "posts": 1,
+        "polls": [
+          "ff371f1a6f",
+          "ff371f1a6f"
+        ],
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT"
+        ],
+        "priorStats": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        },
+        "afterStats": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        }
+      }
+    },
+    {
+      "name": "1280-light delist unseen",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "1280-light B3 read-only on discovery",
+      "ok": false,
+      "details": {
+        "enabled": true,
+        "available": true,
+        "initial": "黑色 / 默认\n已保存",
+        "actual": "黑色 / 默认\n未保存更改",
+        "layers": [
+          "4 / 20"
+        ]
+      }
+    },
+    {
+      "name": "1280-light delisted C1",
+      "ok": true,
+      "details": {
+        "text": "商品已下架，仅可查看并下载已保存版本的效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "1280-light known delist cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "1280-light known delist accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "1280-light known delist accept state",
+      "ok": true,
+      "details": {
+        "dirty": "黑色 / 默认\n已下架 · 有未保存更改",
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT",
+          "PUT"
+        ],
+        "current": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        }
+      }
+    },
+    {
+      "name": "1280-light relist",
+      "ok": true,
+      "details": {
+        "layers": "4 / 20",
+        "edited": "黑色 / 默认\n未保存更改"
+      }
+    },
+    {
+      "name": "1280-light B2 persisted after relist",
+      "ok": true,
+      "details": {
+        "counts": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "1280-dark C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "1280-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "1280-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "1280-dark target44",
+      "ok": true
+    },
+    {
+      "name": "1280-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "1280-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "1280-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "1280-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "1280-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-light C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "390-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "390-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "390-light target44",
+      "ok": true
+    },
+    {
+      "name": "390-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "390-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "390-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "390-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "390-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-dark C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "390-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "390-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "390-dark target44",
+      "ok": true
+    },
+    {
+      "name": "390-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "390-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "390-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "390-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "390-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "390-dark uncertain save",
+      "ok": true
+    },
+    {
+      "name": "390-dark resolved once",
+      "ok": true,
+      "details": {
+        "writes": [
+          "POST",
+          "PUT"
+        ]
+      }
+    },
+    {
+      "name": "390-dark poll retry",
+      "ok": true,
+      "details": {
+        "first": "succeeded",
+        "distinctOps": 1,
+        "newJobs": 1,
+        "posts": 1,
+        "polls": [
+          "a902da3602",
+          "a902da3602"
+        ],
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT"
+        ],
+        "priorStats": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        },
+        "afterStats": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        }
+      }
+    },
+    {
+      "name": "390-dark delist unseen",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "390-dark B3 read-only on discovery",
+      "ok": false,
+      "details": {
+        "enabled": true,
+        "available": true,
+        "initial": "黑色 / 默认\n已保存",
+        "actual": "黑色 / 默认\n未保存更改",
+        "layers": [
+          "4 / 20"
+        ]
+      }
+    },
+    {
+      "name": "390-dark delisted C1",
+      "ok": true,
+      "details": {
+        "text": "商品已下架，仅可查看并下载已保存版本的效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "390-dark known delist cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "390-dark known delist accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 3 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 3
+      }
+    },
+    {
+      "name": "390-dark known delist accept state",
+      "ok": true,
+      "details": {
+        "dirty": "黑色 / 默认\n已下架 · 有未保存更改",
+        "writes": [
+          "POST",
+          "PUT",
+          "PUT",
+          "PUT"
+        ],
+        "current": {
+          "jobs": 3,
+          "ops": 3,
+          "revisions": 3,
+          "latest": 3
+        }
+      }
+    },
+    {
+      "name": "390-dark relist",
+      "ok": true,
+      "details": {
+        "layers": "4 / 20",
+        "edited": "黑色 / 默认\n未保存更改"
+      }
+    },
+    {
+      "name": "390-dark B2 persisted after relist",
+      "ok": true,
+      "details": {
+        "counts": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "320-light C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "320-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "320-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "320-light target44",
+      "ok": true
+    },
+    {
+      "name": "320-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "320-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "320-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "320-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "320-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "320-dark C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "320-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "320-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 0,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "320-dark target44",
+      "ok": true
+    },
+    {
+      "name": "320-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "320-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "320-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "320-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "320-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "844-light C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "844-light cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "844-light layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 24,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": false,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "844-light target44",
+      "ok": true
+    },
+    {
+      "name": "844-light 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "844-light 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "844-light 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "844-light focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "844-light reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "844-dark C1",
+      "ok": true,
+      "details": {
+        "text": "使用模拟账号可保存设计并下载效果图。制版资料暂未开放。",
+        "linked": 1,
+        "tree": [
+          "generic",
+          "StaticText",
+          "InlineTextBox"
+        ]
+      }
+    },
+    {
+      "name": "844-dark cancel",
+      "ok": true,
+      "details": {
+        "focus": true
+      }
+    },
+    {
+      "name": "844-dark layout",
+      "ok": true,
+      "details": {
+        "focus": true,
+        "scroll": 24,
+        "overflow": 0,
+        "pageOverflow": 0,
+        "buttons": [
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            50,
+            44
+          ],
+          [
+            78,
+            44
+          ]
+        ],
+        "dark": true,
+        "staleHelp": false
+      }
+    },
+    {
+      "name": "844-dark target44",
+      "ok": true
+    },
+    {
+      "name": "844-dark 正面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-0.png"
+      }
+    },
+    {
+      "name": "844-dark 背面",
+      "ok": true,
+      "details": {
+        "size": [
+          2048,
+          2013
+        ],
+        "sha256": "9bead5ac9fcfde614509e6f6e1d86982e08b9c2aaf32be5c98d981b56701fc90",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-face-1.png"
+      }
+    },
+    {
+      "name": "844-dark 多面总览",
+      "ok": true,
+      "details": {
+        "size": [
+          4096,
+          2013
+        ],
+        "sha256": "32f4686e71619e33492412724a90d9e1b724f86b9fcdbdebc4bdbd13965c7046",
+        "icc": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+        "name": "effect-v1-overview.png"
+      }
+    },
+    {
+      "name": "844-dark focus after Escape",
+      "ok": true
+    },
+    {
+      "name": "844-dark reuse",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "unique": 1,
+        "writes": [
+          "POST"
+        ]
+      }
+    },
+    {
+      "name": "1280 fresh first cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "1280 fresh first accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create",
+          "GET status",
+          "GET status",
+          "GET status"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 fresh first saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 1,
+        "reads": 3,
+        "status": "黑色 / 默认\n已保存",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "1280 fresh reuse cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 fresh reuse accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 fresh reuse saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 2,
+        "reads": 3,
+        "status": "黑色 / 默认\n已保存",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "1280 known first save refused",
+      "ok": true,
+      "details": {
+        "status": 410
+      }
+    },
+    {
+      "name": "1280 known first cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "1280 known first accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create",
+          "GET status",
+          "GET status",
+          "GET status"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 known first saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 1,
+        "reads": 3,
+        "status": "黑色 / 默认\n已下架 · 有未保存更改",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "1280 known reuse save refused",
+      "ok": true,
+      "details": {
+        "status": 410
+      }
+    },
+    {
+      "name": "1280 known reuse cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 known reuse accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "1280 known reuse saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 2,
+        "reads": 3,
+        "status": "黑色 / 默认\n已下架 · 有未保存更改",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "1280 faults  repeat",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "gets": 3
+      }
+    },
+    {
+      "name": "1280 faults  late",
+      "ok": true,
+      "details": {
+        "status": 200,
+        "visible": false,
+        "creates": 1
+      }
+    },
+    {
+      "name": "1280 faults  confirmed failed",
+      "ok": true,
+      "details": {
+        "msg": "效果图未生成，请重试。已保存的设计仍可使用。",
+        "failed": "failed",
+        "hidden": true,
+        "creates": 1
+      }
+    },
+    {
+      "name": "1280 faults  regenerate",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 2,
+          "ops": 2,
+          "revisions": 1,
+          "latest": 1
+        },
+        "creates": 2
+      }
+    },
+    {
+      "name": "1280 faults  switch",
+      "ok": true,
+      "details": {
+        "logout": 200,
+        "login": 200,
+        "http": 403,
+        "notice": "请重新登录原账号",
+        "downloads": 0,
+        "noStore": "no-store"
+      }
+    },
+    {
+      "name": "390 fresh first cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "390 fresh first accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create",
+          "GET status",
+          "GET status",
+          "GET status"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 fresh first saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 1,
+        "reads": 3,
+        "status": "黑色 / 默认\n已保存",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "390 fresh reuse cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 fresh reuse accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 fresh reuse saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 2,
+        "reads": 3,
+        "status": "黑色 / 默认\n已保存",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "390 known first save refused",
+      "ok": true,
+      "details": {
+        "status": 410
+      }
+    },
+    {
+      "name": "390 known first cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "390 known first accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create",
+          "GET status",
+          "GET status",
+          "GET status"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 known first saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 1,
+        "reads": 3,
+        "status": "黑色 / 默认\n已下架 · 有未保存更改",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "390 known reuse save refused",
+      "ok": true,
+      "details": {
+        "status": 410
+      }
+    },
+    {
+      "name": "390 known reuse cancel",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [],
+        "success": false,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 known reuse accept",
+      "ok": true,
+      "details": {
+        "asked": 1,
+        "prompt": "商品已下架。仅下载已保存的第 1 版，当前未保存的修改不会包含在内。",
+        "http": [
+          "POST create"
+        ],
+        "success": true,
+        "writes": [],
+        "revision": 1
+      }
+    },
+    {
+      "name": "390 known reuse saved only",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 1,
+          "ops": 1,
+          "revisions": 1,
+          "latest": 1
+        },
+        "posts": 2,
+        "reads": 3,
+        "status": "黑色 / 默认\n已下架 · 有未保存更改",
+        "equal": true,
+        "front": "55731bb179cedb20a921ae45e0a7f3d77b3b6647cad6b6cc668741771411c4dc"
+      }
+    },
+    {
+      "name": "390 faults  repeat",
+      "ok": true,
+      "details": {
+        "posts": 1,
+        "gets": 3
+      }
+    },
+    {
+      "name": "390 faults  late",
+      "ok": true,
+      "details": {
+        "status": 200,
+        "visible": false,
+        "creates": 1
+      }
+    },
+    {
+      "name": "390 faults  confirmed failed",
+      "ok": true,
+      "details": {
+        "msg": "效果图未生成，请重试。已保存的设计仍可使用。",
+        "failed": "failed",
+        "hidden": true,
+        "creates": 1
+      }
+    },
+    {
+      "name": "390 faults  regenerate",
+      "ok": true,
+      "details": {
+        "data": {
+          "jobs": 2,
+          "ops": 2,
+          "revisions": 1,
+          "latest": 1
+        },
+        "creates": 2
+      }
+    },
+    {
+      "name": "390 faults  switch",
+      "ok": true,
+      "details": {
+        "logout": 200,
+        "login": 200,
+        "http": 403,
+        "notice": "请重新登录原账号",
+        "downloads": 0,
+        "noStore": "no-store"
+      }
+    }
+  ],
+  "logFlags": 0,
+  "chrome": "158.0.8127.109",
+  "step": "done",
+  "lostSaveStatus": 200,
+  "acceptExit": 1,
+  "unchanged": true,
+  "networkRemoved": true,
+  "remaining": [
+    0,
+    0,
+    0
+  ],
+  "removed": true,
+  "exit": 1
+}

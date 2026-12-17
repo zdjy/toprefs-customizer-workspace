@@ -53,7 +53,7 @@
         ],
         "title": "API 规范",
         "topic": "接口工程规范",
-        "updated": "2026-12-15"
+        "updated": "2026-12-16"
       },
       "headings": [
         "影响摘要",
@@ -71,6 +71,13 @@
         "鉴权与限流",
         "与外部系统对接",
         "接口清单与文档",
+        "T04 控制操作技术检查",
+        "商品与设计绑定（D6 本机复验）",
+        "D8 商品与账号接口",
+        "D10 本机商城认证（本机复验通过）",
+        "本机商城模拟契约（M2）",
+        "T07 本机设计管理契约（实施中）",
+        "本机平面效果图（D9 / T8）",
         "验收清单"
       ],
       "links": [
@@ -87,6 +94,20 @@
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
         },
         {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d6-%E5%95%86%E5%93%81%E4%B8%8E%E8%AE%BE%E8%AE%A1%E7%BB%91%E5%AE%9A",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d6-商品与设计绑定"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E5%A5%91%E7%BA%A6",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d8-商品与账号契约"
+        },
+        {
           "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
           "type": "document",
           "slug": "customizer-runtime-baseline",
@@ -99,13 +120,19 @@
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
         },
         {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
           "href": "./02-%E5%90%8E%E7%AB%AF%E8%A7%84%E8%8C%83.md",
           "type": "document",
           "slug": "backend-standards",
           "path": "src/content/03-技术空间/03-后端设计/02-后端规范.md"
         }
       ],
-      "content_hash": "5c5901f016f4fd9bc753b184d3bbeee6f7061b40e679e5d561a50e51a0862717"
+      "content_hash": "2b46d207a97b01cc93d08b7d5d37d828fa84c486014f8721fff9550c00312405"
     },
     {
       "slug": "backend-design-guide",
@@ -300,7 +327,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-architecture",
-        "status": "D1与T1已授权实施，T01、T02已完成；登录路径待修订",
+        "status": "T01至T04及T05-A已复验，T05-B暂缓；D6 本机复验通过，D8 已通过本机主要流程验证",
         "tags": [
           "商品定制",
           "技术方案",
@@ -308,7 +335,7 @@
         ],
         "title": "商品设计平台方案",
         "topic": "商品设计平台架构",
-        "updated": "2026-12-15"
+        "updated": "2026-12-16"
       },
       "headings": [
         "影响摘要",
@@ -324,6 +351,9 @@
         "核心实体",
         "坐标与完整区域约束",
         "参数口径建议",
+        "D6 商品与设计绑定",
+        "D8 商品与账号契约",
+        "本机商城模拟（M2）",
         "登录、保存与并发",
         "接口与错误边界",
         "导出、低清与资源预算",
@@ -343,6 +373,13 @@
         "T1依赖候选补充"
       ],
       "links": [
+        {
+          "href": "#%E7%99%BB%E5%BD%95%E6%97%B6%E4%BF%9D%E7%95%99%E6%B8%B8%E5%AE%A2%E8%AE%BE%E8%AE%A1",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "登录时保留游客设计"
+        },
         {
           "href": "../../00-%E5%BC%80%E5%A7%8B%E9%98%85%E8%AF%BB/05-%E9%A1%B9%E7%9B%AE%E6%9C%AF%E8%AF%AD%E8%A1%A8.md",
           "type": "document",
@@ -380,6 +417,33 @@
           "path": "src/content/02-设计空间/03-商城品牌视觉与工作台基调.md"
         },
         {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md"
+        },
+        {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#%E4%B8%8E%E5%A4%96%E9%83%A8%E7%B3%BB%E7%BB%9F%E5%AF%B9%E6%8E%A5",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "与外部系统对接"
+        },
+        {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#%E6%8E%A5%E5%8F%A3%E6%B8%85%E5%8D%95%E4%B8%8E%E6%96%87%E6%A1%A3",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "接口清单与文档"
+        },
+        {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%8E%A5%E5%8F%A3",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "d8-商品与账号接口"
+        },
+        {
           "href": "./01-%E7%9F%A5%E8%AF%86%E5%BA%93%E6%8A%80%E6%9C%AF%E6%96%B9%E6%A1%88.md",
           "type": "document",
           "slug": "knowledge-base-architecture",
@@ -396,6 +460,12 @@
           "type": "document",
           "slug": "customizer-text-output",
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
+        },
+        {
+          "href": "./05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
         },
         {
           "href": "https://docs.nestjs.com/modules",
@@ -442,7 +512,7 @@
           "type": "external"
         }
       ],
-      "content_hash": "5c4b5d8a809a71abc18113f51ccf5b309216c71f172a2410eb5291b6d1227ec4"
+      "content_hash": "d952008ffeaba65d6a67a413ea4013ae727b2c1de061b55b47643bea8946d88f"
     },
     {
       "slug": "customizer-delivery-plan",
@@ -456,7 +526,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-delivery-plan",
-        "status": "D1、T1已授权实施，T01、T02已完成",
+        "status": "T01至T04和T05-A已复验，T05-B暂缓；D6已确认，T06-A已通过本机主目录复验",
         "tags": [
           "商品定制",
           "项目管理",
@@ -464,7 +534,7 @@
         ],
         "title": "首版交付计划",
         "topic": "首版交付",
-        "updated": "2026-12-15"
+        "updated": "2026-12-16"
       },
       "headings": [
         "当前阶段",
@@ -500,6 +570,20 @@
           "heading": "验收矩阵"
         },
         {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d6-%E5%95%86%E5%93%81%E4%B8%8E%E8%AE%BE%E8%AE%A1%E7%BB%91%E5%AE%9A",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d6-商品与设计绑定"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E5%A5%91%E7%BA%A6",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d8-商品与账号契约"
+        },
+        {
           "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
           "type": "document",
           "slug": "customizer-runtime-baseline",
@@ -512,13 +596,98 @@
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
         },
         {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
+          "href": "../../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md",
+          "type": "document",
+          "slug": "verification-guide",
+          "path": "src/content/05-测试空间/01-测试资料说明.md"
+        },
+        {
+          "href": "../../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md#%E5%95%86%E5%93%81%E4%B8%8E%E4%BF%9D%E5%AD%98",
+          "type": "document",
+          "slug": "verification-guide",
+          "path": "src/content/05-测试空间/01-测试资料说明.md",
+          "heading": "商品与保存"
+        },
+        {
+          "href": "../../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E9%AA%8C%E6%94%B6",
+          "type": "document",
+          "slug": "verification-guide",
+          "path": "src/content/05-测试空间/01-测试资料说明.md",
+          "heading": "d8-商品与账号验收"
+        },
+        {
           "href": "../01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md",
           "type": "document",
           "slug": "mvp-scope",
           "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
         }
       ],
-      "content_hash": "a2ebc2e7f9ed3921465ee58419f3d96bfd1df2a78859b6c40dce98dfaf830a54"
+      "content_hash": "776c987e12a7f000131d864f4d152d82ea84b510f3a68d85f1fd63520d703142"
+    },
+    {
+      "slug": "customizer-guest-editor",
+      "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md",
+      "title": "游客平面编辑",
+      "description": "T03合成商品、页面内存素材、共享区域约束与编辑历史的实现契约和验证边界。",
+      "meta": {
+        "date": "2026-12-15",
+        "description": "T03合成商品、页面内存素材、共享区域约束与编辑历史的实现契约和验证边界。",
+        "kind": "spec",
+        "lifecycle": "current",
+        "owner": "鼎裁商品设计平台维护者",
+        "slug": "customizer-guest-editor",
+        "status": "T03已完成主目录收口与复验",
+        "tags": [
+          "商品定制",
+          "游客编辑",
+          "区域约束"
+        ],
+        "title": "游客平面编辑",
+        "topic": "游客平面编辑",
+        "updated": "2026-12-17"
+      },
+      "headings": [
+        "影响摘要",
+        "数据与接口",
+        "完整区域与文字",
+        "图片与内存生命周期",
+        "界面与验证边界"
+      ],
+      "links": [
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md#d4-%E7%94%BB%E5%B8%83%E6%93%8D%E4%BD%9C%E6%9F%84%E4%B8%8E%E5%B1%9E%E6%80%A7%E9%9D%A2%E6%9D%BF%E8%81%94%E5%8A%A8",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md",
+          "heading": "d4-画布操作柄与属性面板联动"
+        },
+        {
+          "href": "../../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/03-%E5%95%86%E5%9F%8E%E5%93%81%E7%89%8C%E8%A7%86%E8%A7%89%E4%B8%8E%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%9F%BA%E8%B0%83.md",
+          "type": "document",
+          "slug": "customizer-visual-baseline",
+          "path": "src/content/02-设计空间/03-商城品牌视觉与工作台基调.md"
+        },
+        {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#%E6%8E%A5%E5%8F%A3%E6%B8%85%E5%8D%95%E4%B8%8E%E6%96%87%E6%A1%A3",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "接口清单与文档"
+        },
+        {
+          "href": "02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        }
+      ],
+      "content_hash": "cdbecd1adc1adf59c6b204a9bca143b94d4cce190609aabcfcf5cfa7c50e2116"
     },
     {
       "slug": "customizer-interaction",
@@ -532,7 +701,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-interaction",
-        "status": "D1交互结构已确认，品牌取舍已确认，令牌映射随T03落地",
+        "status": "D1交互结构已确认，T03游客编辑已完成主目录复验；编辑器图标与控件层级已按第三轮评审更新",
         "tags": [
           "商品定制",
           "交互设计",
@@ -540,13 +709,19 @@
         ],
         "title": "商品设计交互方案",
         "topic": "商品设计交互",
-        "updated": "2026-12-15"
+        "updated": "2026-12-17"
       },
       "headings": [
         "目标与范围",
         "页面与导航",
+        "平台通用 header（PH 已实施）",
+        "选品与会籍（D8 本机验证）",
+        "选品与重开（D6 本机复验）",
+        "本机模拟商城入口（M2）",
         "编辑器布局",
         "编辑与可访问性",
+        "D4 画布操作柄与属性面板联动",
+        "RefOne 登录页与编辑器弹窗（L15）",
         "保存、登录与切换异常",
         "导出交互",
         "后台关键交互",
@@ -560,10 +735,45 @@
           "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
         },
         {
+          "href": "../01-%E4%BA%A7%E5%93%81%E7%A9%BA%E9%97%B4/01-%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1/02-MVP%20%E8%8C%83%E5%9B%B4.md#%E5%95%86%E5%93%81%E7%89%88%E6%9C%AC%E4%B8%8E%E5%B7%B2%E4%BF%9D%E5%AD%98%E8%AE%BE%E8%AE%A1",
+          "type": "document",
+          "slug": "mvp-scope",
+          "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md",
+          "heading": "商品版本与已保存设计"
+        },
+        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md",
           "type": "document",
           "slug": "customizer-architecture",
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md#%E5%AE%8C%E6%95%B4%E5%8C%BA%E5%9F%9F%E4%B8%8E%E6%96%87%E5%AD%97",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md",
+          "heading": "完整区域与文字"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/02-%E5%89%8D%E7%AB%AF%E8%AE%BE%E8%AE%A1/02-%E5%89%8D%E7%AB%AF%E8%A7%84%E8%8C%83.md#%E7%BB%84%E4%BB%B6%E4%B8%8E%E5%8F%8D%E9%A6%88",
+          "type": "document",
+          "slug": "frontend-standards",
+          "path": "src/content/03-技术空间/02-前端设计/02-前端规范.md",
+          "heading": "组件与反馈"
+        },
+        {
+          "href": "./media/uiue/login-l15/login-1440.gif",
+          "type": "asset"
+        },
+        {
+          "href": "./media/uiue/login-l15/login-390.gif",
+          "type": "asset"
         },
         {
           "href": "03-%E5%95%86%E5%9F%8E%E5%93%81%E7%89%8C%E8%A7%86%E8%A7%89%E4%B8%8E%E5%B7%A5%E4%BD%9C%E5%8F%B0%E5%9F%BA%E8%B0%83.md",
@@ -572,7 +782,7 @@
           "path": "src/content/02-设计空间/03-商城品牌视觉与工作台基调.md"
         }
       ],
-      "content_hash": "b1e1b44414c8a8eeb0aec465afc5cecb1eaef48bfd89209accf5d1f48f2123db"
+      "content_hash": "c8d30ad19644d0a15c64aaed71734c337733b497720baa2cc7faa25b0a72141c"
     },
     {
       "slug": "customizer-runtime-baseline",
@@ -630,7 +840,7 @@
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
         }
       ],
-      "content_hash": "d1fcb2cb0057e122410c2e5cd53526dc0a6b39524dcb750212fa36c7078c8f0b"
+      "content_hash": "dbe18ac2d57dff10acfdc6933a300ef3a5f4bfa74490e4d55d636e183621bfaf"
     },
     {
       "slug": "customizer-text-output",
@@ -673,23 +883,29 @@
           "type": "document",
           "slug": "api-standards",
           "path": "src/content/03-技术空间/03-后端设计/03-API规范.md"
+        },
+        {
+          "href": "05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
         }
       ],
-      "content_hash": "9ad7b9ffcf18937e184d19502338616d6f57993a2438d72abfd579ee0a307c30"
+      "content_hash": "5e8459593218f165ba8bfac8f19a8a51cde5fd21900c3303fdb1f1feeb0c670b"
     },
     {
       "slug": "customizer-visual-baseline",
       "path": "src/content/02-设计空间/03-商城品牌视觉与工作台基调.md",
       "title": "商城品牌视觉与工作台基调",
-      "description": "从同商城参考稿沉淀的品牌取值、工作台定稿方向 B、令牌与已否决方向；品牌取舍已确认，令牌映射随 T03 落地。",
+      "description": "同商城品牌取值、工作台方向B与已确认取舍；T03工作台已映射令牌并完成主目录复验。",
       "meta": {
         "date": "2026-12-15",
-        "description": "从同商城参考稿沉淀的品牌取值、工作台定稿方向 B、令牌与已否决方向；品牌取舍已确认，令牌映射随 T03 落地。",
+        "description": "同商城品牌取值、工作台方向B与已确认取舍；T03工作台已映射令牌并完成主目录复验。",
         "kind": "spec",
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-visual-baseline",
-        "status": "品牌取舍已确认，令牌映射随 T03 落地",
+        "status": "品牌取舍已确认，T03工作台令牌已在主目录复验",
         "tags": [
           "商品定制",
           "视觉规范",
@@ -698,7 +914,7 @@
         ],
         "title": "商城品牌视觉与工作台基调",
         "topic": "商品设计平台视觉",
-        "updated": "2026-12-15"
+        "updated": "2026-12-17"
       },
       "headings": [
         "来源与适用范围",
@@ -717,6 +933,12 @@
           "type": "document",
           "slug": "mvp-scope",
           "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
         },
         {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/02-%E5%89%8D%E7%AB%AF%E8%AE%BE%E8%AE%A1/02-%E5%89%8D%E7%AB%AF%E8%A7%84%E8%8C%83.md",
@@ -743,7 +965,7 @@
           "path": "src/content/02-设计空间/02-商品设计交互方案.md"
         }
       ],
-      "content_hash": "e35b5adb4ad0d15b4988dd0c6181a7c82197e01eb9fdff086be11118db777beb"
+      "content_hash": "dccd38d6939ed010f84fc528998a9ad45cf46f19daff7b1081cded4ae3f0f9b2"
     },
     {
       "slug": "delivery-guide",
@@ -848,6 +1070,12 @@
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
         },
         {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
           "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md",
           "type": "document",
           "slug": "api-standards",
@@ -860,7 +1088,7 @@
           "path": "src/content/03-技术空间/02-前端设计/02-前端规范.md"
         }
       ],
-      "content_hash": "51aeb4745603a48f79d8963ef88c591652cef9f87a3e3035793725c325798235"
+      "content_hash": "0e439013026b035f5e30ee8a2c75c3e2b0aad253b29ce30a35e6ed25b9a53bae"
     },
     {
       "slug": "frontend-standards",
@@ -874,7 +1102,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "frontend-standards",
-        "status": "现行规范（T01/T02 基线已落地，业务界面随切片补充）",
+        "status": "现行规范（T03游客编辑已完成主目录复验）",
         "tags": [
           "商品定制",
           "技术方案",
@@ -882,7 +1110,7 @@
         ],
         "title": "前端规范",
         "topic": "前端工程规范",
-        "updated": "2026-12-15"
+        "updated": "2026-12-17"
       },
       "headings": [
         "影响摘要",
@@ -894,6 +1122,7 @@
         "样式与界面规则",
         "令牌与主题",
         "对比度、排版与形状",
+        "界面动效",
         "布局与响应式",
         "组件与反馈",
         "文案",
@@ -929,13 +1158,19 @@
           "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
         },
         {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
           "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md",
           "type": "document",
           "slug": "api-standards",
           "path": "src/content/03-技术空间/03-后端设计/03-API规范.md"
         }
       ],
-      "content_hash": "144c48f4c82f813d4785941c433f3bf43f49b69f5d84d21e066363049b464eb7"
+      "content_hash": "a9924c61be688d6eb5ea05fff03b3377f3f769677a537eaa5fd98b59a492929b"
     },
     {
       "slug": "knowledge-base-architecture",
@@ -1072,14 +1307,14 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "mvp-scope",
-        "status": "D1、T1已确认并授权实施，T01已完成",
+        "status": "D1、T1 已确认；D6 商品与设计绑定已通过本机复验",
         "tags": [
           "商品定制",
           "产品范围"
         ],
         "title": "MVP 范围",
         "topic": "产品范围",
-        "updated": "2026-12-11"
+        "updated": "2026-12-16"
       },
       "headings": [
         "已确认的项目约束",
@@ -1131,6 +1366,27 @@
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
         },
         {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#%E7%99%BB%E5%BD%95%E6%97%B6%E4%BF%9D%E7%95%99%E6%B8%B8%E5%AE%A2%E8%AE%BE%E8%AE%A1",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "登录时保留游客设计"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d6-%E5%95%86%E5%93%81%E4%B8%8E%E8%AE%BE%E8%AE%A1%E7%BB%91%E5%AE%9A",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d6-商品与设计绑定"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E5%A5%91%E7%BA%A6",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d8-商品与账号契约"
+        },
+        {
           "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
           "type": "document",
           "slug": "customizer-runtime-baseline",
@@ -1149,7 +1405,7 @@
           "path": "src/content/01-产品空间/01-产品设计/01-需求探索/01-核心用户与场景.md"
         }
       ],
-      "content_hash": "953379681279dcf595f686c48c0bc24bedc1f9e21cd4cf34acd4ab574b47cf07"
+      "content_hash": "d49432a43e7fc1bc751a1781d73a4e39e5828617b95e5c34c49c9d83480d6810"
     },
     {
       "slug": "operations-guide",
@@ -1202,14 +1458,14 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "project-glossary",
-        "status": "D1术语语义已确认，数据库命名尚未实施",
+        "status": "D1、D6 术语已确认，商品与设计绑定已通过本机复验",
         "tags": [
           "术语表",
           "商品定制"
         ],
         "title": "项目术语表",
         "topic": "领域术语字典",
-        "updated": "2026-12-15"
+        "updated": "2026-12-16"
       },
       "headings": [
         "已明确的术语",
@@ -1229,7 +1485,7 @@
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
         }
       ],
-      "content_hash": "c00cd89720c8f188657500757cfd59c7445c5bc6a78c3a5748f3bc30e53f0b48"
+      "content_hash": "66e04da4307fce3000f9a795430d7507ed82d841ad193a74c1a9f654239d67aa"
     },
     {
       "slug": "retrospective-template",
@@ -1309,7 +1565,7 @@
         ],
         "title": "核心用户与场景",
         "topic": "用户与场景",
-        "updated": "2026-12-11"
+        "updated": "2026-12-15"
       },
       "headings": [
         "用户提供的事实",
@@ -1394,7 +1650,7 @@
           "type": "external"
         }
       ],
-      "content_hash": "b8d672c837e4f9cac589447a7eafd247b4f17ec645f5114203e489e194b6a3c9"
+      "content_hash": "4053df7cff13f667b39f99a82f2734e266cd611dbcca6ab6f0dec6e4bdadfbe7"
     },
     {
       "slug": "verification-guide",
@@ -1414,11 +1670,20 @@
         ],
         "title": "测试资料说明",
         "topic": "测试验收",
-        "updated": "2026-12-15"
+        "updated": "2026-12-17"
       },
       "headings": [
         "由 QA 维护的资料",
         "商品设计平台验证入口",
+        "商品设计页操作记录",
+        "移动商品设计页",
+        "多环境与一键启动",
+        "商品与保存",
+        "本机商城模拟复验（M2）",
+        "D8 商品与账号验收",
+        "本机平面效果图（T8，V05/V06）",
+        "D10 本机认证与设计归属",
+        "全站反馈复验",
         "Workspace 检查"
       ],
       "links": [
@@ -1435,6 +1700,13 @@
           "path": "src/content/01-产品空间/02-项目管理/02-首版交付计划.md"
         },
         {
+          "href": "../02-%E8%AE%BE%E8%AE%A1%E7%A9%BA%E9%97%B4/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E4%BA%A4%E4%BA%92%E6%96%B9%E6%A1%88.md#%E7%BC%96%E8%BE%91%E5%99%A8%E5%B8%83%E5%B1%80",
+          "type": "document",
+          "slug": "customizer-interaction",
+          "path": "src/content/02-设计空间/02-商品设计交互方案.md",
+          "heading": "编辑器布局"
+        },
+        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#%E9%AA%8C%E6%94%B6%E7%9F%A9%E9%98%B5",
           "type": "document",
           "slug": "customizer-architecture",
@@ -1448,13 +1720,40 @@
           "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md"
         },
         {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md#%E7%AB%AF%E5%8F%A3%E4%B8%8E%E9%85%8D%E7%BD%AE",
+          "type": "document",
+          "slug": "customizer-runtime-baseline",
+          "path": "src/content/03-技术空间/01-架构设计/03-本机运行基线.md",
+          "heading": "端口与配置"
+        },
+        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/04-%E6%96%87%E5%AD%97%E4%B8%8E%E5%B0%BA%E5%AF%B8%E6%8A%80%E6%9C%AF%E9%97%AD%E7%8E%AF.md",
           "type": "document",
           "slug": "customizer-text-output",
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#%E6%8E%A5%E5%8F%A3%E6%B8%85%E5%8D%95%E4%B8%8E%E6%96%87%E6%A1%A3",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "接口清单与文档"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%8E%A5%E5%8F%A3",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "d8-商品与账号接口"
         }
       ],
-      "content_hash": "670815687f3f0c6e90e01092fe314440f43bbe07e7ffae80179202681e9959bd"
+      "content_hash": "71663be9c0868ac4d00c991d3a21452f340aeb11de638d17f678f63c6c9f25e3"
     },
     {
       "slug": "vision",
@@ -1563,7 +1862,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "welcome",
-        "status": "D1、T1已确认并授权实施，T01、T02已完成；外部资料待补",
+        "status": "T01至T03已完成；外部资料待补",
         "tags": [
           "商品定制",
           "工作空间"
@@ -1651,6 +1950,12 @@
           "type": "document",
           "slug": "customizer-text-output",
           "path": "src/content/03-技术空间/01-架构设计/04-文字与尺寸技术闭环.md"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
+          "type": "document",
+          "slug": "customizer-guest-editor",
+          "path": "src/content/03-技术空间/01-架构设计/05-游客平面编辑.md"
         },
         {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/02-%E5%89%8D%E7%AB%AF%E8%AE%BE%E8%AE%A1/01-%E7%9B%AE%E5%BD%95%E8%AF%B4%E6%98%8E.md",
@@ -1757,7 +2062,7 @@
           "type": "external"
         }
       ],
-      "content_hash": "1c87fe95a6668dee364e662bb5dc8d0c8517f2fea0791bd54b30e958f1dc8d1b"
+      "content_hash": "dde0b04076fe219dba2192c5a4557fd009f11fbd4aebf35e383322817ac24123"
     },
     {
       "slug": "workspace-ai-guide",

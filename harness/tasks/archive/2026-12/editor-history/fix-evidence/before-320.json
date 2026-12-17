@@ -1,0 +1,1937 @@
+{
+  "chrome": "158.0.8127.109",
+  "events": [
+    [
+      "entry320",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "add-text",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": []
+      }
+    ],
+    [
+      "open320",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "LI",
+        "top": 509,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            1045,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            1045,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            1045,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            1045,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            1046,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            1046,
+            "click",
+            "history-trigger"
+          ],
+          [
+            1055,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            1055,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick320",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            1132,
+            "pointerdown",
+            "DIV"
+          ],
+          [
+            1133,
+            "touchstart",
+            "DIV"
+          ],
+          [
+            1198,
+            "touchend",
+            "DIV"
+          ],
+          [
+            1227,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            1227,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            1227,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            1227,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            1229,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            1233,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            1234,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen320",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "LI",
+        "top": 509,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            1281,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            1281,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            1281,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            1282,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            1283,
+            "click",
+            "history-trigger"
+          ],
+          [
+            1287,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            1288,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry360",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            1343,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            1343,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            1343,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            1343,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            1344,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            1346,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            1347,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open360",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "DIV",
+        "top": 480,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            1427,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            1428,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            1428,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            1428,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            1428,
+            "click",
+            "history-trigger"
+          ],
+          [
+            1438,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            1439,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick360",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            1500,
+            "pointerdown",
+            "LI"
+          ],
+          [
+            1500,
+            "touchstart",
+            "LI"
+          ],
+          [
+            1566,
+            "touchend",
+            "LI"
+          ],
+          [
+            1584,
+            "scrollend",
+            "DIV"
+          ],
+          [
+            1596,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            1597,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            1597,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            1597,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            1598,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            1602,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            1603,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen360",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "DIV",
+        "top": 480,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            1676,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            1677,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            1677,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            1677,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            1678,
+            "click",
+            "history-trigger"
+          ],
+          [
+            1684,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            1685,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry568",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            1761,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            1761,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            1761,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            1761,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            1763,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            1767,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            1768,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 720,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            1851,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            1851,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            1851,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            1851,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            1852,
+            "click",
+            "history-trigger"
+          ],
+          [
+            1859,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            1859,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 476,
+        "overflow": 0,
+        "visible": false,
+        "events": [
+          [
+            1912,
+            "pointerdown",
+            "DIV"
+          ],
+          [
+            1912,
+            "touchstart",
+            "DIV"
+          ],
+          [
+            1977,
+            "touchend",
+            "DIV"
+          ],
+          [
+            2009,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2009,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2009,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2009,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2015,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "retry568",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            2075,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2075,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2075,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2075,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2076,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            2078,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            2081,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 720,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            2124,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            2124,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            2124,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            2124,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            2125,
+            "click",
+            "history-trigger"
+          ],
+          [
+            2129,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            2129,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry667",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            2208,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2208,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2208,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2208,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2210,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            2211,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            2215,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 673,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            2299,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            2300,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            2300,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            2300,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            2300,
+            "click",
+            "history-trigger"
+          ],
+          [
+            2308,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            2308,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 372,
+        "overflow": 0,
+        "visible": false,
+        "events": [
+          [
+            2348,
+            "pointerdown",
+            "LI"
+          ],
+          [
+            2348,
+            "touchstart",
+            "LI"
+          ],
+          [
+            2412,
+            "touchend",
+            "LI"
+          ],
+          [
+            2445,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2445,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2445,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2445,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2450,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "retry667",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            2523,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2523,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2523,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2523,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2525,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            2527,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            2530,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 673,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            2573,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            2573,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            2573,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            2573,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            2574,
+            "click",
+            "history-trigger"
+          ],
+          [
+            2579,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            2580,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry844",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            2633,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2633,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2633,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2633,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2634,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            2636,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            2638,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open844",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 661,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            2736,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            2736,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            2736,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            2736,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            2737,
+            "click",
+            "history-trigger"
+          ],
+          [
+            2744,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            2744,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick844",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 335,
+        "overflow": 0,
+        "visible": false,
+        "events": [
+          [
+            2784,
+            "pointerdown",
+            "DIV"
+          ],
+          [
+            2784,
+            "touchstart",
+            "DIV"
+          ],
+          [
+            2847,
+            "touchend",
+            "DIV"
+          ],
+          [
+            2876,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2876,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2876,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2876,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2881,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "retry844",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            2942,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            2942,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            2942,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            2942,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            2943,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            2945,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            2948,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen844",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 661,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            2990,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            2990,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            2991,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            2991,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            2991,
+            "click",
+            "history-trigger"
+          ],
+          [
+            2995,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            2995,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry320",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            3045,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3045,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3045,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3045,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3046,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            3048,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            3051,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open320",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "LI",
+        "top": 509,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            3130,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            3130,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            3130,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            3130,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            3131,
+            "click",
+            "history-trigger"
+          ],
+          [
+            3137,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            3138,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick320",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            3178,
+            "pointerdown",
+            "DIV"
+          ],
+          [
+            3178,
+            "touchstart",
+            "DIV"
+          ],
+          [
+            3241,
+            "touchend",
+            "DIV"
+          ],
+          [
+            3275,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3276,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3276,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3276,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3277,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            3279,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            3280,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen320",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "LI",
+        "top": 509,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            3342,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            3342,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            3342,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            3342,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            3343,
+            "click",
+            "history-trigger"
+          ],
+          [
+            3347,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            3347,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry568",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            3397,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3397,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3397,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3397,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3398,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            3400,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            3402,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 720,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            3481,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            3482,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            3482,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            3482,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            3482,
+            "click",
+            "history-trigger"
+          ],
+          [
+            3488,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            3489,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 479,
+        "overflow": 0,
+        "visible": false,
+        "events": [
+          [
+            3530,
+            "pointerdown",
+            "DIV"
+          ],
+          [
+            3530,
+            "touchstart",
+            "DIV"
+          ],
+          [
+            3593,
+            "touchend",
+            "DIV"
+          ],
+          [
+            3621,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3621,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3621,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3621,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3626,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "retry568",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            3687,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3687,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3687,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3687,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3688,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            3691,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            3694,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen568",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 720,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            3736,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            3736,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            3737,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            3737,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            3738,
+            "click",
+            "history-trigger"
+          ],
+          [
+            3742,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            3743,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "entry667",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            3820,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            3820,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            3820,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            3820,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            3821,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            3823,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            3826,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "open667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 673,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            3905,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            3905,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            3906,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            3906,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            3906,
+            "click",
+            "history-trigger"
+          ],
+          [
+            3912,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            3913,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "quick667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 361,
+        "overflow": 0,
+        "visible": false,
+        "events": [
+          [
+            3960,
+            "pointerdown",
+            "LI"
+          ],
+          [
+            3960,
+            "touchstart",
+            "LI"
+          ],
+          [
+            4023,
+            "touchend",
+            "LI"
+          ],
+          [
+            4051,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            4051,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            4051,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            4051,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            4057,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "retry667",
+      {
+        "open": false,
+        "expanded": "false",
+        "focus": "history-trigger",
+        "hit": "history-trigger",
+        "overflow": null,
+        "events": [
+          [
+            4117,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            4117,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            4117,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            4117,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            4118,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            4121,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            4123,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ],
+    [
+      "reopen667",
+      {
+        "open": true,
+        "expanded": "true",
+        "focus": "关闭操作记录",
+        "hit": "BUTTON",
+        "top": 673,
+        "overflow": 0,
+        "visible": true,
+        "events": [
+          [
+            4166,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            4166,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            4166,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            4166,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            4167,
+            "click",
+            "history-trigger"
+          ],
+          [
+            4171,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            4172,
+            "scrollend",
+            "DIV"
+          ]
+        ]
+      }
+    ],
+    [
+      "sameFrame",
+      {
+        "open": true,
+        "expanded": "false",
+        "focus": "BODY",
+        "hit": "DIALOG",
+        "overflow": null,
+        "events": [
+          [
+            4226,
+            "pointerdown",
+            "关闭操作记录"
+          ],
+          [
+            4226,
+            "touchstart",
+            "关闭操作记录"
+          ],
+          [
+            4226,
+            "pointerup",
+            "关闭操作记录"
+          ],
+          [
+            4226,
+            "touchend",
+            "关闭操作记录"
+          ],
+          [
+            4228,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            4230,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            4232,
+            "close",
+            "DIALOG"
+          ],
+          [
+            4269,
+            "pointerdown",
+            "history-trigger"
+          ],
+          [
+            4269,
+            "touchstart",
+            "history-trigger"
+          ],
+          [
+            4270,
+            "pointerup",
+            "history-trigger"
+          ],
+          [
+            4270,
+            "touchend",
+            "history-trigger"
+          ],
+          [
+            4270,
+            "click",
+            "history-trigger"
+          ],
+          [
+            4274,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            4275,
+            "scrollend",
+            "DIV"
+          ],
+          [
+            4308,
+            "click",
+            "关闭操作记录"
+          ],
+          [
+            4310,
+            "focusin",
+            "history-trigger"
+          ],
+          [
+            4310,
+            "click",
+            "history-trigger"
+          ],
+          [
+            4313,
+            "focusin",
+            "关闭操作记录"
+          ],
+          [
+            4314,
+            "close",
+            "DIALOG"
+          ]
+        ]
+      }
+    ]
+  ]
+}

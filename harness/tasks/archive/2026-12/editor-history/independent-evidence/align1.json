@@ -1,0 +1,83 @@
+{
+  "chrome": "158.0.8127.109",
+  "viewport": [
+    1280,
+    844
+  ],
+  "events": [
+    [
+      "first",
+      {
+        "canvas": "6b9d31adc23f634c",
+        "count": "2 / 50 步",
+        "fields": {
+          "text": "鼎裁 08",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "0",
+          "yMm": "5",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "undo",
+      {
+        "canvas": "6b9d31adc23f634c",
+        "count": "2 / 50 步",
+        "fields": {
+          "text": "鼎裁 08",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "0",
+          "yMm": "5",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "before",
+      [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "2\n文字对齐 · 靠左「鼎裁 08」\n(5, 5) → (0, 5) mm\n正面 · 矩形区域 · 第 1 层\n当前",
+        "3\n修改文字大小「鼎裁 08」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n可重做"
+      ]
+    ],
+    [
+      "second",
+      {
+        "canvas": "6b9d31adc23f634c",
+        "count": "3 / 50 步",
+        "fields": {
+          "text": "鼎裁 08",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "-4.440892098500626e-16",
+          "yMm": "5",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "after",
+      [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "2\n文字对齐 · 靠左「鼎裁 08」\n(5, 5) → (0, 5) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "3\n文字对齐 · 靠左「鼎裁 08」\n(0, 5) → (0, 5) mm\n正面 · 矩形区域 · 第 1 层\n当前"
+      ]
+    ]
+  ],
+  "end": "completed"
+}

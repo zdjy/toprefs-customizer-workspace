@@ -1,0 +1,417 @@
+{
+  "name": "left-1280",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": "left",
+      "value": 6,
+      "i": 1,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 6,
+      "i": 2,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 6,
+      "i": 3,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 6,
+      "i": 4,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 6,
+      "i": 5,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 6,
+      "i": 6,
+      "val": "0",
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "redo": true
+    },
+    {
+      "step": "left6",
+      "a": [
+        "鼎裁 08",
+        "6",
+        "0",
+        "5"
+      ],
+      "h": "728x654:802d077d65376dd28aaa0935b016bb52b31777e2dfdff425891f4d474e888a86",
+      "n": 2,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n文字对齐 · 靠左「鼎裁 08」\n(5, 5) → (0, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+        "3\n修改文字大小「鼎裁 08」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n可重做"
+      ],
+      "now": "2\n文字对齐 · 靠左「鼎裁 08」\n(5, 5) → (0, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              419,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": false,
+        "dialog": [
+          264,
+          414,
+          384,
+          350
+        ],
+        "list": [
+          265,
+          468,
+          382,
+          234
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          534,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "restored",
+      "after": "728x654:08b75a3db3ceb5edf5467f83456e38fdfb7921e422849c8d8a502dc588699981",
+      "size": "8"
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 1,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 2,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 3,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 4,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 5,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left",
+      "value": 12,
+      "i": 6,
+      "val": "0",
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "redo": true
+    },
+    {
+      "step": "left12",
+      "a": [
+        "鼎裁 08",
+        "12",
+        "0",
+        "5"
+      ],
+      "h": "728x654:50be3d7f70dad4f3e87ed3241e01633669ad300d4f5a267f43c5aa7b17cdb102",
+      "n": 4,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n文字对齐 · 靠左「鼎裁 08」\n(5, 5) → (0, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「鼎裁 08」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "4\n修改文字大小「鼎裁 08」\n8 → 12 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+        "5\n修改文字大小「鼎裁 08」\n12 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n可重做"
+      ],
+      "now": "4\n修改文字大小「鼎裁 08」\n8 → 12 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              259,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "关闭操作记录",
+        "focusVisible": false,
+        "dialog": [
+          264,
+          254,
+          384,
+          510
+        ],
+        "list": [
+          265,
+          308,
+          382,
+          394
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          534,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "restored",
+      "after": "728x654:08b75a3db3ceb5edf5467f83456e38fdfb7921e422849c8d8a502dc588699981",
+      "size": "8"
+    }
+  ],
+  "result": "PASS"
+}

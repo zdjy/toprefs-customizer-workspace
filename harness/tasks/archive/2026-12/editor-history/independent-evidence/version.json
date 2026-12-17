@@ -1,0 +1,79 @@
+{
+  "app": {
+    "head": "c05fdd10b9fa51da778b84c1c9fa79403608195c",
+    "branch": "main",
+    "diffBytes": 0,
+    "cached": 0,
+    "dirty": 237,
+    "checked": 303,
+    "drift": [],
+    "scan": []
+  },
+  "ws": {
+    "head": "3075c95d56fe79ce660d7a84f246ea8106d995fc",
+    "branch": "master",
+    "diffBytes": 0,
+    "cached": 0,
+    "dirty": 175,
+    "checked": 507,
+    "drift": [],
+    "scan": []
+  },
+  "baseline": 230,
+  "changed": [
+    "apps/api/test/integration/editor-policy.integration.test.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/components/RegionCanvas.vue",
+    "packages/design-core/src/editor.ts",
+    "tests/e2e/design-reopen.spec.ts",
+    "tests/e2e/design-save.spec.ts",
+    "tests/e2e/editor-guest.spec.ts"
+  ],
+  "verified": [
+    {
+      "file": "apps/api/test/integration/editor-policy.integration.test.ts",
+      "sha256": "1db8aada744569c5fbd974ddd9c047058f02d868c46348f68088ab618f8845bd",
+      "worktreeMatch": true
+    },
+    {
+      "file": "apps/web/src/stores/editor.ts",
+      "sha256": "7a2bf57f7f62e6fd1316e1dfa045d132816de471b13e890d1f52225a24bdaa2d",
+      "worktreeMatch": true
+    },
+    {
+      "file": "apps/web/src/views/editor/components/RegionCanvas.vue",
+      "sha256": "2b7a5b701e4e33b04c0863fa99c02d84e8bb5acaaca196a3377e738b3190b49d",
+      "worktreeMatch": true
+    },
+    {
+      "file": "packages/design-core/src/editor.ts",
+      "sha256": "306c5ed10a7c4f1518075f17c6b73118a3efe6e2d8bba1211772f35af430a145",
+      "worktreeMatch": true
+    },
+    {
+      "file": "tests/e2e/design-reopen.spec.ts",
+      "sha256": "3b4e419a1c392a2e1f6ff6c70ea46c1bf0272acd64d4fe1eb9ce7702c67c4dba",
+      "worktreeMatch": true
+    },
+    {
+      "file": "tests/e2e/design-save.spec.ts",
+      "sha256": "70b03ca52710db0a476d62e1d38b2e6a663f1bae4352fb797609717165aa2d34",
+      "worktreeMatch": true
+    },
+    {
+      "file": "tests/e2e/editor-guest.spec.ts",
+      "sha256": "718af7e11204dfb0447573dc7d8c1737d998e519e8edee858293a5d80fa0dcc5",
+      "worktreeMatch": true
+    },
+    {
+      "file": "apps/web/src/views/editor/history-label.ts",
+      "sha256": "231d704463fc136460d6d284c71b2bbd3119eaf5d7bc8c01274b4bf01bd2ae64",
+      "worktreeMatch": true
+    },
+    {
+      "file": "apps/web/src/views/editor/components/HistoryPanel.vue",
+      "sha256": "7134b8dd470b0629d4e602ca9dd6f2d090826e3063d2eed14c697c405db23c65",
+      "worktreeMatch": true
+    }
+  ]
+}

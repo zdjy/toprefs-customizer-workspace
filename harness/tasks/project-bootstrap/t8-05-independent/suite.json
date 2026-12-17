@@ -1,0 +1,212 @@
+{
+  "snapshot": "a05348099a5457b8a12ef577665953d773691c0d43b47b7b8e660ba0ce71c4e3",
+  "ports": {
+    "API_PORT": 24351,
+    "WEB_PORT": 24352,
+    "API_DEGRADED_PORT": 24353,
+    "WEB_DEGRADED_PORT": 24354,
+    "TEST_DB_PORT": 24355,
+    "CLOSED_DB_PORT": 24356,
+    "DB_PORT": 24357
+  },
+  "project": "toprefs-customizer-t8qa-0a6402242a",
+  "files": 316,
+  "delta": [
+    "apps/api/drizzle/migrations/0004_big_dagger.sql",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json",
+    "apps/api/drizzle/migrations/meta/_journal.json",
+    "apps/api/src/app.module.ts",
+    "apps/api/src/database/schema.ts",
+    "apps/api/src/effects/controller.ts",
+    "apps/api/src/effects/service.ts",
+    "apps/api/src/effects/table.ts",
+    "apps/api/test/integration/effect-export.integration.test.ts",
+    "apps/web/src/api/client.ts",
+    "apps/web/src/api/effects/index.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/EditorView.vue",
+    "apps/web/src/views/editor/components/EffectDialog.vue",
+    "apps/worker/src/effect.ts",
+    "packages/contracts/src/index.ts",
+    "tests/e2e/effect-export.spec.ts",
+    "tools/scenario.mjs"
+  ],
+  "lock": "a70df1fac82adbfc46340bbc0394f0af9c075bcce6c4e6ed8a529122ac10d54e",
+  "node": "v22.23.3",
+  "commands": [
+    {
+      "command": "npm run check",
+      "exit": 0,
+      "totals": [
+        "# pass 2",
+        "# fail 0",
+        "6 passed",
+        "18 passed"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- effect-export",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/effect-export 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- effect-export",
+      "exit": 0,
+      "totals": [
+        "2 passed",
+        "场景 e2e/effect-export 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-save",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-save 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-save",
+      "exit": 0,
+      "totals": [
+        "7 passed",
+        "场景 e2e/design-save 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-reopen",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-reopen 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-reopen",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "场景 e2e/design-reopen 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-tmart",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-tmart 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-tmart",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/design-tmart 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- mall-session",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/mall-session 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- mall-session",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/mall-session 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- product-context",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/product-context 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- product-context",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "场景 e2e/product-context 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- product-catalog",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/product-catalog 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- product-catalog",
+      "exit": 0,
+      "totals": [
+        "2 passed",
+        "场景 e2e/product-catalog 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- text-output",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "8 passed",
+        "场景 integration/text-output 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- text-output",
+      "exit": 0,
+      "totals": [
+        "6 passed",
+        "场景 e2e/text-output 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- app-health",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "3 passed",
+        "场景 integration/app-health 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- app-health",
+      "exit": 0,
+      "totals": [
+        "4 passed",
+        "场景 e2e/app-health 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- mall-login",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/mall-login 通过"
+      ]
+    }
+  ],
+  "checkedVersions": 300,
+  "unchanged": true,
+  "networkRemoved": true
+}

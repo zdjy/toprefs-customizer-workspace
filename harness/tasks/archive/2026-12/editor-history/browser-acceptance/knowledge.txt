@@ -1,0 +1,25 @@
+npm run knowledge:catalog exit=0
+> ai-workspace-template@0.2.81 knowledge:catalog
+> node scripts/knowledge.mjs generate
+已生成 33 篇文档的知识目录；当前权威唯一、元数据与替代关系有效。
+npm run check:content exit=0
+> ai-workspace-template@0.2.81 check:content
+> node scripts/check-content.mjs && npm run check:knowledge
+已验证 33 篇文档：唯一链接、品牌与媒体资源、导航配置、内部锚点及安全渲染。
+> ai-workspace-template@0.2.81 check:knowledge
+> node scripts/knowledge.mjs check
+已验证 33 篇文档的知识目录；当前权威唯一、元数据与替代关系有效。
+npm run workspace:check exit=0
+> ai-workspace-template@0.2.81 workspace:check
+> node scripts/workspace.mjs check
+本地项目配置检查通过，共 1 个代码引用。
+npm run check exit=ETIMEDOUT
+> ai-workspace-template@0.2.81 check
+> npm run check:workspace && npm run template:check && npm run test:harness && npm run check:harness && npm run check:engine && npm run check:media && npm run check:content && npm run build
+> ai-workspace-template@0.2.81 check:workspace
+> node scripts/workspace.mjs check-template
+模板结构检查通过，共 1 个代码引用。
+> ai-workspace-template@0.2.81 template:check
+> node scripts/template-sync.mjs check
+catalog before: d4e6281d740dbf5321aac35e2f0eb45ea7e89c69615134182352fefcc83455cc
+catalog after: d4e6281d740dbf5321aac35e2f0eb45ea7e89c69615134182352fefcc83455cc

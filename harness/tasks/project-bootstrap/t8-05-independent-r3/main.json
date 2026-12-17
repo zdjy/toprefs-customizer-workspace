@@ -1,0 +1,75 @@
+{
+  "branch": "main",
+  "head": "c05fdd10b9fa51da778b84c1c9fa79403608195c",
+  "before": "1c672e2dbd0d02a5c9bba4e8fefba3cd5fdce00d4f0f2a49eeaa540ac3dce4e2",
+  "baselineFiles": 306,
+  "snapshot": "4b755720448269782531b99ceee62c3ff0c96a37a8463c57417348fd0d5c3170",
+  "files": 316,
+  "updated": [
+    "apps/api/drizzle/migrations/meta/_journal.json",
+    "apps/api/src/app.module.ts",
+    "apps/api/src/database/schema.ts",
+    "apps/web/src/api/client.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/EditorView.vue",
+    "packages/contracts/src/index.ts",
+    "tests/e2e/design-tmart.spec.ts",
+    "tools/scenario.mjs"
+  ],
+  "added": [
+    "apps/api/drizzle/migrations/0004_big_dagger.sql",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json",
+    "apps/api/src/effects/controller.ts",
+    "apps/api/src/effects/service.ts",
+    "apps/api/src/effects/table.ts",
+    "apps/api/test/integration/effect-export.integration.test.ts",
+    "apps/web/src/api/effects/index.ts",
+    "apps/web/src/views/editor/components/EffectDialog.vue",
+    "apps/worker/src/effect.ts",
+    "tests/e2e/effect-export.spec.ts"
+  ],
+  "commands": [
+    {
+      "command": "npm run check",
+      "exit": 0,
+      "totals": [
+        "# pass 2",
+        "# fail 0",
+        "6 passed",
+        "18 passed"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- effect-export",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/effect-export 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- effect-export",
+      "exit": 0,
+      "totals": [
+        "4 passed"
+      ]
+    }
+  ],
+  "project": "toprefs-customizer-t8main-a3755156a1",
+  "ports": {
+    "API_PORT": 28351,
+    "WEB_PORT": 28352,
+    "API_DEGRADED_PORT": 28353,
+    "WEB_DEGRADED_PORT": 28354,
+    "TEST_DB_PORT": 28355,
+    "CLOSED_DB_PORT": 28356,
+    "DB_PORT": 28357
+  },
+  "remaining": [
+    0,
+    0,
+    0
+  ],
+  "matchAfter": true
+}

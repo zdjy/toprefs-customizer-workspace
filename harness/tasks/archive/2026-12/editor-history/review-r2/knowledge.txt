@@ -1,0 +1,12 @@
+npm run knowledge:catalog exit=0
+npm run check:content exit=0
+npm run workspace:check exit=0
+npm run check (standalone retry after command timeout) exit=1
+> ai-workspace-template@0.2.81 check
+> npm run check:workspace && npm run template:check && npm run test:harness && npm run check:harness && npm run check:engine && npm run check:media && npm run check:content && npm 
+> ai-workspace-template@0.2.81 check:workspace
+> node scripts/workspace.mjs check-template
+模板结构检查通过，共 1 个代码引用。
+> ai-workspace-template@0.2.81 template:check
+> node scripts/template-sync.mjs check
+template:check: Gitee 拒绝获取模板 v0.2.81，git clone 失败，后续串行检查未执行（已省略远端会话标识）。

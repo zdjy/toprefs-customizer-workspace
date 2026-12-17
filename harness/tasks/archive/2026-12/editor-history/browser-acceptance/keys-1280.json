@@ -1,0 +1,363 @@
+{
+  "name": "keys-1280",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": "undo",
+      "a": [
+        "A1",
+        "8",
+        "5",
+        "5"
+      ],
+      "h": "728x654:6b6d5e699698a9450aa641da5bda5e8f9f7da762cd0b37d8190c0e5b5d1231ce",
+      "n": 3,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「A1」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+        "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n可重做"
+      ],
+      "now": "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": null,
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": null,
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "操作记录",
+            "label": null,
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              339,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "撤销",
+        "focusVisible": true,
+        "dialog": [
+          264,
+          334,
+          384,
+          430
+        ],
+        "list": [
+          265,
+          388,
+          382,
+          314
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          534,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "redo",
+      "a": [
+        "A1",
+        "8",
+        "10",
+        "5"
+      ],
+      "h": "728x654:e5b62f486c3f4daa3f08290931d252eed2687cb55a832f11d11838af56d3088f",
+      "n": 4,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「A1」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前"
+      ],
+      "now": "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": null,
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": null,
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": null,
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              339,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "跳转到设计区\n返回模",
+        "focusVisible": false,
+        "dialog": [
+          264,
+          334,
+          384,
+          430
+        ],
+        "list": [
+          265,
+          388,
+          382,
+          314
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          614,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "disabled",
+      "tag": "BODY",
+      "title": "",
+      "inside": false,
+      "visible": false,
+      "outline": "rgb(23, 23, 23) none 3px",
+      "shadow": "none"
+    },
+    {
+      "step": "shortcut",
+      "tag": "BODY",
+      "title": "",
+      "inside": false,
+      "visible": false,
+      "outline": "rgb(23, 23, 23) none 3px",
+      "shadow": "none"
+    },
+    {
+      "step": "ctrlz",
+      "n": 4
+    },
+    {
+      "step": "next",
+      "tag": "BUTTON",
+      "title": "",
+      "inside": true,
+      "visible": true,
+      "outline": "rgb(23, 23, 23) solid 2px",
+      "shadow": "none"
+    },
+    {
+      "step": "exit",
+      "tag": "BUTTON",
+      "title": "操作记录",
+      "inside": false,
+      "visible": true,
+      "outline": "rgb(24, 23, 23) solid 2px",
+      "shadow": "none"
+    },
+    {
+      "step": "contrast",
+      "styles": [
+        "14px rgb(23, 23, 23) rgb(255, 255, 255) 17.93",
+        "12px rgb(111, 111, 111) rgb(255, 255, 255) 5.02",
+        "12px rgb(23, 23, 23) rgb(255, 255, 255) 17.93",
+        "12px rgb(111, 111, 111) rgb(242, 242, 242) 4.49",
+        "14px rgb(23, 23, 23) rgb(242, 242, 242) 16.01",
+        "12px rgb(23, 23, 23) rgb(242, 242, 242) 16.01",
+        "12px rgb(199, 0, 11) rgb(242, 242, 242) 5.46",
+        "14px rgb(111, 111, 111) rgb(255, 255, 255) 5.02"
+      ],
+      "buttonBorder": "rgb(143, 143, 143)"
+    },
+    {
+      "step": "download",
+      "n": 3,
+      "redo": true
+    }
+  ],
+  "result": "FAIL",
+  "probeExecution": "PASS",
+  "findings": [
+    "K1",
+    "K2"
+  ]
+}

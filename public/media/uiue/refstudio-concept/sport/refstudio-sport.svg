@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="120" viewBox="0 0 700 120" role="img" aria-label="RefStudio">
+  <path d="M18 0 H67 C88 0 101 13 97 34 C94.6 47 87 55.4 75 60 L91 67 L100 97 L81.9 78.9 A6.8 6.8 0 1 0 78.9 81.9 L97 100 L66 92 L49 64 H32 L25.5 100 H0 Z M39.5 22 L35.8 43 H60 C67.1 43 71.1 38.9 72 32.3 C72.9 25.7 68.8 22 62.3 22 Z" transform="matrix(1 0 -0.055 1 16 10)" fill="#ED1524" fill-rule="evenodd" />
+  <path d="M0 0H49Q66 0 66 16V29Q66 43 51 47L69 76H44L29 50H21V76H0Z M21 17V33H40Q45 33 45 28V22Q45 17 40 17Z" transform="matrix(1 0 -0.235 1 149 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M60 53H20V57Q20 62 26 62H59L49 76H18Q0 76 0 60V38Q0 20 19 20H43Q60 20 60 35Z M20 42H41V38Q41 33 36 33H25Q20 33 20 38Z" transform="matrix(1 0 -0.235 1 221 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 24H8V19Q8 0 28 0H56L46 15H33Q28 15 28 20V24H48L38 39H28V76H8V39H0Z" transform="matrix(1 0 -0.235 1 285 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M68 0L56 18H27Q21 18 21 23Q21 27 27 28L50 32Q66 35 66 50V56Q66 76 44 76H-3L9 58H39Q45 58 45 53Q45 49 39 48L16 44Q0 41 0 26V20Q0 0 22 0Z" transform="matrix(1 0 -0.235 1 342 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M8 7L28 0V20H49L39 36H28V54Q28 60 34 60H48L37 76H26Q8 76 8 60V36H0V20H8Z" transform="matrix(1 0 -0.235 1 412 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 20H20V54Q20 60 26 60H34L41 55V20H61V76H42V70L33 76H17Q0 76 0 60Z" transform="matrix(1 0 -0.235 1 464 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M42 0H62V76H43V70L34 76H17Q0 76 0 59V38Q0 20 19 20H42Z M42 36H26Q20 36 20 42V54Q20 60 26 60H34L42 55Z" transform="matrix(1 0 -0.235 1 532 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 20H20V76H0Z" transform="matrix(1 0 -0.235 1 602 22)" fill="#141518" fill-rule="evenodd" />
+  <path d="M0 0H29L19.5 14H0Z" transform="matrix(1 0 -0.235 1 602 22)" fill="#ED1524" fill-rule="evenodd" />
+  <path d="M20 20H44Q64 20 64 38V58Q64 76 44 76H20Q0 76 0 58V38Q0 20 20 20Z M26 36Q20 36 20 42V54Q20 60 26 60H38Q44 60 44 54V42Q44 36 38 36Z" transform="matrix(1 0 -0.235 1 629 22)" fill="#141518" fill-rule="evenodd" />
+</svg>

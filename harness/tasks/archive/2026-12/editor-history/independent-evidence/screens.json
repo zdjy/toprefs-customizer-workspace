@@ -1,0 +1,818 @@
+{
+  "320": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      320,
+      568
+    ],
+    "events": [
+      [
+        "toolbar320",
+        [
+          320,
+          320,
+          [
+            [
+              4,
+              254.53125,
+              48,
+              298.53125,
+              true
+            ],
+            [
+              48,
+              254.53125,
+              92,
+              298.53125,
+              false
+            ],
+            [
+              92,
+              254.53125,
+              136,
+              298.53125,
+              true
+            ],
+            [
+              144,
+              254.53125,
+              188,
+              298.53125,
+              false
+            ],
+            [
+              228,
+              254.53125,
+              272,
+              298.53125,
+              true
+            ],
+            [
+              272,
+              254.53125,
+              316,
+              298.53125,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel320",
+        [
+          {
+            "top": 817,
+            "overflow": 0,
+            "height": 368.796875,
+            "currentVisible": true
+          },
+          {
+            "top": 0,
+            "overflow": 0,
+            "height": 368.796875,
+            "currentVisible": false
+          },
+          {
+            "x": 0,
+            "y": 85.203125,
+            "width": 320,
+            "height": 482.796875
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 737,
+          "overflow": 0,
+          "height": 368.796875,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus320",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "360": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      360,
+      640
+    ],
+    "events": [
+      [
+        "toolbar360",
+        [
+          360,
+          360,
+          [
+            [
+              4,
+              300.609375,
+              48,
+              344.609375,
+              true
+            ],
+            [
+              48,
+              300.609375,
+              92,
+              344.609375,
+              false
+            ],
+            [
+              92,
+              300.609375,
+              136,
+              344.609375,
+              true
+            ],
+            [
+              184,
+              300.609375,
+              228,
+              344.609375,
+              false
+            ],
+            [
+              268,
+              300.609375,
+              312,
+              344.609375,
+              true
+            ],
+            [
+              312,
+              300.609375,
+              356,
+              344.609375,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel360",
+        [
+          {
+            "top": 788,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": true
+          },
+          {
+            "top": 0,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": false
+          },
+          {
+            "x": 0,
+            "y": 126,
+            "width": 360,
+            "height": 514
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 708,
+          "overflow": 0,
+          "height": 398,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus360",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "568": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      568,
+      320
+    ],
+    "events": [
+      [
+        "toolbar568",
+        [
+          312,
+          312,
+          [
+            [
+              4,
+              272,
+              48,
+              316,
+              true
+            ],
+            [
+              48,
+              272,
+              92,
+              316,
+              false
+            ],
+            [
+              92,
+              272,
+              136,
+              316,
+              true
+            ],
+            [
+              136.40625,
+              272,
+              180.40625,
+              316,
+              false
+            ],
+            [
+              220.40625,
+              272,
+              264.40625,
+              316,
+              true
+            ],
+            [
+              264.40625,
+              272,
+              308.40625,
+              316,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel568",
+        [
+          {
+            "top": 1028,
+            "overflow": 0,
+            "height": 158,
+            "currentVisible": true
+          },
+          {
+            "top": 679,
+            "overflow": 0,
+            "height": 158,
+            "currentVisible": false
+          },
+          {
+            "x": 0,
+            "y": 48,
+            "width": 568,
+            "height": 272
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 948,
+          "overflow": 0,
+          "height": 158,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus568",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "667": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      667,
+      375
+    ],
+    "events": [
+      [
+        "toolbar667",
+        [
+          367,
+          367,
+          [
+            [
+              4,
+              327,
+              48,
+              371,
+              true
+            ],
+            [
+              48,
+              327,
+              92,
+              371,
+              false
+            ],
+            [
+              92,
+              327,
+              136,
+              371,
+              true
+            ],
+            [
+              190.859375,
+              327,
+              234.859375,
+              371,
+              false
+            ],
+            [
+              274.859375,
+              327,
+              318.859375,
+              371,
+              true
+            ],
+            [
+              318.859375,
+              327,
+              362.859375,
+              371,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel667",
+        [
+          {
+            "top": 981,
+            "overflow": 0,
+            "height": 204.75,
+            "currentVisible": true
+          },
+          {
+            "top": 481,
+            "overflow": 0,
+            "height": 204.75,
+            "currentVisible": false
+          },
+          {
+            "x": 0,
+            "y": 56.25,
+            "width": 667,
+            "height": 318.75
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 901,
+          "overflow": 0,
+          "height": 204.75,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus667",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "844": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      844,
+      390
+    ],
+    "events": [
+      [
+        "toolbar844",
+        [
+          464,
+          464,
+          [
+            [
+              4,
+              342,
+              48,
+              386,
+              true
+            ],
+            [
+              48,
+              342,
+              92,
+              386,
+              false
+            ],
+            [
+              92,
+              342,
+              136,
+              386,
+              true
+            ],
+            [
+              288.203125,
+              342,
+              332.203125,
+              386,
+              false
+            ],
+            [
+              372.203125,
+              342,
+              416.203125,
+              386,
+              true
+            ],
+            [
+              416.203125,
+              342,
+              460.203125,
+              386,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel844",
+        [
+          {
+            "top": 969,
+            "overflow": 0,
+            "height": 217.5,
+            "currentVisible": true
+          },
+          {
+            "top": 550,
+            "overflow": 0,
+            "height": 217.5,
+            "currentVisible": false
+          },
+          {
+            "x": 0,
+            "y": 58.5,
+            "width": 844,
+            "height": 331.5
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 889,
+          "overflow": 0,
+          "height": 217.5,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus844",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "1024": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      1024,
+      768
+    ],
+    "events": [
+      [
+        "toolbar1024",
+        [
+          472,
+          472,
+          [
+            [
+              264,
+              716,
+              328,
+              760,
+              true
+            ],
+            [
+              332,
+              716,
+              396,
+              760,
+              false
+            ],
+            [
+              400,
+              716,
+              492,
+              760,
+              true
+            ],
+            [
+              534,
+              716,
+              578,
+              760,
+              false
+            ],
+            [
+              626,
+              716,
+              670,
+              760,
+              true
+            ],
+            [
+              674,
+              716,
+              704,
+              760,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel1024",
+        [
+          {
+            "top": 788,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": true
+          },
+          {
+            "top": 0,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": false
+          },
+          {
+            "x": 264,
+            "y": 174,
+            "width": 384,
+            "height": 514
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 708,
+          "overflow": 0,
+          "height": 398,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus1024",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "1100": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      1100,
+      720
+    ],
+    "events": [
+      [
+        "toolbar1100",
+        [
+          548,
+          548,
+          [
+            [
+              264,
+              668,
+              328,
+              712,
+              true
+            ],
+            [
+              332,
+              668,
+              396,
+              712,
+              false
+            ],
+            [
+              400,
+              668,
+              492,
+              712,
+              true
+            ],
+            [
+              610,
+              668,
+              654,
+              712,
+              false
+            ],
+            [
+              702,
+              668,
+              746,
+              712,
+              true
+            ],
+            [
+              750,
+              668,
+              780,
+              712,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel1100",
+        [
+          {
+            "top": 788,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": true
+          },
+          {
+            "top": 0,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": false
+          },
+          {
+            "x": 264,
+            "y": 126,
+            "width": 384,
+            "height": 514
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 708,
+          "overflow": 0,
+          "height": 398,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus1100",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  },
+  "1280": {
+    "chrome": "158.0.8127.109",
+    "viewport": [
+      1280,
+      720
+    ],
+    "events": [
+      [
+        "toolbar1280",
+        [
+          728,
+          728,
+          [
+            [
+              264,
+              668,
+              336,
+              712,
+              true
+            ],
+            [
+              340,
+              668,
+              412,
+              712,
+              false
+            ],
+            [
+              416,
+              668,
+              516,
+              712,
+              true
+            ],
+            [
+              720,
+              668,
+              764,
+              712,
+              false
+            ],
+            [
+              812,
+              668,
+              856,
+              712,
+              true
+            ],
+            [
+              860,
+              668,
+              960,
+              712,
+              true
+            ]
+          ]
+        ]
+      ],
+      [
+        "panel1280",
+        [
+          {
+            "top": 788,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": true
+          },
+          {
+            "top": 0,
+            "overflow": 0,
+            "height": 398,
+            "currentVisible": false
+          },
+          {
+            "x": 264,
+            "y": 126,
+            "width": 384,
+            "height": 514
+          },
+          "15 / 50 步"
+        ]
+      ],
+      [
+        "recenter",
+        {
+          "top": 708,
+          "overflow": 0,
+          "height": 398,
+          "currentVisible": true
+        }
+      ],
+      [
+        "closed",
+        true
+      ],
+      [
+        "focus1280",
+        "history-trigger"
+      ]
+    ],
+    "end": "completed"
+  }
+}

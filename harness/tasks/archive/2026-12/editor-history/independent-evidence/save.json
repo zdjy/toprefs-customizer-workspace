@@ -1,0 +1,83 @@
+{
+  "writes": [
+    {
+      "method": "POST",
+      "keys": [
+        "contextId",
+        "operationId",
+        "document",
+        "schemaVersion",
+        "productVersionId",
+        "color",
+        "regions",
+        "regionId",
+        "layers",
+        "id",
+        "text",
+        "fontId",
+        "fontSizeMm",
+        "xMm",
+        "yMm",
+        "rotationDeg",
+        "flipX",
+        "flipY",
+        "opacity",
+        "kind",
+        "expectedRevision"
+      ],
+      "hasPrior": false
+    },
+    {
+      "method": "PUT",
+      "keys": [
+        "contextId",
+        "operationId",
+        "document",
+        "schemaVersion",
+        "productVersionId",
+        "color",
+        "regions",
+        "regionId",
+        "layers",
+        "id",
+        "text",
+        "fontId",
+        "fontSizeMm",
+        "xMm",
+        "yMm",
+        "rotationDeg",
+        "flipX",
+        "flipY",
+        "opacity",
+        "kind",
+        "expectedRevision"
+      ],
+      "hasPrior": false
+    }
+  ],
+  "logHits": 0,
+  "saved": "3 / 50 步",
+  "inflight": [
+    "已保存此前内容，当前仍有修改",
+    "5 / 50 步",
+    "3 / 20"
+  ],
+  "rows": 5,
+  "undo": [
+    "4 / 50 步",
+    "2 / 20",
+    true
+  ],
+  "local": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "reload": "0 / 50 步",
+  "reopened": [
+    "0 / 50 步",
+    "2 / 20"
+  ],
+  "empty": "操作记录\n已应用 0 / 0 步\n\n暂无操作记录\n\n撤销\n重做"
+}

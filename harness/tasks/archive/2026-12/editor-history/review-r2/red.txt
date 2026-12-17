@@ -1,0 +1,19 @@
+    Error: R2-1 cancel
+    Expected substring: "已保存"
+    Received string:    "黑色 / 默认未保存更改"
+    Error: R2-1 unchanged
+    Expected substring: "已保存"
+    Received string:    "黑色 / 默认未保存更改"
+    Error: R2-1 redo
+    Expected substring: "已保存"
+    Received string:    "黑色 / 默认未保存更改"
+  1 failed
+  6 passed (33.5s)
+    Error: R2-2 rejected
+    Expected: checked
+    Received: unchecked
+    Error: R2-2 retry
+    Expected: disabled
+    Received: enabled
+  1 failed
+  38 passed (1.1m)

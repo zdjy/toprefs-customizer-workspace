@@ -8,7 +8,7 @@ lifecycle: current
 kind: spec
 owner: 鼎裁商品设计平台维护者
 topic: 接口工程规范
-updated: '2026-12-15'
+updated: '2026-12-16'
 tags:
   - 商品定制
   - 技术方案
@@ -115,7 +115,7 @@ tags:
 
 以下响应不使用 JSON 信封，但仍在拦截器中设置 `x-request-id` 与 `Cache-Control: no-store`，并在本页登记：
 
-- 二进制流与文件下载（当前 `GET /api/technical/text-output/font` 返回 `font/ttf`；后续导出下载走受控流，不暴露直链）。实现上用 `StreamableFile`，拦截器显式跳过包装。
+- 二进制流与文件下载（当前 `GET /api/technical/text-output/font` 与 `GET /api/v1/editor-font` 返回 `font/ttf`；后续导出下载走受控流，不暴露直链）。实现上用 `StreamableFile`，拦截器显式跳过包装。
 - 外部系统规定了自己格式的回调接口，在适配层按对方格式处理，不把外部格式透传进内部。
 - 非 JSON 响应，如 `/openapi.json` 本身（当前尚未引入 OpenAPI，见“接口清单与文档”）。
 
@@ -158,17 +158,23 @@ tags:
 
 ## 鉴权与限流
 
-- 接口默认需要鉴权，匿名接口单独列出并限制范围。当前匿名可访问的只有 `GET /api/health`；`/api/technical/*` 仅隔离合成数据实例在显式设置 `ENABLE_TECHNICAL_CHECKS=1` 时开启，默认 404，不能作为游客业务导出。
-- 客户与后台会话按 D1 使用 HttpOnly Cookie 与受控同站策略（登录方式待商城资料修订确认）；令牌或会话凭据放请求头或 Cookie，不放 URL，不写日志，不进浏览器长期存储。若后续对第三方开放接口，使用 `Authorization: Bearer` 头。
+- 接口默认需要鉴权，匿名接口单独列出并限制范围。当前匿名可访问`GET /api/health`及T03的合成商品、编辑配置与样例字体（下表）；不开放保存、上传或导出；`/api/technical/*` 仅隔离合成数据实例在显式设置 `ENABLE_TECHNICAL_CHECKS=1` 时开启，默认 404，不能作为游客业务导出。
+- 客户与后台会话按 D1 使用 HttpOnly Cookie 与受控同站策略（D5 原页平台代验，真实接入待批准）；令牌或会话凭据放请求头或 Cookie，不放 URL，不写日志，不进浏览器长期存储。若后续对第三方开放接口，使用 `Authorization: Bearer` 头。
 - 每个接口都检查调用者对该资源的权限，不只检查是否登录；后台请求每次检查当前管理权，撤权后后续请求立即拒绝；账号 A 的设计不得被账号 B 保存、导出或接管。
 - 写请求校验请求来源与防跨站请求标记（具体策略依赖正式域名与商城文档）。
 - 登录、上传、导出等敏感接口限流；跨域只允许明确的来源。当前本机 API 只监听 `127.0.0.1`，前端经 Vite 代理 `/api` 访问，不放开任意来源。
 
 ## 与外部系统对接
 
+**D5 商城登录（方案已确认，未联调）**：2026-12-15 核对项目方提供的 `TMart_API_v1.1.md` A01–A03、§7.2 和 `TMart_API_v1.1.openapi.yaml`。通用会话不是设计平台专用授权。双方批准环境、用途、期限、令牌隔离与撤销方式且具备 TLS 联调条件后才开放代验。
+
+- 仅认证服务按需短暂处理用户主动提交的登录输入，不留存密码。A01 成功后用 A02 核实统一 `user.id` 一致，按商城来源与该标识确定归属。登录不携带设计文件，不自动重发。
+- 商城令牌只供受控认证服务使用。`GET /api/v1/session` 只返回平台安全投影，敏感响应使用 `Cache-Control: no-store`。错误不透传商城原文。核验失败或身份不明时不续办。
+- A02 返回 401 时使平台会话失效；退出使平台会话失效并经 A03 撤销当前商城令牌。撤销结果未知时如实提示，不承诺其他设备退出。
+
 - 现有商城的对外接口名称与能力尚未全部核实，不虚构其端点；外部字段名和格式只出现在适配代码里，翻译成内部类型后再向内传。
 - 对外部请求设超时，记录请求标识便于对账；可重试操作必须幂等。
-- 回调和事件都要验签，并校验时间戳防重放；登录关联状态与回跳来源在服务端复核。
+- 回调和事件都要验签，并校验时间戳防重放；D5 平台代验不使用登录回跳。
 - 定期对账：双方各自列出状态不一致的记录，由人工或脚本处理。
 - 不修改现有商城代码；商城账号资料与平台会话材料不进入业务日志和浏览器长期存储。
 
@@ -181,10 +187,96 @@ tags:
 | 接口 | 鉴权与开关 | 响应 | 说明 |
 | --- | --- | --- | --- |
 | `GET /api/health` | 匿名，始终可用 | 200 + 信封 | `data.status` 为 `ok` / `degraded`，数据库不可用时返回 `degraded`，不返回口令、连接目标或原始错误 |
+| `GET /api/v1/session` | T05-A 匿名，无参数，禁止缓存 | 200 + `SessionResult` 信封 | `data.status` 仅 `unavailable`；不创建会话。额外查询参数 400 `invalid_request`，异常 500 `internal_error`。只读可手动重查，不自动重试 |
+| `GET /api/v1/practice/products` | 匿名，仅合成模板 | 200 + `ProductListResult`信封 | `items`仅id/name/synthetic，不冒充真实商品 |
+| `POST /api/v1/practice/editing-contexts` | 匿名，仅合成模板 | 200 + `EditingContextResult`信封 | 请求仅productId，返回商品版本和上限；额外字段400/未知商品404；纯配置读取可重取，无持久副作用，不签发可保存凭据 |
+| `GET /api/v1/editor-font` | 匿名 | 二进制font/ttf | 固定摘要OFL样例字体，无生成能力 |
 | `GET /api/technical/text-output/font` | 仅 `ENABLE_TECHNICAL_CHECKS=1`，默认 404 | 二进制 `font/ttf`，不套信封 | 受控样例字体，校验摘要后返回 |
 | `POST /api/technical/text-output` | 仅 `ENABLE_TECHNICAL_CHECKS=1`，默认 404 | 200 + 信封 | 合成数据技术检查，返回 `TextOutputResult`；不是客户导出链路 |
 
-业务接口（会话、商品、编辑上下文、素材、设计、导出、操作核实、后台管理与记录）的路径与必需约束以 D1“接口与错误边界”为准，随对应切片落地并在本页或对应正文登记；接口变更在交付说明里标注是否向后兼容。
+T03已登记的合成编辑接口详见[游客平面编辑](../01-架构设计/05-游客平面编辑.md)，保持T02契约兼容。其余业务接口（真实登录、真实商品、可信保存上下文、素材、设计、导出、操作核实、后台管理与记录）的路径与必需约束以 D1“接口与错误边界”为准，随对应切片落地并在本页或对应正文登记；接口变更在交付说明里标注是否向后兼容。
+
+### T04 控制操作技术检查
+
+仅限单一合成主体的本机测试实例：NODE_ENV=test、ENABLE_TECHNICAL_CHECKS=1、回环地址的 customizer_test 库及预先建立的 CONTROL_CHECK_DIR 缺一不可，接口默认 404。真实账号、管理授权和业务操作查询尚未接入。业务工程运行 `npm run test:integration -- control-records` 和 `npm run test:e2e -- operation-status` 可用临时目录及隔离库复验。
+
+- POST /api/v1/technical/control-records：只接收 operationId、targetId（小写 UUID）、action（grant 或 revoke）和 expectedVersion（0 至 2147483646 的整数）。同号同内容可由测试程序显式续办，同号异参返回 409 conflict。
+- GET /api/v1/technical/control-records/:id：仅查询原操作号，绝不补写。未找到返回 404 not_found。两接口参数错误为 400 invalid_request，服务异常为 500 internal_error。超时或响应不可信时保留操作号，禁止自动重放。
+- 200 信封 data 为 { operationId, status }。pending 表示正在处理，failed 表示版本不符或目标已有待办，unknown 表示尚不能核实，succeeded 要求数据库已完成且两份外部记录均匹配。技术页 /technical/operation-status 只创建新的模拟授权或按号读取，历史成功回执不代表当前权限。
+
+### 商品与设计绑定（D6 本机复验）
+
+以下路径以 /api/v1 为前缀。当前 T03 合成接口与 M2 练习入口只用于原场景，不能签发用于保存的上下文。v1 基线见 [平台方案](../01-架构设计/02-商品设计平台方案.md#d6-商品与设计绑定)。
+
+| 方法与路径 | 服务端约束 |
+| --- | --- |
+| GET /catalog-mode、GET /product-images/{name} | 查询目录开关；按内容摘要和扩展名读取商品展示图，与客户原件分开 |
+| GET /products、GET /products/{id} | 目录和详情均从平台已上架版本投影选品字段。支持名称搜索和原商品号直达，不随身份模拟开关切换数据源 |
+| POST /editing-contexts | 只接收 productId 和 variantId。校验归属、状态和映射，绑定款式、规格、模板及上限版本。没有合法规格或映射时拒绝，不创建已保存设计 |
+| POST /design-assets/{local}、GET /design-assets/{local} | 本人上传私有原件，上传不计为保存。相同编号、相同摘要重传会核验并修复原件、刷新暂存时间；摘要不同拒绝。仅已关联的原件可按归属读取 |
+| GET /design-operations/{operation} | 写入结果不明时按本人操作号查询。仅查询返回 404 时提示用户手动重试原快照，沿用同一操作号；查询失败则保留操作号继续核对 |
+| POST /designs、PUT /designs/{id} | 首次保存从有效上下文取得商品组合；覆盖时校验归属和预期修订，禁止替换组合。写入事务中复核上架状态，成功返回设计编号与修订 |
+| GET /designs、GET /designs/{id} | 仅本人可读，按固定版本取商品、规格、展示图与最后保存的内容，资源缺失不回退到新版。列表、详情、素材及操作回执逐次校验归属，私有响应禁止缓存 |
+
+写入设计返回 404 表示保存所需资源不可用。解除旧快照绑定，用户下次点击保存时按当前画布重新上传图片并使用新操作号。写入返回 410 时保留原画布并转为只读。用户可点“检查上架状态”，通过 `GET /products/{id}` 确认重新上架后继续编辑，保留原上下文和版本，提交时仍在事务内复核。
+
+目录模式下，API 启动时和每小时回收超过 24 小时的未引用暂存原件。清理与上传、保存使用同一账号锁，取得锁后复核时效和全部修订引用，不依赖用户再次上传。
+
+### D8 商品与账号接口
+
+**T7 已在本机实现，真实商城未联调。** 使用 `tools/import-catalog.cjs --offline` 读取 `fixtures/mock/mall/tmart/offline.json` 中的 `catalog`、按商品号索引的 `details` 和指向已核验快照文件的 `images` 映射。已有开发目录需要显式 `--refresh` 才会重新导入。商品级练习模板按本批次 `--product-template=编号` 配置，刷新时需再次指定。导入仅处理明确提供的条目；图片 404 映射为空，商品详情 404 且标记 not_found 时下架，503 或未登记的资源引用使本批失败。在线退避重试待真实联调。
+
+ 依据项目方提供的 TMart API v1.0 §3–5、v1.1 §1–4 与 §7（2026-12-16 核对）。[模板绑定与兼容规则](../01-架构设计/02-商品设计平台方案.md#d8-商品与账号契约)适用于 v2；v1 和 M2 保持原规格要求。
+
+商品、编辑上下文及受影响的设计接口使用 /api/v2 前缀，沿用平台信封、分页、幂等与归属校验。上游整数 ID 无损转为规范十进制字符串，精度丢失则拒绝。主商品及规格各自保留 sku，空串归 null，均不作为键。
+
+- GET /products、GET /products/{id}：匿名读取上架版本，支持名称、编号与分类筛选。P01 的 `categories[].id/name` 支持分类筛选，商品保留 `categoryId`（可空）、`category`、`brand`、`summary`，P02 补 `description` 与主商品 `sku`。无分类仍可在全部商品中找到，缺描述隐藏对应区域，详情以文本展示。仅目录提供的 `featured` 不因详情缺字段而清空。
+- `POST /api/v2/editing-contexts` 仅收 `productId` 与必须显式提交的 `variantId`（字符串或 null），如 `{"productId":"6","variantId":null}`。缺键、伪造规格、跨款或有规格传 null 返回 400；模板不可用 409，下架 410。响应含 `contextId`、商品、`variantId`、`context`。目录返回商品及各规格的 `designable`，服务端仍复核，售罄和空价格不单独限制设计。
+- POST /designs、PUT /designs/{id}：首次保存按有效上下文固定组合，覆盖校验预期修订与原绑定，写入时复核归属及上架状态。
+- GET /designs、GET /designs/{id}：仅本人、禁止缓存。按保存版本投影商品、可空 variantId、展示图与修订；缺旧资源不补用新版。
+
+| 来源字段 | 平台契约与展示 |
+| --- | --- |
+| `variants[].name / color / optionType / accessory / sku` | 保留结构化属性，未设置维度归 null；`label` 仅展示，优先名称，其次有效维度，重名用编号区分。旧快照 `size / model` 分别保留，不推断商城规格含义 |
+| `originalPrice / salePrice`、变体 `price` | 人民币十进制字符串或 null；快照商品 `price` 对应 `salePrice`。选中变体后显示其价格，空价显示“价格待定”，不代填主价或零；真实零价与空价分开 |
+| 商品、变体 `stock` | 分开保留非负整数；快照缺失为未知，不汇总猜测。当前层库存为 0 才显示售罄，未知不显示可购承诺 |
+| `imageUrl`、快照 `image` | 相对地址按批准的商城服务地址解析，转换为平台可用图片引用。变体无图回退主图，再缺用占位图；不持久化临时签名地址。商品展示图不自动用作画布或生产底图 |
+
+商品 404 从新建设计入口移除，图片 404 回退。上游 503 保留上次完整版本、退避重试，未取全不覆盖已发布数据。明确为空的图片与已登记文件损坏分开处理，后者沿用导入失败回滚。无真实接入条件时只用本机样例验证适配。
+
+**v1 兼容边界。** 旧版无法表示的商品或设计（如空价格、商品级设计）返回 HTTP 409，`error.code` 为 `conflict`，`error.details.reason` 为 `client_upgrade_required`，提示“请升级客户端后再打开商品或设计”。不返回不兼容数据，禁止缓存。客户端应优先识别该原因，不应提示重试或缺少模板。普通模板冲突不带此标记。
+
+**本人会话。** 沿用 D5 身份核验，服务端将 `user.id` 映射为 `externalUserId`，用户名称优先有效 `displayName`，其次 `username`，疑似私人联系方式用安全称呼替代。本人会话保留 `id/name`，可增加 `membership: { label, active, expiresOn } | null`。仅展示商城声明的会籍状态、等级名称和可选北京时间到期日期；`active` 以商城为准，`tier` 不推算权益。空会籍隐藏，失效不展示有效标记，切换账号或退出时清除旧资料。不复制邮箱、会员编号、完整用户报文到设计或浏览器；本人响应禁缓存。会籍不授予管理权限，不改变保存份数、导出资格或价格。未获商城权益规则与价格接口前不计算折扣。真实联调仍受 T05-B 限制。
+
+### D10 本机商城认证（本机复验通过）
+
+依据 TMart API v1.1 与配套 OpenAPI A01–A03。平台 POST /api/v1/session 只接收 identifier（用户名、邮箱、已验证大陆手机号，最长 180）和 password（最长 512），GET、DELETE 和同源、取消约束沿用 M2。开发/测试显式开启后，只由平台服务端请求回环商城 /api/mobile/v1/refone 下的 POST /sessions（token、expiresIn 秒、user）、GET /me（user）与 POST /logout（ok: true）。后两者使用 Bearer。校验两次整数 user.id 一致后才建立平台会话。旧练习账号按固定编号映射，来源隔离。商城错误为 error.code、error.message，429 等待 15 分钟；平台仅返回安全信封，凭据不下发。正式联调仍受 D5 限制。
+
+### 本机商城模拟契约（M2）
+
+以下约定仅在显式启用的本机开发、测试实例适用。默认关闭，仍按 T05-A 返回 unavailable。
+
+| 路径（相对 /api/v1） | 行为 |
+| --- | --- |
+| GET /session | guest、expired 或 authenticated；已登录附模拟 id、name 和可选安全会籍 membership。响应 no-store |
+| POST /session、DELETE /session | 同源且带 X-Mall-Action: same-origin；提交虚构 identifier、password 或退出。页面为登录生成随机 X-Mall-Attempt；取消时 DELETE 携带同一标识，仅撤销匹配的当前会话。普通退出不携带该标识。HttpOnly、SameSite=Strict，换号更新会话。失败 401，模拟超时 504 |
+| GET /mall/products、GET /mall/products/:id | 匿名。目录按 q 搜索名称，纯数字精确匹配商品 ID。快照返回 id、name、image、price、summary、variants；规格含 id、label、price、soldOut 和可选 image。空数组只展示，售罄仍可练习。合成回归样品仅编号直达，沿用示意图和规格标签 |
+| GET /mall/images/:name | 匿名，仅返回快照登记的 PNG 或 WebP 文件流。未知名称 404，不重试。关闭模拟后不注册 |
+| POST /mall/editing-contexts | 仅接受 productId、variantId；无公开规格或归属不符返回 400；校验归属和上架状态后返回 product、variantId、context。模拟期间原模板直达接口不可绕过此检查 |
+
+商品不存在 404、下架 410、无映射样品 409、查询超时 504、非法规格 400。模拟异常按 HTTP 状态区分，不作为真实商城接口承诺。
+
+### T07 本机设计管理契约（实施中）
+
+设计列表和详情 v2 增加设计名 designName，未命名时以商品名展示。以预期修订保存，改名与内容在同一事务中写入。冲突 409 必须保留本地内容，明确放弃后重开，或在新上下文另存。复制、另存均由本人发起，继承原商品版本和规格，首次手动保存时计入当前账号份数；满额不阻止更新。相同操作编号与相同内容重试只返回原回执。
+
+## 本机平面效果图（D9 / T8）
+
+仅限本机目录与模拟账号。沿用保存的预期账号头、同源写入校验、禁缓存和错误信封。采用异步任务，便于核实中断和重复请求。
+
+- POST /api/v1/exports：传入 {operationId, designId, revision, purpose: 'effect'}，仅接受本人的当前已保存修订。相同操作号与参数返回同一任务，参数冲突返回 409。
+- GET /api/v1/exports/{id}：与创建均返回 {jobId, revision, status, files}。状态使用术语表。仅整套成功后返回文件清单（每项含 key, name, width, height）。
+- POST /api/v1/exports/{id}/download：传入 {key}，校验当前归属、有效期和完整性后返回单张 PNG。文件键只匹配任务清单，不接受路径。过期或无权读取统一 404。
 
 ## 验收清单
 

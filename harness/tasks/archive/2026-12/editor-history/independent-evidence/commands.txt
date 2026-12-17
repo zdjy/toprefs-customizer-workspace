@@ -1,0 +1,161 @@
+[app: exits]
+npm ci --offline --no-audit --no-fund 0
+npm run check 0
+npm run test:integration -- editor-policy 0
+npm run test:e2e -- editor-guest 0
+npm run test:e2e -- design-save 0
+npm run test:e2e -- design-reopen 0
+npm run test:integration -- design-save 0
+npm run test:integration -- design-reopen 0
+npm run test:integration -- text-output 0
+npm run test:integration -- design-tmart 0
+npm run test:integration -- product-context 0
+npm run test:integration -- session-isolation 0
+npm run test:e2e -- text-output 0
+npm run test:e2e -- mall-login 0
+npm run test:e2e -- design-tmart 0
+npm run test:e2e -- product-context 0
+
+
+[check.log]
+静态规则检查通过（303 个文件）
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+ Test Files  6 passed (6)
+      Tests  18 passed (18)
+
+[e2e-design-reopen.log]
+  1 passed (11.1s)
+场景 e2e/design-reopen 通过
+
+[e2e-design-save.log]
+  7 passed (21.3s)
+场景 e2e/design-save 通过
+
+[e2e-design-tmart.log]
+  3 passed (12.4s)
+场景 e2e/design-tmart 通过
+
+[e2e-editor-guest.log]
+  32 passed (1.2m)
+场景 e2e/editor-guest 通过
+
+[e2e-mall-login.log]
+  3 passed (29.3s)
+场景 e2e/mall-login 通过
+
+[e2e-product-context.log]
+  1 passed (10.2s)
+场景 e2e/product-context 通过
+
+[e2e-text-output.log]
+  6 passed (13.9s)
+场景 e2e/text-output 通过
+
+[integration-design-reopen.log]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+场景 integration/design-reopen 通过
+
+[integration-design-save.log]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+场景 integration/design-save 通过
+
+[integration-design-tmart.log]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+场景 integration/design-tmart 通过
+
+[integration-editor-policy.log]
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+场景 integration/editor-policy 通过
+
+[integration-product-context.log]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+场景 integration/product-context 通过
+
+[integration-session-isolation.log]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+场景 integration/session-isolation 通过
+
+[integration-text-output.log]
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+场景 integration/text-output 通过
+
+[ws: exits in execution order; initial missing manifest, then rerun with original manifest]
+npm ci --offline --no-audit --no-fund 0
+npm run check 1
+npm run check:harness 1
+npm run check:engine 1
+npm run check:media 1
+npm run build 1
+npm run check:harness 0
+npm run check:engine 0
+npm run check:media 1
+npm run test:harness 1
+npm run build 0
+npm run test:harness 1
+
+
+[ws-check]
+模板结构检查通过，共 1 个代码引用。
+fatal: unable to access 'https://gitee.com/panda-ai/ai-workspace-v2.git/': The requested URL returned error: 403
+
+[check:media]
+Media dimensions are stale; run npm run media:manifest
+
+[test:harness with original manifest]
+not ok 7 - isCliEntrypoint resolves symlinked paths reliably
+not ok 45 - clean space passes check; project layers and local .claude/skills link never drift
+not ok 48 - pull updates template files, records version, keeps project layers
+not ok 50 - pull never deletes project files removed by template
+not ok 55 - project-owned skills (.agents/skills/<custom>) and tools/ never drift or block pull, while new template skills sync cleanly
+not ok 56 - pull stops before writing when a newly added template skill collides with an existing project skill
+not ok 57 - pull stops when project skill dir has extra files under a newly added template skill name, and succeeds when content is identical
+not ok 59 - CLI rejects unknown flags, missing flag values, and positional args before touching disk
+not ok 65 - symlinked src, content, and nested parent directories cannot redirect reads or writes
+not ok 66 - Markdown symlinks, hardlinks, and directory targets are rejected without altering their targets
+not ok 73 - symlinked public or media directories cannot redirect asset writes
+not ok 74 - existing linked media is never overwritten or removed on failure
+not ok 78 - createFolder refuses a symlinked parent and concurrent duplicate creation
+not ok 92 - navigation symlinks, hardlinks, and directory targets cannot be read or replaced
+not ok 93 - navigation parent symlinks cannot redirect metadata reads or writes
+not ok 99 - symbolic links, hard links and linked recovery directories never remove outside files
+not ok 109 - deployment configuration is private, conflict checked and never overwrites another writer
+not ok 110 - deployment refuses local configuration links and revoked writes
+not ok 121 - remote scripts preserve unrelated directories and atomically switch and recover managed links
+not ok 126 - authorized save creates only the fixed file, preserves raw text and detects external edits
+not ok 130 - reject symlinked directories, file symlinks, hardlinks and non-file targets
+not ok 140 - workspace pipeline isolates scopes, rejects stale or unsafe input, and runs a credential-free local demo
+not ok 141 - pipeline runs the real Shell stages on one selected target; verifies Git, filters logs and stops on failure or lost receipt
+not ok 142 - saving settings via local service syncs Claude, Codex and VS Code cross-repo files
+not ok 143 - GET settings returns exampleRaw fallback and PUT syncShared sanitizes personal paths into projects.example.json and AGENTS.md
+not ok 146 - relative and home paths resolve independently of command cwd
+not ok 150 - canonical paths prevent symlink escape and duplicate references
+not ok 158 - cloneProjects merges new example projects by id, clones missing repos and skips existing dirs
+not ok 160 - cloneProjects supports --projects filter and syncs .claude/settings.local.json preserving existing keys
+not ok 168 - startCommand inspects child repos read-only: clean, missing, dirty/branch-mismatch/stale and --fetch
+not ok 172 - discoverPersonalSkills audits personal skills vs workspace and installed symlinks
+not ok 186 - task:archive moves completed and --partial tasks into archive/YYYY-MM, guards unsafe paths, and clears task:start noise
+not ok 194 - isolateProjects prefers remote mainline (origin/<defaultBranch>) and supports --base override
+# tests 197
+# pass 163
+# fail 33
+# cancelled 0
+# skipped 1
+# todo 0
+
+[workspace:check exit 0]
+本地项目配置检查通过，共 1 个代码引用。
+
+[check:content exit 0]
+已验证 33 篇文档：唯一链接、品牌与媒体资源、导航配置、内部锚点及安全渲染。
+已验证 33 篇文档的知识目录；当前权威唯一、元数据与替代关系有效。

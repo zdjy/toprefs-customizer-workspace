@@ -1,0 +1,1004 @@
+{
+  "name": "keys-1280",
+  "chrome": "158.0.8127.109",
+  "events": [
+    {
+      "step": "undo",
+      "a": [
+        "A1",
+        "8",
+        "5",
+        "5"
+      ],
+      "h": "728x654:6b6d5e699698a9450aa641da5bda5e8f9f7da762cd0b37d8190c0e5b5d1231ce",
+      "n": 3,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「A1」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+        "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n可重做"
+      ],
+      "now": "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              339,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "撤销",
+        "focusVisible": true,
+        "dialog": [
+          264,
+          334,
+          384,
+          430
+        ],
+        "list": [
+          265,
+          388,
+          382,
+          314
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          534,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "redo",
+      "a": [
+        "A1",
+        "8",
+        "10",
+        "5"
+      ],
+      "h": "728x654:e5b62f486c3f4daa3f08290931d252eed2687cb55a832f11d11838af56d3088f",
+      "n": 4,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「A1」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前"
+      ],
+      "now": "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              339,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": true
+          }
+        ],
+        "focus": "1\n添加文字「鼎裁 ",
+        "focusVisible": true,
+        "dialog": [
+          264,
+          334,
+          384,
+          430
+        ],
+        "list": [
+          265,
+          388,
+          382,
+          314
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          614,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "disabled",
+      "tag": "DIV",
+      "title": "",
+      "label": "操作步骤",
+      "inside": true,
+      "visible": true,
+      "outline": "rgb(164, 0, 11) solid 2px",
+      "box": [
+        265,
+        388,
+        382,
+        314
+      ]
+    },
+    {
+      "step": "shortcut",
+      "tag": "DIV",
+      "title": "",
+      "label": "操作步骤",
+      "inside": true,
+      "visible": true,
+      "outline": "rgb(164, 0, 11) solid 2px",
+      "box": [
+        265,
+        388,
+        382,
+        314
+      ]
+    },
+    {
+      "step": "ctrlz",
+      "a": [
+        "A1",
+        "8",
+        "5",
+        "5"
+      ],
+      "h": "728x654:6b6d5e699698a9450aa641da5bda5e8f9f7da762cd0b37d8190c0e5b5d1231ce",
+      "n": 3,
+      "all": [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「A1」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n已应用",
+        "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+        "4\n修改文字位置「A1」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n可重做"
+      ],
+      "now": "3\n修改文字大小「A1」\n6 → 8 mm\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前",
+      "ui": {
+        "vw": 1280,
+        "vh": 844,
+        "overflow": 0,
+        "buttons": [
+          {
+            "title": "撤销（Ctrl+Z）",
+            "label": "撤销",
+            "box": [
+              264,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做（Ctrl+Y）",
+            "label": "重做",
+            "box": [
+              340,
+              792,
+              72,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "操作记录",
+            "label": "操作记录",
+            "box": [
+              416,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "缩小视口",
+            "label": "缩小视口",
+            "box": [
+              720,
+              792,
+              44,
+              44
+            ],
+            "disabled": true
+          },
+          {
+            "title": "放大视口",
+            "label": "放大视口",
+            "box": [
+              812,
+              792,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "适应区域",
+            "label": "适应区域",
+            "box": [
+              860,
+              792,
+              100,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "关闭操作记录",
+            "label": "关闭操作记录",
+            "box": [
+              595,
+              339,
+              44,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "撤销",
+            "label": null,
+            "box": [
+              273,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          },
+          {
+            "title": "重做",
+            "label": null,
+            "box": [
+              460,
+              711,
+              179,
+              44
+            ],
+            "disabled": false
+          }
+        ],
+        "focus": "1\n添加文字「鼎裁 ",
+        "focusVisible": true,
+        "dialog": [
+          264,
+          334,
+          384,
+          430
+        ],
+        "list": [
+          265,
+          388,
+          382,
+          314
+        ],
+        "scroll": 0,
+        "overflowList": 0,
+        "current": [
+          273,
+          534,
+          366,
+          80
+        ]
+      }
+    },
+    {
+      "step": "contrast",
+      "styles": [
+        {
+          "text": "操作记录",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        },
+        {
+          "text": "已应用 3 / 4 步",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "1",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "添加文字「鼎裁 08」",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        },
+        {
+          "text": "正面 · 矩形区域 · 对象 1 · 第 1 层",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "已应用",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "2",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "修改文字",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        },
+        {
+          "text": "「鼎裁 08」 → 「A1」",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        },
+        {
+          "text": "正面 · 矩形区域 · 对象 1 · 第 1 层",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "已应用",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "3",
+          "current": true,
+          "size": "12px",
+          "fg": [
+            61,
+            63,
+            66
+          ],
+          "bg": [
+            242,
+            242,
+            242
+          ],
+          "ratio": 9.435408724284837
+        },
+        {
+          "text": "修改文字大小「A1」",
+          "current": true,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            242,
+            242,
+            242
+          ],
+          "ratio": 16.014224597151873
+        },
+        {
+          "text": "6 → 8 mm",
+          "current": true,
+          "size": "12px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            242,
+            242,
+            242
+          ],
+          "ratio": 16.014224597151873
+        },
+        {
+          "text": "正面 · 矩形区域 · 对象 1 · 第 1 层",
+          "current": true,
+          "size": "12px",
+          "fg": [
+            61,
+            63,
+            66
+          ],
+          "bg": [
+            242,
+            242,
+            242
+          ],
+          "ratio": 9.435408724284837
+        },
+        {
+          "text": "当前",
+          "current": true,
+          "size": "12px",
+          "fg": [
+            199,
+            0,
+            11
+          ],
+          "bg": [
+            242,
+            242,
+            242
+          ],
+          "ratio": 5.463754196816235
+        },
+        {
+          "text": "4",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "修改文字位置「A1」",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "(5, 5) → (10, 5) mm",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "正面 · 矩形区域 · 对象 1 · 第 1 层",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "可重做",
+          "current": false,
+          "size": "12px",
+          "fg": [
+            111,
+            111,
+            111
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.024865064757633
+        },
+        {
+          "text": "撤销",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        },
+        {
+          "text": "重做",
+          "current": false,
+          "size": "14px",
+          "fg": [
+            23,
+            23,
+            23
+          ],
+          "bg": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 17.9278402530276
+        }
+      ],
+      "border": "rgb(143, 143, 143)",
+      "borderRatio": 3.2339802043350576
+    },
+    {
+      "step": "first-selected",
+      "first": "728x654:39b19960e7f29f0b5e7d6378538a32fc26a74d4acea824addf2d1a9efc559d4f"
+    },
+    {
+      "step": "earliest-Control+y",
+      "tag": "DIV",
+      "title": "",
+      "label": "操作步骤",
+      "inside": true,
+      "visible": true,
+      "outline": "rgb(164, 0, 11) solid 2px",
+      "box": [
+        265,
+        344,
+        382,
+        358
+      ]
+    },
+    {
+      "step": "Control+y",
+      "n": 1,
+      "zero": "728x654:ce944ccf49c3d5f7f46b0431e7f8a149661f262e4f5aa41fa1098d005a45f6c8",
+      "hash": "728x654:39b19960e7f29f0b5e7d6378538a32fc26a74d4acea824addf2d1a9efc559d4f",
+      "properties": false,
+      "text": "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前"
+    },
+    {
+      "step": "earliest-Control+Shift+z",
+      "tag": "DIV",
+      "title": "",
+      "label": "操作步骤",
+      "inside": true,
+      "visible": true,
+      "outline": "rgb(164, 0, 11) solid 2px",
+      "box": [
+        265,
+        344,
+        382,
+        358
+      ]
+    },
+    {
+      "step": "Control+Shift+z",
+      "n": 1,
+      "zero": "728x654:ce944ccf49c3d5f7f46b0431e7f8a149661f262e4f5aa41fa1098d005a45f6c8",
+      "hash": "728x654:39b19960e7f29f0b5e7d6378538a32fc26a74d4acea824addf2d1a9efc559d4f",
+      "properties": false,
+      "text": "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 对象 1 · 第 1 层\n当前"
+    },
+    {
+      "step": "exit",
+      "tag": "BUTTON",
+      "title": "操作记录",
+      "label": "操作记录",
+      "inside": false,
+      "visible": true,
+      "outline": "rgb(24, 23, 23) solid 2px",
+      "box": [
+        416,
+        792,
+        100,
+        44
+      ]
+    },
+    {
+      "step": "undo",
+      "tag": "BUTTON",
+      "title": "撤销（Ctrl+Z）",
+      "label": "撤销",
+      "inside": false,
+      "visible": true,
+      "outline": "rgb(23, 23, 23) solid 2px",
+      "box": [
+        264,
+        792,
+        72,
+        44
+      ]
+    },
+    {
+      "step": "icon",
+      "test": "undo",
+      "ax": "- button \"撤销\"",
+      "box": {
+        "x": 264,
+        "y": 792,
+        "width": 72,
+        "height": 44
+      },
+      "title": "撤销（Ctrl+Z）",
+      "label": "撤销"
+    },
+    {
+      "step": "redo",
+      "tag": "BUTTON",
+      "title": "重做（Ctrl+Y）",
+      "label": "重做",
+      "inside": false,
+      "visible": true,
+      "outline": "rgb(23, 23, 23) solid 2px",
+      "box": [
+        340,
+        792,
+        72,
+        44
+      ]
+    },
+    {
+      "step": "icon",
+      "test": "redo",
+      "ax": "- button \"重做\"",
+      "box": {
+        "x": 340,
+        "y": 792,
+        "width": 72,
+        "height": 44
+      },
+      "title": "重做（Ctrl+Y）",
+      "label": "重做"
+    },
+    {
+      "step": "history-trigger",
+      "tag": "BUTTON",
+      "title": "操作记录",
+      "label": "操作记录",
+      "inside": false,
+      "visible": true,
+      "outline": "rgb(58, 17, 20) solid 2px",
+      "box": [
+        416,
+        792,
+        100,
+        44
+      ]
+    },
+    {
+      "step": "icon",
+      "test": "history-trigger",
+      "ax": "- button \"操作记录\"",
+      "box": {
+        "x": 416,
+        "y": 792,
+        "width": 100,
+        "height": 44
+      },
+      "title": "操作记录",
+      "label": "操作记录"
+    },
+    {
+      "step": "download",
+      "n": 3,
+      "redo": true
+    }
+  ],
+  "result": "PASS"
+}

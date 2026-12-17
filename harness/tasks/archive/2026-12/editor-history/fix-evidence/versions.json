@@ -1,0 +1,27 @@
+[
+  {
+    "file": "apps/web/src/stores/editor.ts",
+    "before": "7a2bf57f7f62e6fd1316e1dfa045d132816de471b13e890d1f52225a24bdaa2d",
+    "after": "e22b1a92c50e6b26f82d07cf9e2dcf044d84dcd72bf8be82422b7150f2bfc7d2"
+  },
+  {
+    "file": "apps/web/src/views/editor/components/HistoryPanel.vue",
+    "before": "7134b8dd470b0629d4e602ca9dd6f2d090826e3063d2eed14c697c405db23c65",
+    "after": "c43ca9ac0455188e1021049f0b5cef64cce3ac9bfef3ec6b98b6df01f2f4dac8"
+  },
+  {
+    "file": "apps/web/src/views/editor/history-label.ts",
+    "before": "231d704463fc136460d6d284c71b2bbd3119eaf5d7bc8c01274b4bf01bd2ae64",
+    "after": "b9e06294f7825aa1441a02acf6f00cf234148d18f4c98199158a81e5bac62581"
+  },
+  {
+    "file": "tests/e2e/design-save.spec.ts",
+    "before": "70b03ca52710db0a476d62e1d38b2e6a663f1bae4352fb797609717165aa2d34",
+    "after": "87fd0160d96088dde58337da1cd35772477b2d23fb6839414d13dac449a1d0dd"
+  },
+  {
+    "file": "tests/e2e/editor-guest.spec.ts",
+    "before": "718af7e11204dfb0447573dc7d8c1737d998e519e8edee858293a5d80fa0dcc5",
+    "after": "f5b4b1bfc2d76bd035447fad193edd601f98b20cdaacaf0c54ec5768ae64079b"
+  }
+]

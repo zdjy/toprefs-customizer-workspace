@@ -1,0 +1,271 @@
+{
+  "chrome": "158.0.8127.109",
+  "viewport": [
+    390,
+    844
+  ],
+  "events": [
+    [
+      "empty",
+      "操作记录\n已应用 0 / 0 步\n\n暂无操作记录\n\n撤销\n重做"
+    ],
+    [
+      "baseline",
+      {
+        "canvas": "ac8d73951dcdd957",
+        "count": "4 / 50 步",
+        "fields": {
+          "text": "队员",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "composing",
+      "4 / 50 步"
+    ],
+    [
+      "text",
+      {
+        "canvas": "45a597b0ac5a3cf0",
+        "count": "5 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "size",
+      {
+        "canvas": "60045ef823c87dca",
+        "count": "6 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "position",
+      {
+        "canvas": "cd860ae3f9a4e5a5",
+        "count": "7 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "16",
+          "yMm": "14",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "rows",
+      [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「队员」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "3\n修改文字位置「队员」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "4\n修改文字位置「队员」\n(10, 5) → (10, 12) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "5\n修改文字\n「队员」 → 「队长」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "6\n修改文字大小「队长」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "7\n修改文字位置「队长」\n(10, 12) → (16, 14) mm\n正面 · 矩形区域 · 第 1 层\n当前"
+      ]
+    ],
+    [
+      "undo",
+      {
+        "canvas": "60045ef823c87dca",
+        "count": "6 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [
+          "6\n修改文字大小「队长」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n当前"
+        ],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "rowClick",
+      {
+        "canvas": "60045ef823c87dca",
+        "count": "6 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [
+          "6\n修改文字大小「队长」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n当前"
+        ],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "redo",
+      {
+        "canvas": "cd860ae3f9a4e5a5",
+        "count": "7 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "16",
+          "yMm": "14",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [
+          "7\n修改文字位置「队长」\n(10, 12) → (16, 14) mm\n正面 · 矩形区域 · 第 1 层\n当前"
+        ],
+        "undo": true,
+        "redo": false
+      }
+    ],
+    [
+      "undo2",
+      {
+        "canvas": "45a597b0ac5a3cf0",
+        "count": "5 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "6",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [
+          "5\n修改文字\n「队员」 → 「队长」\n正面 · 矩形区域 · 第 1 层\n当前"
+        ],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "focus",
+      "history-trigger"
+    ],
+    [
+      "invalid",
+      [
+        false,
+        [
+          "字号应在 0.5 至 40 mm 之间。"
+        ],
+        "0",
+        "6 / 50 步"
+      ]
+    ],
+    [
+      "cancel",
+      {
+        "canvas": "60045ef823c87dca",
+        "count": "6 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "same",
+      {
+        "canvas": "60045ef823c87dca",
+        "count": "6 / 50 步",
+        "fields": {
+          "text": "队长",
+          "fontSizeMm": "8",
+          "color": "#171717",
+          "xMm": "10",
+          "yMm": "12",
+          "rotationDeg": "0",
+          "opacity": "1"
+        },
+        "current": [],
+        "undo": true,
+        "redo": true
+      }
+    ],
+    [
+      "branch",
+      [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「队员」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "3\n修改文字位置「队员」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "4\n修改文字位置「队员」\n(10, 5) → (10, 12) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "5\n修改文字\n「队员」 → 「队长」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "6\n修改文字大小「队长」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "7\n修改文字颜色「队长」\n#171717 → #227766\n正面 · 矩形区域 · 第 1 层\n当前"
+      ]
+    ],
+    [
+      "readonly",
+      0
+    ],
+    [
+      "afterPreview",
+      [
+        "1\n添加文字「鼎裁 08」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "2\n修改文字\n「鼎裁 08」 → 「队员」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "3\n修改文字位置「队员」\n(5, 5) → (10, 5) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "4\n修改文字位置「队员」\n(10, 5) → (10, 12) mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "5\n修改文字\n「队员」 → 「队长」\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "6\n修改文字大小「队长」\n6 → 8 mm\n正面 · 矩形区域 · 第 1 层\n已应用",
+        "7\n修改文字颜色「队长」\n#171717 → #227766\n正面 · 矩形区域 · 第 1 层\n当前"
+      ]
+    ]
+  ],
+  "end": "completed"
+}

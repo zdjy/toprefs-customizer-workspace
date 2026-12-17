@@ -1,0 +1,243 @@
+{
+  "baseline": 306,
+  "deltaHashes": {
+    "apps/api/drizzle/migrations/0004_big_dagger.sql": "802e8baec47b2463470b91e6c6780294729751f2b9ae31a8602b301f64d460b3",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json": "d344e1429953f20b442fbf1567b3c173e574730b251b07a3a2bd8f8bc0017e11",
+    "apps/api/drizzle/migrations/meta/_journal.json": "ef70873c639f745d0444a9647a734515624842f905195a007eb669db4ba54a57",
+    "apps/api/src/app.module.ts": "4c1ee3e8fd6d247e95e71e4eed0e522cd768f6632d18703590e9a346fac6af45",
+    "apps/api/src/database/schema.ts": "510efca2e2480c1f0be4054c925a9256f244b1631f5b8a404a400470c25e9985",
+    "apps/api/src/effects/controller.ts": "4596be6c4838839d17202aa8359b17d16faac5cec620c861b1fdd95be528d453",
+    "apps/api/src/effects/service.ts": "4397d856c5f3bd47add7fd22646a781b085e9f24d0b5615c40c2cb826eef2b5a",
+    "apps/api/src/effects/table.ts": "244772491d6f36ce09da67b7fab4d74d0062ac7676a4c3cc206b5e28a571e891",
+    "apps/api/test/integration/effect-export.integration.test.ts": "0edcf7550d696a2dd090beeed23b374162d27558cde30f23face9c54d494f80d",
+    "apps/web/src/api/client.ts": "10a584b6533fe0537069d05f23ae905ae278eb1f5a53db4d5b13145ebf8ecb19",
+    "apps/web/src/api/effects/index.ts": "31001ea62a10fe2a53f9a7b43dd18cda8bf5a53d67716e6e3f0f7d0455a4e67d",
+    "apps/web/src/stores/editor.ts": "77635bf944bedf7503b5b168f6cf543086ccd3c9eb08d49506801d0e437d4f37",
+    "apps/web/src/views/editor/EditorView.vue": "1a82eefc639138d94ecee284c339407daa7d8518c91df1e4f092217b86f5e57b",
+    "apps/web/src/views/editor/components/EffectDialog.vue": "92d89abbc1a498d475f38806e8563ddb299c727efd0322caba3f911d2afee6e7",
+    "apps/worker/src/effect.ts": "f6e480d98e6f433dd21ee95d8d3f2fa1a63bab14ca59fa3a81b6ce503e4c3e38",
+    "packages/contracts/src/index.ts": "9cb51d2ca92775b551acc07a208e0cf51ea7575dfd6f025376fc8187c0f1b8ab",
+    "tests/e2e/design-tmart.spec.ts": "0e035d8b6405d88591bba6cebf936ba7b8cb96ad7d23fc65f424389664cb426a",
+    "tests/e2e/effect-export.spec.ts": "8dbb0eee616505372a729934b654095cb2e7531b0359cf80d1b14d3eeee35089",
+    "tools/scenario.mjs": "5ae9cb2089dddafd61a7a940550948c8b7b06e72742b9fbd10699da619395224"
+  },
+  "snapshot": "4b755720448269782531b99ceee62c3ff0c96a37a8463c57417348fd0d5c3170",
+  "ports": {
+    "API_PORT": 27351,
+    "WEB_PORT": 27352,
+    "API_DEGRADED_PORT": 27353,
+    "WEB_DEGRADED_PORT": 27354,
+    "TEST_DB_PORT": 27355,
+    "CLOSED_DB_PORT": 27356,
+    "DB_PORT": 27357
+  },
+  "project": "toprefs-customizer-t8r3-090adb8193",
+  "files": 316,
+  "delta": [
+    "apps/api/drizzle/migrations/0004_big_dagger.sql",
+    "apps/api/drizzle/migrations/meta/0004_snapshot.json",
+    "apps/api/drizzle/migrations/meta/_journal.json",
+    "apps/api/src/app.module.ts",
+    "apps/api/src/database/schema.ts",
+    "apps/api/src/effects/controller.ts",
+    "apps/api/src/effects/service.ts",
+    "apps/api/src/effects/table.ts",
+    "apps/api/test/integration/effect-export.integration.test.ts",
+    "apps/web/src/api/client.ts",
+    "apps/web/src/api/effects/index.ts",
+    "apps/web/src/stores/editor.ts",
+    "apps/web/src/views/editor/EditorView.vue",
+    "apps/web/src/views/editor/components/EffectDialog.vue",
+    "apps/worker/src/effect.ts",
+    "packages/contracts/src/index.ts",
+    "tests/e2e/design-tmart.spec.ts",
+    "tests/e2e/effect-export.spec.ts",
+    "tools/scenario.mjs"
+  ],
+  "lock": "a70df1fac82adbfc46340bbc0394f0af9c075bcce6c4e6ed8a529122ac10d54e",
+  "node": "v22.23.3",
+  "commands": [
+    {
+      "command": "npm run check",
+      "exit": 0,
+      "totals": [
+        "# pass 2",
+        "# fail 0",
+        "6 passed",
+        "18 passed"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- effect-export",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/effect-export 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- effect-export",
+      "exit": 0,
+      "totals": [
+        "4 passed",
+        "场景 e2e/effect-export 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-save",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-save 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-save",
+      "exit": 0,
+      "totals": [
+        "7 passed",
+        "场景 e2e/design-save 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-reopen",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-reopen 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-reopen",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "场景 e2e/design-reopen 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- design-tmart",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/design-tmart 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- design-tmart",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/design-tmart 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- mall-session",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/mall-session 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- mall-session",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/mall-session 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- product-context",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/product-context 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- product-context",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "场景 e2e/product-context 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- product-catalog",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "1 passed",
+        "场景 integration/product-catalog 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- product-catalog",
+      "exit": 0,
+      "totals": [
+        "2 passed",
+        "场景 e2e/product-catalog 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- text-output",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "8 passed",
+        "场景 integration/text-output 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- text-output",
+      "exit": 0,
+      "totals": [
+        "6 passed",
+        "场景 e2e/text-output 通过"
+      ]
+    },
+    {
+      "command": "npm run test:integration -- app-health",
+      "exit": 0,
+      "totals": [
+        "1 passed",
+        "3 passed",
+        "场景 integration/app-health 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- app-health",
+      "exit": 0,
+      "totals": [
+        "4 passed",
+        "场景 e2e/app-health 通过"
+      ]
+    },
+    {
+      "command": "npm run test:e2e -- mall-login",
+      "exit": 0,
+      "totals": [
+        "3 passed",
+        "场景 e2e/mall-login 通过"
+      ]
+    }
+  ],
+  "checkedVersions": 300,
+  "subnet": "10.238.202.0/28",
+  "unchanged": true,
+  "networkRemoved": true,
+  "remaining": [
+    0,
+    0,
+    0
+  ],
+  "removed": true,
+  "exit": 0
+}

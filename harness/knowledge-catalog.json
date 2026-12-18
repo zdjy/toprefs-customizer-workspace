@@ -53,7 +53,7 @@
         ],
         "title": "API 规范",
         "topic": "接口工程规范",
-        "updated": "2026-12-16"
+        "updated": "2026-12-18"
       },
       "headings": [
         "影响摘要",
@@ -77,6 +77,7 @@
         "D10 本机商城认证（本机复验通过）",
         "本机商城模拟契约（M2）",
         "T07 本机设计管理契约（实施中）",
+        "本机制版检查与下载",
         "本机平面效果图（D9 / T8）",
         "验收清单"
       ],
@@ -92,6 +93,13 @@
           "type": "document",
           "slug": "customizer-architecture",
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
+        },
+        {
+          "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d11-%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E7%BB%83%E4%B9%A0%E5%8C%85",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d11-本机制版练习包"
         },
         {
           "href": "../01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d6-%E5%95%86%E5%93%81%E4%B8%8E%E8%AE%BE%E8%AE%A1%E7%BB%91%E5%AE%9A",
@@ -132,7 +140,7 @@
           "path": "src/content/03-技术空间/03-后端设计/02-后端规范.md"
         }
       ],
-      "content_hash": "2b46d207a97b01cc93d08b7d5d37d828fa84c486014f8721fff9550c00312405"
+      "content_hash": "6614933a46ff3cc189e8bc0f8a0a37d1abd6a7e06704747141718f9676eb5050"
     },
     {
       "slug": "backend-design-guide",
@@ -327,7 +335,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-architecture",
-        "status": "T01至T04及T05-A已复验，T05-B暂缓；D6 本机复验通过，D8 已通过本机主要流程验证",
+        "status": "T01至T04及T05-A已复验，T05-B暂缓；D6 本机复验通过，D8 已通过本机主要流程验证，D11 方案 A 本机练习包已签收",
         "tags": [
           "商品定制",
           "技术方案",
@@ -335,7 +343,7 @@
         ],
         "title": "商品设计平台方案",
         "topic": "商品设计平台架构",
-        "updated": "2026-12-16"
+        "updated": "2026-12-18"
       },
       "headings": [
         "影响摘要",
@@ -358,6 +366,7 @@
         "接口与错误边界",
         "导出、低清与资源预算",
         "固定版本与完整交付",
+        "D11 本机制版练习包",
         "性能与容量假设",
         "商品草稿、发布与上下架",
         "管理、回收站与资料生命周期",
@@ -437,6 +446,13 @@
           "heading": "接口清单与文档"
         },
         {
+          "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E6%A3%80%E6%9F%A5%E4%B8%8E%E4%B8%8B%E8%BD%BD",
+          "type": "document",
+          "slug": "api-standards",
+          "path": "src/content/03-技术空间/03-后端设计/03-API规范.md",
+          "heading": "本机制版检查与下载"
+        },
+        {
           "href": "../03-%E5%90%8E%E7%AB%AF%E8%AE%BE%E8%AE%A1/03-API%E8%A7%84%E8%8C%83.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%8E%A5%E5%8F%A3",
           "type": "document",
           "slug": "api-standards",
@@ -512,7 +528,7 @@
           "type": "external"
         }
       ],
-      "content_hash": "d952008ffeaba65d6a67a413ea4013ae727b2c1de061b55b47643bea8946d88f"
+      "content_hash": "f5603885acb3bec54e30364e94bf49d843f420300aa20ce0eef8092b194ad466"
     },
     {
       "slug": "customizer-delivery-plan",
@@ -526,7 +542,7 @@
         "lifecycle": "current",
         "owner": "鼎裁商品设计平台维护者",
         "slug": "customizer-delivery-plan",
-        "status": "T01至T04和T05-A已复验，T05-B暂缓；D6已确认，T06-A已通过本机主目录复验",
+        "status": "T08 本机效果图与 T09 本机制版练习包已签收，完整 T09 仍依赖完整 T08",
         "tags": [
           "商品定制",
           "项目管理",
@@ -534,7 +550,7 @@
         ],
         "title": "首版交付计划",
         "topic": "首版交付",
-        "updated": "2026-12-16"
+        "updated": "2026-12-18"
       },
       "headings": [
         "当前阶段",
@@ -568,6 +584,13 @@
           "slug": "customizer-architecture",
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
           "heading": "验收矩阵"
+        },
+        {
+          "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d11-%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E7%BB%83%E4%B9%A0%E5%8C%85",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d11-本机制版练习包"
         },
         {
           "href": "../../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d6-%E5%95%86%E5%93%81%E4%B8%8E%E8%AE%BE%E8%AE%A1%E7%BB%91%E5%AE%9A",
@@ -615,6 +638,13 @@
           "heading": "商品与保存"
         },
         {
+          "href": "../../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md#%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E7%BB%83%E4%B9%A0%E5%8C%85",
+          "type": "document",
+          "slug": "verification-guide",
+          "path": "src/content/05-测试空间/01-测试资料说明.md",
+          "heading": "本机制版练习包"
+        },
+        {
           "href": "../../05-%E6%B5%8B%E8%AF%95%E7%A9%BA%E9%97%B4/01-%E6%B5%8B%E8%AF%95%E8%B5%84%E6%96%99%E8%AF%B4%E6%98%8E.md#d8-%E5%95%86%E5%93%81%E4%B8%8E%E8%B4%A6%E5%8F%B7%E9%AA%8C%E6%94%B6",
           "type": "document",
           "slug": "verification-guide",
@@ -628,7 +658,7 @@
           "path": "src/content/01-产品空间/01-产品设计/02-MVP 范围.md"
         }
       ],
-      "content_hash": "776c987e12a7f000131d864f4d152d82ea84b510f3a68d85f1fd63520d703142"
+      "content_hash": "89121df02e0249db6ed6d1c5c750c080ccb8bef42486a6865e35102f40e0fb2c"
     },
     {
       "slug": "customizer-guest-editor",
@@ -709,7 +739,7 @@
         ],
         "title": "商品设计交互方案",
         "topic": "商品设计交互",
-        "updated": "2026-12-17"
+        "updated": "2026-12-18"
       },
       "headings": [
         "目标与范围",
@@ -748,6 +778,13 @@
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md"
         },
         {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d11-%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E7%BB%83%E4%B9%A0%E5%8C%85",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d11-本机制版练习包"
+        },
+        {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/05-%E6%B8%B8%E5%AE%A2%E5%B9%B3%E9%9D%A2%E7%BC%96%E8%BE%91.md",
           "type": "document",
           "slug": "customizer-guest-editor",
@@ -782,7 +819,7 @@
           "path": "src/content/02-设计空间/03-商城品牌视觉与工作台基调.md"
         }
       ],
-      "content_hash": "c8d30ad19644d0a15c64aaed71734c337733b497720baa2cc7faa25b0a72141c"
+      "content_hash": "9db5d61c1053533bc0d4256f088ddaac2114b63deffd1dc1e74291abac140776"
     },
     {
       "slug": "customizer-runtime-baseline",
@@ -1670,7 +1707,7 @@
         ],
         "title": "测试资料说明",
         "topic": "测试验收",
-        "updated": "2026-12-17"
+        "updated": "2026-12-18"
       },
       "headings": [
         "由 QA 维护的资料",
@@ -1681,6 +1718,7 @@
         "商品与保存",
         "本机商城模拟复验（M2）",
         "D8 商品与账号验收",
+        "本机制版练习包",
         "本机平面效果图（T8，V05/V06）",
         "D10 本机认证与设计归属",
         "全站反馈复验",
@@ -1712,6 +1750,13 @@
           "slug": "customizer-architecture",
           "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
           "heading": "验收矩阵"
+        },
+        {
+          "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/02-%E5%95%86%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B9%B3%E5%8F%B0%E6%96%B9%E6%A1%88.md#d11-%E6%9C%AC%E6%9C%BA%E5%88%B6%E7%89%88%E7%BB%83%E4%B9%A0%E5%8C%85",
+          "type": "document",
+          "slug": "customizer-architecture",
+          "path": "src/content/03-技术空间/01-架构设计/02-商品设计平台方案.md",
+          "heading": "d11-本机制版练习包"
         },
         {
           "href": "../03-%E6%8A%80%E6%9C%AF%E7%A9%BA%E9%97%B4/01-%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/03-%E6%9C%AC%E6%9C%BA%E8%BF%90%E8%A1%8C%E5%9F%BA%E7%BA%BF.md",
@@ -1753,7 +1798,7 @@
           "heading": "d8-商品与账号接口"
         }
       ],
-      "content_hash": "71663be9c0868ac4d00c991d3a21452f340aeb11de638d17f678f63c6c9f25e3"
+      "content_hash": "2b7fc3d16f6664209434b4ac2b8749bdbcdb593bb264457544b69d43eee9e251"
     },
     {
       "slug": "vision",

@@ -8,7 +8,7 @@ lifecycle: current
 kind: spec
 owner: 鼎裁商品设计平台维护者
 topic: 接口工程规范
-updated: '2026-12-19'
+updated: '2026-12-20'
 tags:
   - 商品定制
   - 技术方案
@@ -118,6 +118,7 @@ tags:
 以下响应不使用 JSON 信封，但仍在拦截器中设置 `x-request-id` 与 `Cache-Control: no-store`，并在本页登记：
 
 - 二进制流与文件下载（当前 `GET /api/technical/text-output/font` 与 `GET /api/v1/editor-font` 返回 `font/ttf`；`GET /api/v2/designs/{id}/thumbnail` 成功时返回 `image/png`；后续导出下载走受控流，不暴露直链）。实现上用 `StreamableFile`，拦截器显式跳过包装。
+- [D16 商品状态事件流](#d16-本机商品可用性接口)连接成功后使用 `text/event-stream`，各事件只发送状态快照。建流前的 HTTP 错误沿用 JSON 错误信封。
 - 外部系统规定了自己格式的回调接口，在适配层按对方格式处理，不把外部格式透传进内部。
 - 非 JSON 响应，如 `/openapi.json` 本身（当前尚未引入 OpenAPI，见“接口清单与文档”）。
 
@@ -207,6 +208,19 @@ T03已登记的合成编辑接口详见[游客平面编辑](../01-架构设计/0
 - POST /api/v1/technical/control-records：只接收 operationId、targetId（小写 UUID）、action（grant 或 revoke）和 expectedVersion（0 至 2147483646 的整数）。同号同内容可由测试程序显式续办，同号异参返回 409 conflict。
 - GET /api/v1/technical/control-records/:id：仅查询原操作号，绝不补写。未找到返回 404 not_found。两接口参数错误为 400 invalid_request，服务异常为 500 internal_error。超时或响应不可信时保留操作号，禁止自动重放。
 - 200 信封 data 为 { operationId, status }。pending 表示正在处理，failed 表示版本不符或目标已有待办，unknown 表示尚不能核实，succeeded 要求数据库已完成且两份外部记录均匹配。技术页 /technical/operation-status 只创建新的模拟授权或按号读取，历史成功回执不代表当前权限。
+
+### 文字弯曲参数
+
+模式 2 的 `document.regions[].layers[]` 仅文字层可带以下可选整数，作用于整层。缺省为 0，规范化时省略零值。
+
+| 字段 | 范围 | 含义 |
+| --- | --- | --- |
+| `paragraphSpacingPct` | −20～200 | 每次手动换行在原行高上增加的字号百分比 |
+| `letterSpacingPct` | −10～100 | 同行相邻字形组之间增加的字号百分比 |
+| `slantDeg` | −30～30 | 基线上的字形倾斜角度，正值向右 |
+| `curveDeg` | −180～180 | 各行共用的总弯曲角度，正值上拱、负值下弯 |
+
+允许弯曲与换行共存，换行归一为 LF。非法类型、小数、超限、图片图层或模式 1 携带这些字段时文档校验失败，保存返回 400。参数随设计修订、复制和文件生成传递，读写权限、保留与删除周期跟随设计。旧稿按缺省值读取，前端、保存服务与生成进程须同步支持新字段。排版见[完整区域与文字](../01-架构设计/05-游客平面编辑.md#完整区域与文字)。
 
 ### 商品与设计绑定（D6 本机复验）
 
@@ -299,6 +313,111 @@ T03已登记的合成编辑接口详见[游客平面编辑](../01-架构设计/0
 - GET /api/v1/exports/{id}：与创建均返回 {jobId, revision, status, files}。状态使用术语表。仅整套成功后返回文件清单（每项含 key, name, width, height）。
 - `POST /api/v1/exports/{id}/download` 传入 `{key, confirmed}`。`confirmed` 可省略，提供时必须是布尔值。上架时兼容仅传 `{key}`。服务端在读文件前和返回前核对商品状态，下架时须传 `confirmed: true`，否则返回 400。逐次核对身份、归属、有效期与整套文件完整性，成功返回单张 PNG。文件键只匹配任务清单。过期或非本人任务返回 404。
 
+## D17 本机删除与恢复接口
+
+D17 方案 A 已接入本机练习环境。客户前缀为 `/api/v2/designs`，后台前缀为 `/api/v2/admin/designs`。服务端按入口判定来源，每次校验本人归属或当前管理权限。
+
+| 相对路径 | 约束 |
+| --- | --- |
+| `GET trash` | 分页返回识别设计所需字段、来源、截止时间、代次与允许操作。后台可按归属筛选，恢复前展示归属账号份数。 |
+| `POST {id}/trash` | 核对预期账号、代次及所见修订，成功后代次加一，记录服务端删除时间和 720 小时后的截止时间。 |
+| `POST {id}/restore` | 核对预期账号、代次、来源权限、期限及份数。成功回到原账号与最后保存修订，按当前上下架状态开放操作。 |
+
+两项写入均带 `Idempotency-Key` 和预期账号头，后台另带当前授权版本。请求体只含 `generation` 和 `revision`。同次重试保留原结果，旧代次不能影响后续删除。返回 `operationId` 及 `status`（`succeeded`、`unknown`、`full`、`expired`）。结果未知时按原操作号调用 `GET trash/operations/{id}`，查询无写入。需要续办时以相同参数和操作号重试。客户只核实本人操作，现任管理员可接手后台待办，记录原发起人及最终操作人。
+
+本机练习启用时，`GET /api/v2/design-usage` 返回 `trashEnabled: true`，客户和后台设计列表提供 `generation`。回收站按 `page` 从 1 开始，每页 20 项，后台可传 `account`。返回 `items`、`more`，存在待核实操作时附最早一条 `pending`，供刷新后继续核实。
+
+## D12 后台接口约束
+
+[本机演练方案 A](../01-架构设计/02-商品设计平台方案.md#d12-本机后台授权与设计查阅)已获实施授权。负责人初始化仅走本机维护命令，T04 技术检查接口仅供合成测试。
+
+| 操作 | 身份、数据与结果约束 |
+| --- | --- |
+| 授权与撤权 | 从会话取得操作者，逐次核实当前负责人、其他练习账号的稳定编号与预期授权版本。按操作号核对结果，相同请求复用原结果，结果待定时查询不触发重做 |
+| 后台查阅与导出 | 独立只读查询核验当前管理员资格。下载任务和确认绑定操作者、授权版本与指定修订。每次取件核对下架状态，含低清图的制版 ZIP 每次重新确认。客户接口仅允许本人使用 |
+| 份数配置 | 当前管理员可调整全站默认及账号例外，取消例外后回到当前全站值。本人 `GET /api/v2/design-usage` 继续只返回 `{ used, limit }` 业务字段，允许 `used > limit` |
+| 操作记录 | 负责人和普通管理员均可只读查询。授权、撤权、下载和份数调整记录成功、拒绝与失败，保留 180 天。仅记录操作者、目标稳定编号、动作、时间、结果与关联号 |
+
+成功与错误响应均使用 `Cache-Control: no-store`，前端请求使用 `cache: no-store`。按用途限定响应字段，错误及日志排除凭据、原件和完整材料地址。
+
+### D14 负责人交接接口
+
+[本机方案 A](../01-架构设计/02-商品设计平台方案.md#授权与负责人恢复)已在本机实现。沿用 D12 请求校验与禁缓存要求。
+
+| 方法与路径 | 身份与行为 |
+| --- | --- |
+| POST `/api/v1/admin/owner-transfer` | 从会话取得现任负责人，用 `X-Admin-Version` 核验其授权版本。请求包含操作号 `operationId`、目标账号 `account` 和目标授权版本 `expectedVersion`。拒绝交给本人、停用或无法核实的目标、过期版本及待核实冲突。操作号绑定执行者、动作、双方稳定编号及版本，同号同参复用结果，参数冲突返回 409 |
+| GET `/api/v1/admin/owner-transfer` | 仅按当前会话查找本人发起的未决交接。可选 `operationId` 仅查本人指定交接，包含已完成但客户端遗漏回执的操作。返回 `pending`，命中时含操作号、目标编号、目标预期版本与原负责人版本，未命中为 `null`。该接口用于找回原请求，最终结果仍按操作号核实 |
+| GET `/api/v1/admin/operations/{id}` | 按已登录的原发起人和操作号核实本人交接结果。降级后仍可核实该笔操作，查询不产生写入，也不授予管理资格。待核实返回 `unknown`，三方记录一致才返回 `succeeded`。显式续办须复用原操作号和原参数 |
+
+失联恢复仅走维护入口。交接与恢复均记录成功、拒绝和失败，含实际执行者、双方稳定编号、时间、原因码、结果和操作号。恢复另记受控授权依据编号。管理员只读查询，保留 180 天，日志和响应排除证明原文与凭据。
+
+### D13 商品草稿与预览接口
+
+D13 方案 A 已确认，T12-1 在本机练习后台实现以下接口。路径前缀为 `/api/v1/admin`。请求沿用后台会话、预期账号与授权版本校验，写入沿用同源要求。服务端逐次核对目标草稿、修订及素材用途。
+
+| 方法与路径 | 输入与返回 |
+| --- | --- |
+| GET `/products`、GET `/products/{id}` | 列表返回本人的 `items`、合成 `template` 和全站 `policy`，详情可传 `?revision=N`，默认最新。摘要含 `id`、`revision`、`digest`、`publishedVersion` 和冻结的 `policy`，详情另含 `draft`。不得返回私有绝对路径、凭据、原始认证材料或其他账号的素材信息 |
+| POST `/products`、PUT `/products/{id}/draft` | 接收字段白名单、商品规格、设计面、区域毫米尺寸与轮廓、配色、展示方式、素材引用、预期草稿修订和操作号。服务端校验几何、字体排版、素材用途与摘要，返回新草稿修订。同号同参重放原结果，异参返回 409 |
+| POST `/products/{id}/preview` | 接收草稿修订和操作号，绑定后台操作者与授权版本，返回结构化预览状态和受控预览资源。样例上下文不创建客户设计、保存修订或客户份数 |
+| POST `/products/{id}/assets` | 以 `application/octet-stream` 提交单个静态 PNG、JPEG 或 WebP，最多 10,000,000 字节，最长边 4096 像素。`?purpose=template`、`region`、`palette` 或 `preview` 分别对应底图、区域、配色辅助图和预览素材。返回 `{ id, purpose, digest }`。服务端校验实际类型、大小、摘要和草稿授权，响应不返回完整文件地址 |
+| GET `/products/{id}/assets/{asset}` | 必传 `revision` 和 `purpose`，核对本人草稿、修订绑定、用途及摘要后返回原图字节。未绑定或跨账号返回 404 |
+| GET `/editing-policies` | 返回 `items`，每项含 `account`、`version` 和 `policy`，初始版本为 0。账号例外为空时跟随全站默认 |
+| POST `/editing-policies` | 接收全站默认或账号例外、数值和预期策略版本，事务创建新的不可变 `EditingPolicy`。账号例外优先，传入空值取消例外并回到当前默认 |
+
+保存提交 `{ draft, expectedRevision, operationId }`，创建时预期修订为 0。`draft` 限 `name`、`style`、`specifications`、`display`（`all` 或 `single`）、`faces`、`palette`、`assets`。素材最多 12 项，每项在上传回执上追加 `target`，底图与预览图用面编号，区域图用区域编号，配色辅助图用 `product`。同一目标同一用途最多一项。修订冲突的 `details.currentRevision` 提供当前值。
+
+预览提交 `{ revision, operationId }`，成功返回指定修订详情、`status=ready`、`previewId` 和样例字形 `glyphs`。配置错误的 `details.reason` 给出字段路径，面与区域从 0 开始编号。策略提交 `{ account, expectedVersion, policy }`，全站用空账号，账号例外以空策略取消。非空策略提交 `maxLayersPerRegion` 和 `maxCharactersPerLayer`，范围分别为 1–20 和 1–100 的整数。有效变更才递增作用域版本，旧版本写入返回 409。
+
+本机素材上传独立分配引用，未提供操作号，客户端不自动重试。手动重传相同文件可能生成额外引用。上传成功后需保存草稿才能按修订读取。未绑定文件及进程中断产生的孤立文件暂未自动回收。
+
+草稿保存冲突、素材缺失、摘要不符、类型超限、区域轮廓不合法和字体排版失败均返回安全错误并保留原草稿。发布指针只由 T13 的发布接口更新。成功与失败响应、预览状态和受控资源读取均禁止缓存，未授权对象统一拒绝且不泄露存在性。
+
+### D15 本机商品检查与发布接口
+
+**T13-1 本机接口已于 2026-12-20 签收。** 路径前缀为 `/api/v1/admin`，沿用 [D12 后台约定](#d12-后台通用约定与接口清单)。检查和发布逐次复核当前管理员、授权版本、本人草稿与素材用途。JSON 响应采用白名单字段，响应和样例文件使用 `Cache-Control: no-store`。
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| POST `/products/{id}/checks` | 提交最新已保存修订号、草稿摘要和操作号。返回检查编号和 `items` 分项状态（基础配置、规格与模板、素材与字体、各面图文与制版清单），按规格固定候选快照、依赖与生成器版本。配置错误定位到字段、规格、面、区域或素材 |
+| GET `/products/{id}/checks/{checkId}` | 返回客户商品编号、规格、修订号、摘要、检查时间、分项状态、失效原因与样例清单。受控读取文件时复查权限与文件摘要，低清 ZIP 每次下载重新确认 |
+| POST `/products/{id}/checks/{checkId}/files/{file}` | 文件键为 `face-0` 起的逐面图、`overview` 或 `production`。提交 `confirmed` 布尔值，低清 ZIP 每次须显式为 `true`。返回 PNG 或 ZIP，私有路径和底图不进入清单 |
+| POST `/products/{id}/publish` | 提交检查编号、修订号、摘要、预期发布版本（首次为空）、管理员确认、首次上架选择和操作号。复核最新修订、有效检查、完整产物和原指针，成功返回发布版本与上架状态 |
+| GET `/operations/{id}?action=publish` | 按当前管理员及原操作号只读核实，返回 `succeeded` 与原版本、修订、上架状态，或 `uncommitted`。查询异常保留待核实状态。省略 action 沿用负责人授权查询 |
+
+已有发布记录的本人草稿详情额外返回 `publishedRevision`，修正时按此修订号加载原配置，保存以最新修订号作并发校验。商品名称与规格须满足客户目录的单行文字约束。
+
+发布请求字段为 `operationId`、`checkId`、`revision`、`digest`、`expectedVersion`、`confirmed`、`listOnFirstPublish`。首次 `expectedVersion` 为空且 `listOnFirstPublish` 为真，后续必须带原版本并设为假。同一检查最多发布成功一次。同号同参重放返回原结果，同号异参或预期版本冲突返回 409。回执丢失后先查询，明确未提交才可手动按原参数和操作号重试。修改内容后重新检查并更换操作号。后台操作记录沿用 180 天保留期。检查与发布失败时 `reason` 只提供 HTTP 状态分类或 `internal_error`、`sample_failed`，旧记录允许为空。v2 商品可带 `faceImages`，按设计面顺序返回已发布的底图摘要文件名。保存和重开检测到底图缺失或损坏时返回 503，原因为 `product_image_missing`。
+
+### D16 本机商品可用性接口
+
+**[方案 A](../01-架构设计/02-商品设计平台方案.md#d16-本机上下架与换款) 已完成本机签收。** 后台使用 `/api/v1/admin` 前缀及 [D12 鉴权](#d12-后台通用约定与接口清单)，按内部商品编号操作。客户接口使用 v2 目录数字编号。查询、回执与事件流均使用 `Cache-Control: no-store`。
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| GET `/products/published` | 现任管理员可查看已发布练习商品的款式、发布版本、上架状态与可用性序号。仅返回发布信息，草稿操作仍按本人归属校验 |
+| GET `/products/{id}/availability` | 读取当前发布版本、`listed` 与可用性序号，供管理员核对操作对象 |
+| POST `/products/{id}/availability` | 提交目标 `listed`、`expectedVersion`、`expectedAvailabilityRevision`、`confirmed: true` 和 `operationId`。按明确目标值写入，回执包含原操作号、结果、发布版本、状态和序号 |
+| GET `/operations/{id}?action=availability` | 按当前管理员和原操作号查询，返回 `succeeded` 与原回执或 `uncommitted`。核实后另查当前状态，查询失败保留待核实提示 |
+
+同人同号同参重放返回原结果，异参或预期值过期返回 409。只有确认未提交才允许手动原号重试。权限失效后禁止继续操作与核实。成功和失败沿用 180 天审计规则。D15 的发布检查同时绑定可用性序号，发布时复核该序号。
+
+客户通过 `GET /api/v2/products/{id}/availability` 查询，或通过 `GET /api/v2/products/{id}/availability/events` 订阅 SSE。仅对已发布商品提供快照，字段限目录商品编号、`listed`、可用性序号和当前发布版本标识。下架商品仍可查询状态。受限写入遇下架返回 410。换款复用 `POST /api/v2/editing-contexts`，按原契约显式传入 `variantId`。
+
+### D12 后台通用约定与接口清单
+
+路径前缀为 `/api/v1/admin`。所有请求核对当前会话与 `X-Expected-Account`，除获取权限外还须携带 `X-Admin-Version`。POST 沿用同源写入头。返回统一信封或受控文件。未登录 401，权限或版本失效 403，未启用或目标不存在 404，参数错误 400，操作冲突 409。查询可重读，授权写入先查询原操作，禁止自动重复提交。
+
+| 方法与路径 | 输入与返回 |
+| --- | --- |
+| GET /access、GET /accounts | 前者返回练习编号、角色和授权版本。后者返回默认上限和可用账号的角色、版本、例外值，负责人可见待核实的授权操作 |
+| POST /administrators、GET /operations/{id} | 负责人提交 `{ account, action, expectedVersion, operationId }`，动作 grant 或 revoke。返回操作号与状态，结果未知时按原号查询或显式续办 |
+| GET /designs、GET /designs/{id}、GET /designs/{id}/thumbnail?revision=N | 返回带练习编号的保存摘要、只读详情与区域图层计数、按当前上限复制时的 `issues` 提示（不含客户文字原文）、指定当前修订的预览图。缩略图排队时返回 202 |
+| POST /designs/{id}/export-checks、POST /exports、GET /exports/{id}、POST /exports/{id}/download | 沿用客户侧效果图与制版包请求和文件格式，校验后台任务身份，生成失败后手动重试 |
+| POST /limits | 提交 `{ account, limit }`，账号为 null 表示全站，指定账号时 limit 为 null 表示恢复默认。上限为正的 32 位整数。返回配置值，结果不明先刷新核对 |
+| GET /operation-records | 返回 `items`，按操作时间倒序，仅提供上表列出的记录字段 |
+
 ## 本人设计用量
 
 `GET /api/v2/design-usage` 返回 `{ used, limit }`。服务端逐次校验本人身份和预期账号，响应禁止缓存。筛选和排序不改变 `used`。
@@ -309,7 +428,7 @@ T03已登记的合成编辑接口详见[游客平面编辑](../01-架构设计/0
 | 未登录或会话过期 | 401 | 标准错误信封 |
 | 预期账号不符 | 403 | 标准错误信封 |
 
-本机 `limit` 固定为 100 份。全站默认值和账号例外配置仍待后台功能实施。
+未开启练习后台时 `limit` 为 100 份。开启后按账号例外、全站默认、100 份依次取值。
 
 ## 本机设计缩略图
 
